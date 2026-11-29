@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Navbar cleanup: when user is NOT logged in, show only Problems and Interview links in the center nav; hide Home, Dashboard, Analytics, Bookmarks, Badges. Logged-in state shows all 7 links as before. Uses existing useAuth hook. Independent of FEAT-001 and FEAT-002 (different file: Navbar.jsx).",
+  "status": "completed",
+  "steps": [
+    "In `frontend/src/components/Navbar.jsx`, read the existing `links` array: `[{ to: '/', label: 'Home' }, { to: '/problems', label: 'Problems' }, { to: '/dashboard', label: 'Dashboard' }, { to: '/analytics', label: '📊 Analytics' }, { to: '/bookmarks', label: '🔖 Bookmarks' }, { to: '/badges', label: '🏅 Badges' }, { to: '/interview', label: '🎙 Interview' }]`. Add a `guestOnly` property (or use an `authRequired` flag instead — chosen: use a `publicOnly: false` default and mark which links to show when logged out). Cleanest approach: add a boolean `showWhenGuest` to each link object — true for Problems and Interview only, false for the rest.",
+    "Change the links array to: `[{ to: '/', label: 'Home', showWhenGuest: false }, { to: '/problems', label: 'Problems', showWhenGuest: true }, { to: '/dashboard', label: 'Dashboard', showWhenGuest: false }, { to: '/analytics', label: '📊 Analytics', showWhenGuest: false }, { to: '/bookmarks', label: '🔖 Bookmarks', showWhenGuest: false }, { to: '/badges', label: '🏅 Badges', showWhenGuest: false }, { to: '/interview', label: '🎙 Interview', showWhenGuest: true }]`.",
+    "In the JSX rendering the center nav links, change from `{links.map(...)}` to `{links.filter(l => user || l.showWhenGuest).map(...)}` — when user is truthy, all links pass; when null (guest), only showWhenGuest=true ones show. The right-side Login/Signup buttons are already conditionally rendered based on `user` and remain unchanged."
+  ],
+  "acceptance_criteria": [
+    "When not logged in, the center navbar shows only 'Problems' and '🎙 Interview'. Home, Dashboard, Analytics, Bookmarks, Badges links are absent from the DOM.",
+    "When logged in, all 7 nav links are visible.",
+    "Login/Signup buttons (right side) still appear when logged out; logout button + avatar appear when logged in.",
+    "Theme toggle button is unaffected and works in both states."
+  ],
+  "verification": [
+    "cd \"c:\\Users\\Muskan Gupta\\OneDrive\\Documents\\Desktop\\code hub\\frontend\" && npm run build — exits 0.",
+    "npm run dev → visit http://localhost:3000 — confirm navbar shows only 2 center links when not logged in, all 7 after login."
+  ],
+  "blocked_reason": null,
+  "findings": "Implemented as specified. Added showWhenGuest boolean to each link (true for Problems and Interview, false for Home/Dashboard/Analytics/Bookmarks/Badges). Filter applied: links.filter(l => user || l.showWhenGuest). Build exits 0. Commit: a99ab33."
+}

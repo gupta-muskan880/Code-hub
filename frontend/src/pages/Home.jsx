@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
 import CompanyLogos from '../components/home/CompanyLogos'
 
 const HeroCodeWindow = lazy(() => import('../components/home/HeroCodeWindow'))
@@ -18,6 +19,7 @@ const topics = [
 
 export default function Home() {
   const { dark } = useTheme()
+  const { user } = useAuth()
   const [typed, setTyped] = useState('')
   const fullText = 'Practice Coding, Crack Interviews'
 
@@ -63,14 +65,25 @@ export default function Home() {
                 className="bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-cyan-400/25 text-sm">
                 Start Solving →
               </Link>
-              <Link to="/dashboard"
-                className={`font-medium px-8 py-3.5 rounded-xl transition text-sm border ${
-                  dark
-                    ? 'border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400'
-                    : 'border-gray-400 text-gray-800 hover:border-cyan-500 hover:text-cyan-600 bg-white/60'
-                }`}>
-                View Dashboard
-              </Link>
+              {user ? (
+                <Link to="/dashboard"
+                  className={`font-medium px-8 py-3.5 rounded-xl transition text-sm border ${
+                    dark
+                      ? 'border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400'
+                      : 'border-gray-400 text-gray-800 hover:border-cyan-500 hover:text-cyan-600 bg-white/60'
+                  }`}>
+                  View Dashboard
+                </Link>
+              ) : (
+                <Link to="/signup"
+                  className={`font-medium px-8 py-3.5 rounded-xl transition text-sm border ${
+                    dark
+                      ? 'border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400'
+                      : 'border-gray-400 text-gray-800 hover:border-cyan-500 hover:text-cyan-600 bg-white/60'
+                  }`}>
+                  Create Account
+                </Link>
+              )}
             </div>
 
             {/* Topic pills — clickable links to filtered problems */}

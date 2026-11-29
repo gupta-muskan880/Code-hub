@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import axios from 'axios'
 
 const diffStyle = {
   Easy:   'text-green-400 bg-green-400/10 border-green-400/20',

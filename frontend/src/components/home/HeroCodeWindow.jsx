@@ -128,8 +128,8 @@ export default function HeroCodeWindow() {
     <div className="relative">
       {/* AI Hint tooltip */}
       {hintOpen && (
-        <div className="absolute -bottom-2 left-0 z-20 bg-[#161b22] border border-cyan-400/30 rounded-2xl p-4 max-w-xs shadow-2xl"
-          style={{ top: 'calc(100% + 8px)' }}>
+        <div className="z-20 bg-[#161b22] border border-cyan-400/30 rounded-2xl p-4 max-w-xs shadow-2xl"
+          style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0 }}>
           {/* tail */}
           <div className="absolute -top-2 left-6 w-3 h-3 bg-[#161b22] border-l border-t border-cyan-400/30 rotate-45" />
           <div className="flex items-center justify-between mb-2">

@@ -1,0 +1,7 @@
+{
+  "task_id": "task-landing-page-revamp",
+  "task_description": "Improve CodeHub landing page: interactive Monaco hero code window with language tabs and Run simulation, Bento Grid layout merging duplicate feature sections, clickable topic pills with URL-based tag filtering in Problems page, inline SVG company logos, AI hint tooltip, and navbar cleanup for logged-out users.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

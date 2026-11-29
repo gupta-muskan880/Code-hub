@@ -1,0 +1,26 @@
+{
+  "project_type": "React 19 SPA + Express/MongoDB backend, Vite build tool, Tailwind CSS 3",
+  "language": "JavaScript (JSX)",
+  "build_system": "Vite 8 (vite.config.js at frontend/). Dev server port 3000. Tailwind via postcss. No monorepo — frontend/ and backend/ are independent. Run all commands from frontend/.",
+  "test_framework": "No test framework configured. No vitest, no jest runner. Verification = npm run build (vite build) for compile check.",
+  "build_command": "cd \"c:\\Users\\Muskan Gupta\\OneDrive\\Documents\\Desktop\\code hub\\frontend\" && npm run build",
+  "test_command": "cd \"c:\\Users\\Muskan Gupta\\OneDrive\\Documents\\Desktop\\code hub\\frontend\" && npm run build",
+  "verification_instructions": "1. Run `npm run build` from frontend/ — must exit 0 with no TypeScript/JSX errors. 2. Run `npm run dev` to launch on localhost:3000 and visually verify each feature.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows. Use PowerShell for shell commands. Worktree is on branch 'main'. Never push. Backend runs separately on port 5000; frontend features being built are all client-side (no new API calls needed).",
+  "contribution_requirements": "No AGENTS.md or CONTRIBUTING.md found. Changes committed locally to 'main' branch. Never push.",
+  "key_patterns": "1. All pages use Tailwind utility classes, dark/light conditional via useTheme() -> `dark` boolean (e.g. `dark ? 'text-white' : 'text-gray-900'`). 2. Auth state via `useAuth()` from context/AuthContext.jsx -> `{ user, token, login, logout }`. user is null when logged out. 3. Routing: react-router-dom v7, BrowserRouter in App.jsx. All pages render inside AppContent. 4. Component convention: default-export function component in one .jsx file, Tailwind-only styling, no CSS modules. 5. Dark theme is default (ThemeContext defaults to dark). Most Home.jsx cards hardcode `bg-[#161b22]` and `text-white` even with dark conditional on headings — be consistent with this pattern. 6. @monaco-editor/react v4.7.0 installed; loads Monaco from CDN by default (no bundling). Already used in ProblemDetail.jsx as a textarea (note: ProblemDetail uses a plain textarea, NOT Monaco — Monaco is installed but NOT yet used in any page). 7. Backend problem tags (from seed.js): 'Array', 'Hash Map', 'Linked List', 'Tree', 'Graph', 'Dynamic Programming', 'Binary Search', 'Stack', 'String', 'Two Pointers', 'Sliding Window', 'Recursion', 'BFS', 'DFS', 'Math', 'Heap', 'Sorting', 'Design'. 8. Hero topic pill labels vs backend tags: 'Arrays'->'Array', 'Linked List'->'Linked List', 'Trees'->'Tree', 'Graphs'->'Graph', 'Dynamic Programming'->'Dynamic Programming', 'Binary Search'->'Binary Search', 'Stack & Queue'->'Stack', 'Math'->'Math'.",
+  "relevant_files": [
+    "frontend/src/pages/Home.jsx",
+    "frontend/src/components/Navbar.jsx",
+    "frontend/src/pages/Problems.jsx",
+    "frontend/src/context/AuthContext.jsx",
+    "frontend/src/context/ThemeContext.jsx",
+    "frontend/src/App.jsx",
+    "frontend/src/pages/ProblemDetail.jsx",
+    "frontend/package.json",
+    "frontend/vite.config.js",
+    "frontend/tailwind.config.js"
+  ],
+  "directory_structure": "frontend/src/pages/ — page-level components (Home, Problems, ProblemDetail, Dashboard, Analytics, Badges, Bookmarks, Interview, Login, Signup, LoginPage). frontend/src/components/ — Navbar, AIChatbot, Discussion, ProtectedRoute. frontend/src/context/ — AuthContext, ThemeContext. frontend/src/App.jsx — router setup, AppContent. New home sub-components go in frontend/src/components/home/."
+}

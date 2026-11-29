@@ -1,0 +1,149 @@
+﻿[
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "DP"
+                 ],
+        "hint":  "Greedy: track max reachable index.",
+        "description":  "Given an array of non-negative integers, determine if you can reach the last index. Each element represents max jump length.",
+        "approach":  "Track maxReach. For each i, if i\u003emaxReach return false. Update maxReach=max(maxReach, i+nums[i]).",
+        "title":  "Jump Game",
+        "timeComplexity":  "O(n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "DP"
+                 ],
+        "hint":  "Greedy BFS level approach.",
+        "description":  "Find minimum jumps to reach last index.",
+        "approach":  "Track current end and farthest. When i==end, increment jumps, set end=farthest.",
+        "title":  "Jump Game II",
+        "timeComplexity":  "O(n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy"
+                 ],
+        "hint":  "If total gas \u003e= total cost, solution exists.",
+        "description":  "Find starting gas station to complete circular route.",
+        "approach":  "Track total and current tank. When current\u003c0, reset start to i+1.",
+        "title":  "Gas Station",
+        "timeComplexity":  "O(n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(n)",
+        "difficulty":  "Hard",
+        "tags":  [
+                     "Array",
+                     "Greedy"
+                 ],
+        "hint":  "Two pass: left to right then right to left.",
+        "description":  "Distribute minimum candies to children based on ratings.",
+        "approach":  "Left pass: give more if rating \u003e left neighbor. Right pass: give more if rating \u003e right neighbor. Take max.",
+        "title":  "Candy",
+        "timeComplexity":  "O(n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "String",
+                     "Greedy",
+                     "Two Pointers"
+                 ],
+        "hint":  "Track last occurrence of each character.",
+        "description":  "Partition string so each letter appears in at most one part. Maximize number of parts.",
+        "approach":  "Store last index of each char. Expand current partition to last[char]. When i==end, partition complete.",
+        "title":  "Partition Labels",
+        "timeComplexity":  "O(n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "Sorting"
+                 ],
+        "hint":  "Sort by end time. Greedily keep intervals with earliest end.",
+        "description":  "Find minimum intervals to remove to make rest non-overlapping.",
+        "approach":  "Sort by end. Track prevEnd. If start \u003c prevEnd: remove current (count++). Else update prevEnd.",
+        "title":  "Non-overlapping Intervals",
+        "timeComplexity":  "O(n log n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "Sorting"
+                 ],
+        "hint":  "Sort by end. One arrow can burst overlapping balloons.",
+        "description":  "Find minimum arrows to burst all balloons.",
+        "approach":  "Sort by end. Arrow at first balloon end. If next balloon start \u003e arrow pos, need new arrow.",
+        "title":  "Minimum Number of Arrows",
+        "timeComplexity":  "O(n log n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(n)",
+        "difficulty":  "Medium",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "Sorting"
+                 ],
+        "hint":  "Sort by height desc, then by k asc. Insert at index k.",
+        "description":  "Reconstruct queue where each person is described by height and number of taller people in front.",
+        "approach":  "Sort tallest first. For same height sort by k ascending. Insert each person at position k.",
+        "title":  "Queue Reconstruction by Height",
+        "timeComplexity":  "O(n^2)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Easy",
+        "tags":  [
+                     "Array",
+                     "Greedy",
+                     "Sorting"
+                 ],
+        "hint":  "Sort both. Match smallest sufficient cookie to least greedy child.",
+        "description":  "Maximize number of content children given cookie sizes and greed factors.",
+        "approach":  "Sort greed and cookies. Two pointers. If cookie \u003e= greed, assign and move both. Else move cookie pointer.",
+        "title":  "Assign Cookies",
+        "timeComplexity":  "O(n log n)"
+    },
+    {
+        "source":  "LeetCode",
+        "spaceComplexity":  "O(1)",
+        "difficulty":  "Easy",
+        "tags":  [
+                     "Array",
+                     "Greedy"
+                 ],
+        "hint":  "Track 5 and 10 dollar bills. Prefer using 10+5 for 20 dollar change.",
+        "description":  "Determine if you can give correct change to every customer.",
+        "approach":  "Count 5s and 10s. For 10: use one 5. For 20: prefer 10+5, else 3 fives. Return false if can\u0027t make change.",
+        "title":  "Lemonade Change",
+        "timeComplexity":  "O(n)"
+    }
+]
