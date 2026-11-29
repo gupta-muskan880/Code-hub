@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 
 const diffStyle = {
@@ -19,6 +19,8 @@ export default function Problems() {
   const [filter, setFilter] = useState('All')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tag = searchParams.get('tag')
 
   useEffect(() => {
     fetch('http://localhost:5000/problems')
@@ -37,6 +39,15 @@ export default function Problems() {
   const filtered = problems
     .filter(p => filter === 'All' || p.difficulty === filter)
     .filter(p => p.title.toLowerCase().includes(search.toLowerCase()))
+    .filter(p => !tag || (p.tags?.some(t => t.toLowerCase().includes(tag.toLowerCase()))))
+
+  const anyFilterActive = tag !== null || filter !== 'All' || search !== ''
+
+  function clearTag() {
+    const next = new URLSearchParams(searchParams)
+    next.delete('tag')
+    setSearchParams(next, { replace: true })
+  }
 
   return (
     <div className="pt-14 min-h-screen">
@@ -44,11 +55,16 @@ export default function Problems() {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-white mb-1">Problems</h1>
-          <p className="text-gray-400 text-sm">{problems.length} curated problems from LeetCode, GFG & HackerRank</p>
+          <p className="text-gray-400 text-sm">
+            {anyFilterActive
+              ? <>{filtered.length} of {problems.length} problems</>
+              : <>{problems.length} curated problems from LeetCode, GFG &amp; HackerRank</>
+            }
+          </p>
         </div>
 
         {/* Search + Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-8">
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
           <input
             type="text"
             placeholder="Search problems..."
@@ -69,6 +85,23 @@ export default function Problems() {
             ))}
           </div>
         </div>
+
+        {/* Active tag chip */}
+        {tag && (
+          <div className="flex items-center gap-2 mb-4">
+            <span className="text-xs text-gray-400">Filtering by:</span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 bg-cyan-400/10 border border-cyan-400/30 px-3 py-1 rounded-full">
+              {tag}
+              <span className="text-gray-500 text-xs">({filtered.length} problems)</span>
+              <button
+                onClick={clearTag}
+                aria-label="Clear tag filter"
+                className="ml-1 hover:text-white transition text-cyan-400/70">
+                ✕
+              </button>
+            </span>
+          </div>
+        )}
 
         {/* Stats row */}
         <div className="flex gap-4 mb-8">
@@ -136,6 +169,10 @@ export default function Problems() {
                 <Link to={`/problems/${p._id}`}
                   className="inline-flex items-center justify-center gap-1 text-xs font-semibold text-cyan-400 border border-cyan-400/30 px-4 py-2 rounded-xl hover:bg-cyan-400 hover:text-black transition">
                   Solve →
+                </Link>
+                <Link to="/interview" state={{ problem: p }}
+                  className="inline-flex items-center justify-center gap-1 text-xs font-semibold text-purple-400 border border-purple-400/30 px-3 py-2 rounded-xl hover:bg-purple-400 hover:text-black transition">
+                  🎙 Interview
                 </Link>
               </div>
             ))}

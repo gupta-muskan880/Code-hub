@@ -5,36 +5,15 @@ import CompanyLogos from '../components/home/CompanyLogos'
 
 const HeroCodeWindow = lazy(() => import('../components/home/HeroCodeWindow'))
 
-const features = [
-  {
-    icon: '⚡',
-    title: 'Real Interview Problems',
-    desc: 'Curated DSA problems from Google, Amazon, Microsoft & more.',
-    img: 'https://cdn-icons-png.flaticon.com/512/2721/2721297.png'
-  },
-  {
-    icon: '🤖',
-    title: 'AI Assistant',
-    desc: 'Get instant hints, approach explanations and complexity analysis.',
-    img: 'https://cdn-icons-png.flaticon.com/512/4712/4712109.png'
-  },
-  {
-    icon: '🏆',
-    title: 'Track Progress',
-    desc: 'Detailed stats on your solving history, streaks, and skill breakdown.',
-    img: 'https://cdn-icons-png.flaticon.com/512/3176/3176366.png'
-  },
-]
-
 const topics = [
-  { icon: '📦', label: 'Arrays' },
-  { icon: '🔗', label: 'Linked List' },
-  { icon: '🌳', label: 'Trees' },
-  { icon: '📊', label: 'Graphs' },
-  { icon: '💡', label: 'Dynamic Programming' },
-  { icon: '🔍', label: 'Binary Search' },
-  { icon: '📚', label: 'Stack & Queue' },
-  { icon: '🧮', label: 'Math' },
+  { icon: '📦', label: 'Arrays', tag: 'Array' },
+  { icon: '🔗', label: 'Linked List', tag: 'Linked List' },
+  { icon: '🌳', label: 'Trees', tag: 'Tree' },
+  { icon: '📊', label: 'Graphs', tag: 'Graph' },
+  { icon: '💡', label: 'Dynamic Programming', tag: 'Dynamic Programming' },
+  { icon: '🔍', label: 'Binary Search', tag: 'Binary Search' },
+  { icon: '📚', label: 'Stack & Queue', tag: 'Stack' },
+  { icon: '🧮', label: 'Math', tag: 'Math' },
 ]
 
 export default function Home() {
@@ -73,12 +52,12 @@ export default function Home() {
               <span className="animate-pulse text-cyan-400">|</span>
             </h1>
 
-            {/* Fix 1: Subtitle — dark gray in light mode */}
+            {/* Subtitle */}
             <p className={`text-lg mb-8 leading-relaxed max-w-lg ${dark ? 'text-gray-400' : 'text-gray-700'}`}>
               Master Data Structures & Algorithms with AI-guided learning, real interview problems, and instant feedback.
             </p>
 
-            {/* Fix 2: View Dashboard button — dark text + border in light mode */}
+            {/* CTA Buttons */}
             <div className="flex items-center gap-4 mb-10">
               <Link to="/problems"
                 className="bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-cyan-400/25 text-sm">
@@ -94,16 +73,19 @@ export default function Home() {
               </Link>
             </div>
 
-            {/* Fix 3: Topic chips — light bg + dark text in light mode */}
+            {/* Topic pills — clickable links to filtered problems */}
             <div className="flex flex-wrap gap-2">
               {topics.map(t => (
-                <span key={t.label} className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition cursor-pointer hover:border-cyan-400/60 hover:text-cyan-500 ${
-                  dark
-                    ? 'text-gray-400 bg-[#161b22] border-gray-800'
-                    : 'text-gray-600 bg-white border-gray-300 hover:bg-gray-50'
-                }`}>
+                <Link
+                  key={t.label}
+                  to={`/problems?tag=${t.tag}`}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:border-cyan-400/60 hover:text-cyan-500 ${
+                    dark
+                      ? 'text-gray-400 bg-[#161b22] border-gray-800'
+                      : 'text-gray-600 bg-white border-gray-300 hover:bg-gray-50'
+                  }`}>
                   {t.icon} {t.label}
-                </span>
+                </Link>
               ))}
             </div>
           </div>
@@ -141,7 +123,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Illustration + Features ── */}
+      {/* ── Bento Grid Feature Section ── */}
       <section className="max-w-7xl mx-auto px-6 py-24">
         <div className="text-center mb-16">
           <h2 className={`text-4xl font-black mb-3 ${dark ? 'text-white' : 'text-gray-900'}`}>
@@ -153,51 +135,86 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Big illustration row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-20">
-          <div>
-            <img
-              src="https://cdni.iconscout.com/illustration/premium/thumb/programmer-working-on-laptop-illustration-download-in-svg-png-gif-file-formats--coding-developer-web-development-pack-illustrations-3723737.png"
-              alt="Developer coding"
-              className="w-full max-w-md mx-auto drop-shadow-2xl"
-              onError={e => e.target.style.display = 'none'}
-            />
-          </div>
-          <div className="space-y-6">
-            <div className="flex items-start gap-4 bg-[#161b22] border border-gray-800 rounded-2xl p-5 hover:border-cyan-400/30 transition">
-              <div className="w-12 h-12 bg-cyan-400/10 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
-              <div>
-                <h3 className={`font-semibold mb-1 ${dark ? 'text-white' : 'text-gray-900'}`}>75+ DSA Topics Covered</h3>
-                <p className={`text-sm ${dark ? 'text-gray-400' : 'text-gray-600'}`}>Arrays, Trees, Graphs, DP, Backtracking, Greedy and more — all in one place.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4 bg-[#161b22] border border-gray-800 rounded-2xl p-5 hover:border-cyan-400/30 transition">
-              <div className="w-12 h-12 bg-purple-400/10 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">🤖</div>
-              <div>
-                <h3 className={`font-semibold mb-1 ${dark ? 'text-white' : 'text-gray-900'}`}>AI-Powered Hints</h3>
-                <p className={`text-sm ${dark ? 'text-gray-400' : 'text-gray-600'}`}>Stuck? Ask the AI assistant for hints, approach, time complexity — without spoiling the solution.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4 bg-[#161b22] border border-gray-800 rounded-2xl p-5 hover:border-cyan-400/30 transition">
-              <div className="w-12 h-12 bg-green-400/10 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">📊</div>
-              <div>
-                <h3 className={`font-semibold mb-1 ${dark ? 'text-white' : 'text-gray-900'}`}>Track Your Progress</h3>
-                <p className={`text-sm ${dark ? 'text-gray-400' : 'text-gray-600'}`}>Visual dashboard with solved count, streaks, skill breakdown and recent submissions.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
 
-        {/* Feature cards with images */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {features.map(f => (
-            <div key={f.title} className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 hover:shadow-lg hover:shadow-cyan-400/5 transition group text-center">
-              <img src={f.img} alt={f.title} className="w-16 h-16 mx-auto mb-4 opacity-80 group-hover:opacity-100 transition"
-                onError={e => { e.target.style.display = 'none' }} />
-              <h3 className="text-white font-semibold text-base mb-2 group-hover:text-cyan-400 transition">{f.title}</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">{f.desc}</p>
+          {/* Cell 1: Real Interview Problems — 2×2 on lg */}
+          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition md:col-span-2 lg:col-span-2 lg:row-span-2 flex flex-col">
+            <div className="w-12 h-12 bg-cyan-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">⚡</div>
+            <h3 className={`font-bold text-lg mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>Real Interview Problems</h3>
+            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+              Curated DSA problems from Google, Amazon, Microsoft &amp; more.
+            </p>
+            {/* Company logos at reduced size */}
+            <div className="scale-75 origin-left mb-4">
+              <CompanyLogos />
             </div>
-          ))}
+            <div className="mt-auto">
+              <span className="text-cyan-400 font-bold text-sm">500+ curated problems</span>
+            </div>
+          </div>
+
+          {/* Cell 2: AI Assistant — 2-wide on lg */}
+          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-2 flex flex-col">
+            <div className="w-12 h-12 bg-purple-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">🤖</div>
+            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>AI Assistant</h3>
+            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+              Get instant hints, approach explanations and complexity analysis.
+            </p>
+            {/* Mini static chat bubble mock */}
+            <div className="mt-auto bg-[#0d1117] border border-purple-400/20 rounded-xl px-4 py-3 flex items-start gap-3">
+              <span className="text-lg flex-shrink-0">🤖</span>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Try using a <span className="text-cyan-400 font-semibold">Hash Map</span> to store visited numbers for <span className="text-cyan-400 font-semibold">O(n)</span> time complexity.
+              </p>
+            </div>
+          </div>
+
+          {/* Cell 3: 75+ DSA Topics — 1 wide on lg */}
+          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
+            <div className="w-12 h-12 bg-blue-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">📚</div>
+            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>75+ DSA Topics</h3>
+            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+              Arrays, Trees, Graphs, DP and more — all in one place.
+            </p>
+            {/* Tag chips */}
+            <div className="flex flex-wrap gap-1.5 mt-auto">
+              {[
+                { label: 'Array', tag: 'Array' },
+                { label: 'Tree', tag: 'Tree' },
+                { label: 'Graph', tag: 'Graph' },
+                { label: 'DP', tag: 'Dynamic Programming' },
+                { label: 'Stack', tag: 'Stack' },
+              ].map(chip => (
+                <Link
+                  key={chip.tag}
+                  to={`/problems?tag=${chip.tag}`}
+                  className="text-xs bg-[#0d1117] text-cyan-400 px-2.5 py-1 rounded-full border border-cyan-400/20 hover:border-cyan-400/60 hover:bg-cyan-400/10 transition">
+                  {chip.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Cell 4: Track Progress — 1 wide on lg */}
+          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
+            <div className="w-12 h-12 bg-green-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">📊</div>
+            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>Track Progress</h3>
+            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+              Visual stats on your solving history, streaks, and skill breakdown.
+            </p>
+            {/* Mock stats */}
+            <div className="mt-auto flex flex-col gap-2">
+              <div className="flex items-center justify-between bg-[#0d1117] rounded-xl px-3 py-2">
+                <span className="text-xs text-gray-400">Problems Solved</span>
+                <span className="text-sm font-bold text-white">127</span>
+              </div>
+              <div className="flex items-center justify-between bg-[#0d1117] rounded-xl px-3 py-2">
+                <span className="text-xs text-gray-400">Day Streak</span>
+                <span className="text-sm font-bold text-cyan-400">🔥 12</span>
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
 
@@ -208,12 +225,7 @@ export default function Home() {
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-cyan-400/10 blur-3xl" />
           </div>
           <div className="relative z-10">
-            <img
-              src="https://cdni.iconscout.com/illustration/premium/thumb/success-illustration-download-in-svg-png-gif-file-formats--achievement-goal-target-winner-pack-business-illustrations-3723740.png"
-              alt="Success"
-              className="w-32 h-32 mx-auto mb-6 drop-shadow-xl"
-              onError={e => e.target.style.display = 'none'}
-            />
+            <div className="text-6xl mb-6">🚀</div>
             <h2 className={`text-3xl font-black mb-3 ${dark ? 'text-white' : 'text-gray-900'}`}>Ready to crack your dream job? 🚀</h2>
             <p className={`mb-8 max-w-md mx-auto ${dark ? 'text-gray-400' : 'text-gray-700'}`}>Join thousands of developers practicing DSA daily and landing offers at top tech companies.</p>
             <Link to="/signup"
