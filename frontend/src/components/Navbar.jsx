@@ -31,8 +31,8 @@ export default function Navbar() {
             {'</>'}
           </div>
           <span className="font-black text-xl tracking-tight">
-            <span className={dark ? 'text-white' : 'text-gray-900'}>Code</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Hub</span>
+            <span className={dark ? 'text-white' : 'text-gray-900'}>Nex</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Qode</span>
           </span>
         </Link>
 

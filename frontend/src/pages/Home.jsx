@@ -44,7 +44,7 @@ export default function Home() {
           {/* Left */}
           <div>
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-400 bg-cyan-400/10 border border-cyan-400/20 px-3 py-1.5 rounded-full mb-6">
-              🚀 AI-Powered DSA Learning Platform
+              🚀 NexQode — AI-Powered DSA Learning Platform
             </span>
 
             <h1 className={`text-5xl md:text-6xl font-black leading-tight mb-6 min-h-[150px] ${dark ? 'text-white' : 'text-gray-900'}`}>

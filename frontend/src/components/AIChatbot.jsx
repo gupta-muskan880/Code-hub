@@ -10,8 +10,8 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
     {
       role: 'ai',
       text: problemTitle
-        ? `👋 Hi! I'm your **CodeHub AI Assistant**!\n\nI see you're working on **"${problemTitle}"** 🎯\n\nAsk me anything — hints, approach, time complexity, or examples. I'm here to help! 🚀`
-        : `👋 Hi! I'm your **CodeHub AI Assistant**! 🤖\n\nI can help you with:\n• 📚 DSA concepts\n• ⏱ Time & Space complexity\n• 💡 Problem-solving approaches\n• 🌳 Trees, Graphs, DP and more!\n\nType or use 🎤 mic to ask anything!`,
+        ? `👋 Hi! I'm your **NexQode AI Assistant**!\n\nI see you're working on **"${problemTitle}"** 🎯\n\nAsk me anything — hints, approach, time complexity, or examples. I'm here to help! 🚀`
+        : `👋 Hi! I'm your **NexQode AI Assistant**! 🤖\n\nI can help you with:\n• 📚 DSA concepts\n• ⏱ Time & Space complexity\n• 💡 Problem-solving approaches\n• 🌳 Trees, Graphs, DP and more!\n\nType or use 🎤 mic to ask anything!`,
       feedback: null,
       showEmoji: false,
     }
@@ -141,7 +141,7 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-[#0d1117]"></span>
             </div>
             <div className="flex-1">
-              <p className="text-white text-sm font-bold">CodeHub AI</p>
+              <p className="text-white text-sm font-bold">NexQode AI</p>
               <p className={`text-xs flex items-center gap-1 ${speaking ? 'text-green-400' : listening ? 'text-red-400' : 'text-gray-400'}`}>
                 {speaking ? '🔊 Speaking...' : listening ? '🎤 Listening...' : '✨ Powered by Llama 3.3'}
               </p>
