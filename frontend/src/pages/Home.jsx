@@ -8,13 +8,10 @@ const HeroCodeWindow = lazy(() => import('../components/home/HeroCodeWindow'))
 
 const topics = [
   { icon: '📦', label: 'Arrays', tag: 'Array' },
-  { icon: '🔗', label: 'Linked List', tag: 'Linked List' },
   { icon: '🌳', label: 'Trees', tag: 'Tree' },
   { icon: '📊', label: 'Graphs', tag: 'Graph' },
   { icon: '💡', label: 'Dynamic Programming', tag: 'Dynamic Programming' },
   { icon: '🔍', label: 'Binary Search', tag: 'Binary Search' },
-  { icon: '📚', label: 'Stack & Queue', tag: 'Stack' },
-  { icon: '🧮', label: 'Math', tag: 'Math' },
 ]
 
 export default function Home() {
@@ -36,7 +33,7 @@ export default function Home() {
     <div className={`pt-14 ${dark ? 'bg-[#0d1117]' : 'bg-[#f0f4f8]'}`}>
 
       {/* ── Hero ── */}
-      <section className="min-h-[92vh] flex items-center relative overflow-hidden">
+      <section className="min-h-screen flex items-center relative overflow-hidden pt-16">
         <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-cyan-500/8 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-purple-500/8 rounded-full blur-3xl pointer-events-none" />
 
@@ -47,27 +44,30 @@ export default function Home() {
               🚀 NexQode — AI-Powered DSA Learning Platform
             </span>
 
-            <h1 className={`text-5xl md:text-6xl font-black leading-tight mb-6 min-h-[150px] ${dark ? 'text-white' : 'text-gray-900'}`}>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500">
+            <h1
+              className={`text-4xl md:text-5xl lg:text-6xl font-black mb-6 min-h-[120px] ${dark ? 'text-white' : 'text-gray-900'}`}
+              style={{ lineHeight: '1.15' }}
+            >
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600">
                 {typed}
               </span>
               <span className="animate-pulse text-cyan-400">|</span>
             </h1>
 
             {/* Subtitle */}
-            <p className={`text-lg mb-8 leading-relaxed max-w-lg ${dark ? 'text-gray-400' : 'text-gray-700'}`}>
+            <p className={`text-base mb-8 leading-relaxed max-w-[520px] ${dark ? 'text-slate-400' : 'text-gray-700'}`}>
               Master Data Structures & Algorithms with AI-guided learning, real interview problems, and instant feedback.
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex items-center gap-4 mb-10">
+            <div className="flex items-center gap-3 mb-10">
               <Link to="/problems"
-                className="bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-cyan-400/25 text-sm">
+                className="bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-7 py-3 rounded-xl hover:opacity-90 hover:scale-[1.02] transition-all duration-200 shadow-lg shadow-cyan-400/25 text-sm">
                 Start Solving →
               </Link>
               {user ? (
                 <Link to="/dashboard"
-                  className={`font-medium px-8 py-3.5 rounded-xl transition text-sm border ${
+                  className={`font-medium px-8 py-3.5 rounded-xl hover:scale-[1.02] transition-all duration-200 text-sm border ${
                     dark
                       ? 'border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400'
                       : 'border-gray-400 text-gray-800 hover:border-cyan-500 hover:text-cyan-600 bg-white/60'
@@ -76,7 +76,7 @@ export default function Home() {
                 </Link>
               ) : (
                 <Link to="/signup"
-                  className={`font-medium px-8 py-3.5 rounded-xl transition text-sm border ${
+                  className={`font-medium px-8 py-3.5 rounded-xl hover:scale-[1.02] transition-all duration-200 text-sm border ${
                     dark
                       ? 'border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400'
                       : 'border-gray-400 text-gray-800 hover:border-cyan-500 hover:text-cyan-600 bg-white/60'
@@ -87,15 +87,13 @@ export default function Home() {
             </div>
 
             {/* Topic pills — clickable links to filtered problems */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-nowrap gap-2">
               {topics.map(t => (
                 <Link
                   key={t.label}
                   to={`/problems?tag=${t.tag}`}
-                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:border-cyan-400/60 hover:text-cyan-500 ${
-                    dark
-                      ? 'text-gray-400 bg-[#161b22] border-gray-800'
-                      : 'text-gray-600 bg-white border-gray-300 hover:bg-gray-50'
+                  className={`flex items-center gap-1.5 text-xs px-4 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-slate-400 hover:border-cyan-400/50 hover:text-cyan-400 transition-all ${
+                    dark ? '' : 'text-gray-600 bg-white border-gray-300 hover:bg-gray-50'
                   }`}>
                   {t.icon} {t.label}
                 </Link>
@@ -120,16 +118,16 @@ export default function Home() {
           <p className={`text-center text-xs uppercase tracking-widest mb-6 ${dark ? 'text-gray-500' : 'text-gray-400'}`}>Problems asked at top companies</p>
           <CompanyLogos />
           {/* Stats strip */}
-          <div className="flex flex-wrap justify-center items-center gap-3 mt-6">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <div className="flex flex-wrap justify-center items-center gap-0 mt-6">
+            <span className="text-[11px] font-medium text-gray-500 uppercase tracking-widest">
               <span className="text-cyan-400">500+</span> Curated Problems
             </span>
-            <span className="text-gray-600">•</span>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <span className="inline-block w-px h-4 bg-gray-700/50 mx-4" />
+            <span className="text-[11px] font-medium text-gray-500 uppercase tracking-widest">
               <span className="text-cyan-400">15+</span> Company Tags
             </span>
-            <span className="text-gray-600">•</span>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <span className="inline-block w-px h-4 bg-gray-700/50 mx-4" />
+            <span className="text-[11px] font-medium text-gray-500 uppercase tracking-widest">
               <span className="text-cyan-400">AI</span> Hint Engine
             </span>
           </div>
@@ -137,7 +135,7 @@ export default function Home() {
       </section>
 
       {/* ── Bento Grid Feature Section ── */}
-      <section className="max-w-7xl mx-auto px-6 py-24">
+      <section className="max-w-7xl mx-auto px-6 py-28">
         <div className="text-center mb-16">
           <h2 className={`text-4xl font-black mb-3 ${dark ? 'text-white' : 'text-gray-900'}`}>
             Everything you need to{' '}
@@ -151,10 +149,10 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
 
           {/* Cell 1: Real Interview Problems — 2×2 on lg */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition md:col-span-2 lg:col-span-2 lg:row-span-2 flex flex-col">
+          <div className="bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-2xl p-6 hover:border-cyan-400/40 transition md:col-span-2 lg:col-span-2 lg:row-span-2 flex flex-col">
             <div className="w-12 h-12 bg-cyan-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">⚡</div>
-            <h3 className={`font-bold text-lg mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>Real Interview Problems</h3>
-            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <h3 className="font-semibold text-base mb-2 text-white">Real Interview Problems</h3>
+            <p className="text-sm mb-4 text-slate-400">
               Curated DSA problems from Google, Amazon, Microsoft &amp; more.
             </p>
             {/* Company logos at reduced size */}
@@ -167,10 +165,10 @@ export default function Home() {
           </div>
 
           {/* Cell 2: AI Assistant — 2-wide on lg */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-2 flex flex-col">
+          <div className="bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-2 flex flex-col">
             <div className="w-12 h-12 bg-purple-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">🤖</div>
-            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>AI Assistant</h3>
-            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <h3 className="font-semibold text-base mb-2 text-white">AI Assistant</h3>
+            <p className="text-sm mb-4 text-slate-400">
               Get instant hints, approach explanations and complexity analysis.
             </p>
             {/* Mini static chat bubble mock */}
@@ -183,10 +181,10 @@ export default function Home() {
           </div>
 
           {/* Cell 3: 75+ DSA Topics — 1 wide on lg */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
+          <div className="bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
             <div className="w-12 h-12 bg-blue-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">📚</div>
-            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>75+ DSA Topics</h3>
-            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <h3 className="font-semibold text-base mb-2 text-white">75+ DSA Topics</h3>
+            <p className="text-sm mb-4 text-slate-400">
               Arrays, Trees, Graphs, DP and more — all in one place.
             </p>
             {/* Tag chips */}
@@ -209,10 +207,10 @@ export default function Home() {
           </div>
 
           {/* Cell 4: Track Progress — 1 wide on lg */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
+          <div className="bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-2xl p-6 hover:border-cyan-400/40 transition lg:col-span-1 flex flex-col">
             <div className="w-12 h-12 bg-green-400/10 rounded-xl flex items-center justify-center text-2xl mb-4 flex-shrink-0">📊</div>
-            <h3 className={`font-bold text-base mb-2 ${dark ? 'text-white' : 'text-gray-900'}`}>Track Progress</h3>
-            <p className={`text-sm mb-4 ${dark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <h3 className="font-semibold text-base mb-2 text-white">Track Progress</h3>
+            <p className="text-sm mb-4 text-slate-400">
               Visual stats on your solving history, streaks, and skill breakdown.
             </p>
             {/* Mock stats */}
@@ -232,10 +230,10 @@ export default function Home() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="max-w-6xl mx-auto px-6 pb-24">
-        <div className="relative bg-gradient-to-r from-cyan-400/10 via-blue-500/10 to-purple-500/10 border border-cyan-400/20 rounded-3xl p-12 text-center overflow-hidden">
-          <div className="absolute inset-0 rounded-3xl overflow-hidden">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-cyan-400/10 blur-3xl" />
+      <section className="max-w-6xl mx-auto px-6 py-28">
+        <div className="relative bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-3xl p-12 text-center overflow-hidden">
+          <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[200px] bg-cyan-500/10 blur-3xl rounded-full" />
           </div>
           <div className="relative z-10">
             <div className="text-6xl mb-6">🚀</div>
