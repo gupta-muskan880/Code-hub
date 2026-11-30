@@ -15,10 +15,12 @@ import {
   X,
   Sparkles,
   User as UserIcon,
-  Crown
+  Crown,
+  Trophy
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import NexQodeLogo from './NexQodeLogo'
 
 export default function Navbar() {
   const { pathname } = useLocation()
@@ -32,6 +34,7 @@ export default function Navbar() {
     { to: '/problems', label: 'Problems', icon: Code2 },
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/analytics', label: 'Analytics', icon: BarChart2 },
+    { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     { to: '/bookmarks', label: 'Bookmarks', icon: Bookmark },
     { to: '/badges', label: 'Badges', icon: Award },
     { to: '/interview', label: 'Mock AI', icon: Mic, badge: 'AI' },
@@ -51,18 +54,9 @@ export default function Navbar() {
     }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2.5 group flex-shrink-0">
-          <div className="w-9 h-9 bg-gradient-to-tr from-cyan-500 via-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-cyan-500/25 group-hover:scale-105 group-hover:shadow-cyan-500/40 transition-all duration-300">
-            <Code2 className="w-5 h-5 text-white stroke-[2.5]" />
-          </div>
-          <span className="font-black text-xl tracking-tight flex items-center gap-1">
-            <span className={dark ? 'text-white' : 'text-slate-900'}>Code</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500">Hub</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 ml-1 hidden sm:inline-block">
-              PRO
-            </span>
-          </span>
+        {/* Brand Logo — NexQode */}
+        <Link to="/" className="flex items-center group flex-shrink-0">
+          <NexQodeLogo size="md" className="group-hover:scale-105 transition-transform duration-300" />
         </Link>
 
         {/* Desktop Navigation Links */}

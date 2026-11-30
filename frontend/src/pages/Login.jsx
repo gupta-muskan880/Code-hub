@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
-import { Code2, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react'
+import { Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react'
+import NexQodeLogo from '../components/NexQodeLogo'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -38,13 +39,8 @@ export default function Login() {
         
         {/* Brand Header */}
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2.5 mb-4 group">
-            <div className="w-12 h-12 bg-gradient-to-tr from-cyan-400 via-blue-500 to-purple-600 rounded-2xl flex items-center justify-center text-slate-950 font-black shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform duration-300">
-              <Code2 className="w-6 h-6 text-slate-950" />
-            </div>
-            <span className="text-2xl font-black tracking-tight">
-              Code<span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Hub</span>
-            </span>
+          <Link to="/" className="inline-flex items-center mb-5 group">
+            <NexQodeLogo size="lg" className="group-hover:scale-105 transition-transform duration-300" />
           </Link>
           <h1 className="text-2xl font-black tracking-tight">Welcome Back</h1>
           <p className={`text-xs mt-1.5 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>

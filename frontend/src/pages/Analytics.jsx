@@ -65,22 +65,16 @@ export default function Analytics() {
       .finally(() => setLoading(false))
   }, [token])
 
+  const hasData = analytics && (analytics.totalSolved > 0)
+
   const difficultyData = [
-    { name: 'Easy', value: analytics?.easyCount || 12, fill: '#10b981' },
-    { name: 'Medium', value: analytics?.mediumCount || 8, fill: '#f59e0b' },
-    { name: 'Hard', value: analytics?.hardCount || 3, fill: '#f43f5e' },
+    { name: 'Easy',   value: analytics?.easyCount   || 0, fill: '#10b981' },
+    { name: 'Medium', value: analytics?.mediumCount  || 0, fill: '#f59e0b' },
+    { name: 'Hard',   value: analytics?.hardCount    || 0, fill: '#f43f5e' },
   ]
 
-  const dailyData = analytics?.dailyActivity || [
-    { day: 'Mon', solved: 2 }, { day: 'Tue', solved: 4 }, { day: 'Wed', solved: 1 },
-    { day: 'Thu', solved: 5 }, { day: 'Fri', solved: 3 }, { day: 'Sat', solved: 6 }, { day: 'Sun', solved: 4 }
-  ]
-
-  const langData = analytics?.languageBreakdown || [
-    { name: 'JavaScript', value: 14 },
-    { name: 'C++', value: 9 },
-    { name: 'Python', value: 6 }
-  ]
+  const dailyData   = (analytics?.dailyActivity?.length    > 0 ? analytics.dailyActivity   : [])
+  const langData    = (analytics?.languageBreakdown?.length > 0 ? analytics.languageBreakdown : [])
 
   return (
     <div className={`pt-16 min-h-screen transition-colors duration-200 ${
@@ -106,9 +100,9 @@ export default function Analytics() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {[
             { label: 'Total Solved', value: analytics?.totalSolved || 0, sub: 'problems completed', color: 'text-cyan-400', icon: Zap },
-            { label: 'Accuracy Rate', value: analytics?.accuracyRate || '82.5%', sub: 'first-pass acceptance', color: 'text-emerald-400', icon: Target },
-            { label: 'Active Streak', value: `${analytics?.streak || 0} Days`, sub: 'unbroken discipline', color: 'text-amber-400', icon: Flame },
-            { label: 'Leaderboard Standing', value: '#1', sub: 'top 5% of engineers', color: 'text-purple-400', icon: Crown },
+            { label: 'Accuracy Rate', value: analytics?.accuracyRate ? `${analytics.accuracyRate}%` : '—', sub: 'first-pass acceptance', color: 'text-emerald-400', icon: Target },
+            { label: 'Active Streak', value: analytics?.streak != null ? `${analytics.streak} Days` : '0 Days', sub: 'unbroken discipline', color: 'text-amber-400', icon: Flame },
+            { label: 'Leaderboard Standing', value: analytics?.leaderboardRank ? `#${analytics.leaderboardRank}` : '—', sub: 'solve more to rank', color: 'text-purple-400', icon: Crown },
           ].map(k => {
             const IconComp = k.icon
             return (

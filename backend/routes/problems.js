@@ -8,12 +8,33 @@ const { protect, adminOnly } = require('./auth');
 
 router.get('/', async (req, res) => {
   try {
+    const { page = 1, limit = 20, difficulty, tag, search, status } = req.query;
+    const pageNum  = Math.max(1, parseInt(page)  || 1);
+    const limitNum = Math.min(100, parseInt(limit) || 20);
+    const skip     = (pageNum - 1) * limitNum;
+
     if (isDBConnected()) {
-      const problems = await Problem.find().sort({ createdAt: 1 });
-      return res.json(problems);
+      const filter = {};
+      if (search)     filter.title      = { $regex: search, $options: 'i' };
+      if (difficulty && difficulty !== 'All') filter.difficulty = difficulty;
+      if (tag        && tag        !== 'All') filter.tags       = { $in: [tag] };
+
+      const [problems, total] = await Promise.all([
+        Problem.find(filter).sort({ createdAt: 1 }).skip(skip).limit(limitNum),
+        Problem.countDocuments(filter),
+      ]);
+      return res.json({ problems, total, page: pageNum, pages: Math.ceil(total / limitNum) });
     }
+
+    // Fallback: in-memory filter + slice
     const store = getFallbackStore();
-    res.json(store.problems || []);
+    let result = store.problems || [];
+    if (search)     result = result.filter(p => p.title?.toLowerCase().includes(search.toLowerCase()));
+    if (difficulty && difficulty !== 'All') result = result.filter(p => p.difficulty === difficulty);
+    if (tag        && tag        !== 'All') result = result.filter(p => p.tags?.includes(tag));
+    const total = result.length;
+    const paged = result.slice(skip, skip + limitNum);
+    res.json({ problems: paged, total, page: pageNum, pages: Math.ceil(total / limitNum) });
   } catch (err) {
     res.status(500).json({ error: 'Error fetching problems', details: err.message });
   }

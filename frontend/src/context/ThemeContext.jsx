@@ -5,7 +5,7 @@ const ThemeContext = createContext()
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => {
     // Read from localStorage before first render — no flicker
-    const saved = localStorage.getItem('codehub-theme')
+    const saved = localStorage.getItem('nexqode-theme')
     return saved ? saved === 'dark' : true // default dark
   })
 
@@ -18,7 +18,7 @@ export function ThemeProvider({ children }) {
       root.classList.add('light')
       root.classList.remove('dark')
     }
-    localStorage.setItem('codehub-theme', dark ? 'dark' : 'light')
+    localStorage.setItem('nexqode-theme', dark ? 'dark' : 'light')
   }, [dark])
 
   return (

@@ -89,11 +89,11 @@ export default function Home() {
         <div className="absolute top-36 right-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* ── Hero Section ── */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 md:py-18">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             
-            {/* Left Hero Column */}
-            <div className="lg:col-span-6 space-y-6">
+            {/* Left Hero Column (5 cols for balanced larger graphic layout) */}
+            <div className="lg:col-span-5 space-y-6">
               
               {/* Badge */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-purple-500/10 text-cyan-400 border border-cyan-500/30 shadow-sm backdrop-blur-md">
@@ -110,17 +110,17 @@ export default function Home() {
               </h1>
 
               {/* Paragraph Description */}
-              <p className={`text-base sm:text-lg leading-relaxed max-w-xl ${
+              <p className={`text-sm sm:text-base leading-relaxed max-w-xl ${
                 dark ? 'text-slate-400' : 'text-slate-600'
               }`}>
                 Master Data Structures and Algorithms with intelligent AI code coaching, real-time telemetry, mock technical interviews, and curated problem sets from top tech companies.
               </p>
 
               {/* Two CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <Link
                   to="/problems"
-                  className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-blue-700 text-white font-bold text-sm shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 group cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-blue-700 text-white font-bold text-sm shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 group cursor-pointer"
                 >
                   <span>Start Solving Problems</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -128,7 +128,7 @@ export default function Home() {
 
                 <Link
                   to="/interview"
-                  className={`px-6 py-3.5 rounded-xl font-semibold text-sm border transition-all flex items-center gap-2 ${
+                  className={`px-5 py-3 rounded-xl font-semibold text-sm border transition-all flex items-center gap-2 ${
                     dark
                       ? 'border-slate-700 bg-slate-900/70 text-slate-200 hover:border-purple-500/60 hover:text-purple-300 hover:bg-slate-850 shadow-sm'
                       : 'border-slate-300 bg-white text-slate-800 hover:border-purple-400 hover:text-purple-600 shadow-sm'
@@ -140,22 +140,22 @@ export default function Home() {
               </div>
 
               {/* POPULAR DSA TRACKS */}
-              <div className="pt-4 space-y-3">
+              <div className="pt-2 space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold uppercase tracking-wider ${
+                  <span className={`text-[11px] font-bold uppercase tracking-wider ${
                     dark ? 'text-slate-400' : 'text-slate-500'
                   }`}>
                     POPULAR DSA TRACKS
                   </span>
-                  <span className="h-px flex-1 bg-slate-800/80 max-w-[120px]" />
+                  <span className="h-px flex-1 bg-slate-800/80 max-w-[100px]" />
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {topics.map(t => (
                     <Link
                       key={t.label}
                       to="/problems"
-                      className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all duration-200 ${
+                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
                         dark
                           ? 'bg-slate-900/80 border-slate-800/90 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-400 hover:bg-slate-800/90'
                           : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400 hover:text-cyan-600 shadow-sm'
@@ -174,19 +174,19 @@ export default function Home() {
 
             </div>
 
-            {/* Right Hero Column: User's Featured Banner Graphic */}
-            <div className="lg:col-span-6 relative mt-6 lg:mt-0 group">
+            {/* Right Hero Column: Larger, High-Impact Featured Graphic (7 cols) */}
+            <div className="lg:col-span-7 relative mt-4 lg:mt-0 group">
               {/* Glowing ambient background */}
-              <div className="absolute -inset-1.5 bg-gradient-to-r from-cyan-500/30 via-blue-500/25 to-purple-600/30 rounded-3xl blur-xl opacity-70 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+              <div className="absolute -inset-2 bg-gradient-to-r from-cyan-500/35 via-blue-500/30 to-purple-600/35 rounded-3xl blur-2xl opacity-75 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
               
-              {/* Image Container Card */}
+              {/* Image Container Card with enhanced scale & shadow */}
               <div className={`relative rounded-3xl border overflow-hidden shadow-2xl transition-all duration-300 ${
-                dark ? 'border-slate-700/80 bg-slate-900/90 shadow-cyan-950/40' : 'border-slate-200 bg-white shadow-xl'
+                dark ? 'border-slate-700/90 bg-slate-900/90 shadow-cyan-950/50' : 'border-slate-200 bg-white shadow-2xl'
               }`}>
                 <img
                   src="/hero-banner.png"
-                  alt="CodeHub - Sharpen Your Skills One Problem at a Time"
-                  className="w-full h-auto object-cover rounded-3xl transform group-hover:scale-[1.02] transition-transform duration-500"
+                  alt="NexQode - Code Beyond Limits."
+                  className="w-full h-auto object-contain rounded-3xl transform group-hover:scale-[1.015] transition-transform duration-500"
                 />
               </div>
             </div>

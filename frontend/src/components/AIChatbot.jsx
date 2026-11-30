@@ -32,8 +32,8 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
     {
       role: 'ai',
       text: problemTitle
-        ? `👋 Hi! I'm your **CodeHub AI Assistant**!\n\nI see you're working on **"${problemTitle}"** 🎯\n\nAsk me anything — hints, approach, time complexity, or test case walkthroughs. I'm here to guide your engineering interview prep! 🚀`
-        : `👋 Hi! I'm your **CodeHub AI Assistant**! 🤖\n\nI can help you with:\n• 📚 Data structures & algorithmic patterns\n• ⏱ Time & space complexity analysis\n• 💡 Step-by-step problem intuition\n• 🌳 Trees, Graphs, Dynamic Programming & more!\n\nType below or use the 🎤 mic to talk to me!`,
+        ? `👋 Hi! I'm your **NexQode AI Assistant**!\n\nI see you're working on **"${problemTitle}"** 🎯\n\nAsk me anything — hints, approach, time complexity, or test case walkthroughs. I'm here to guide your engineering interview prep! 🚀`
+        : `👋 Hi! I'm your **NexQode AI Assistant**! 🤖\n\nI can help you with:\n• 📚 Data structures & algorithmic patterns\n• ⏱ Time & space complexity analysis\n• 💡 Step-by-step problem intuition\n• 🌳 Trees, Graphs, Dynamic Programming & more!\n\nType below or use the 🎤 mic to talk to me!`,
       feedback: null,
       showEmoji: false,
     }
@@ -163,7 +163,7 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
             ? 'bg-gradient-to-r from-rose-500 to-red-600 shadow-rose-500/40 animate-pulse'
             : 'bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 shadow-cyan-500/30'
         }`}
-        aria-label="Toggle CodeHub AI Assistant"
+        aria-label="Toggle NexQode AI Assistant"
       >
         {open ? (
           <X className="w-6 h-6 text-slate-950 font-bold" />
@@ -197,7 +197,7 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <h4 className="text-white text-sm font-bold truncate">CodeHub AI</h4>
+                <h4 className="text-white text-sm font-bold truncate">NexQode AI</h4>
                 <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">v3.3</span>
               </div>
               <p className={`text-[11px] flex items-center gap-1 font-medium truncate ${

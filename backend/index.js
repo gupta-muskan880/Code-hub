@@ -1,29 +1,62 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const mongoSanitize = require('express-mongo-sanitize');
 require('dotenv').config();
 
 const { initDB, isDBConnected, getFallbackStore } = require('./db');
 const Problem = require('./models/Problem');
+const errorHandler = require('./middleware/errorHandler');
+const { authLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+
+// Security headers
+app.use(helmet());
+
+// Strict CORS
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',')
+    : ['http://localhost:5173', 'http://localhost:3000'],
+  credentials: true,
+}));
+
+// Body parsing with size limit to prevent huge payloads
+app.use(express.json({ limit: '50kb' }));
+
+// Mongo injection sanitization
+app.use(mongoSanitize());
+
+// Global rate limiter (before routes)
+app.use(generalLimiter);
 
 // Resilient DB initialization with auto-seeding
 initDB();
 
-// Mount Modular Routes
+// Mount Modular Routes — apply specific limiters before routers
 const { router: authRouter } = require('./routes/auth');
 const problemsRouter = require('./routes/problems');
 const userRouter = require('./routes/user');
 const apiRouter = require('./routes/api');
 const aiRouter = require('./routes/ai');
+const executeRouter = require('./routes/execute');
+
+// Auth-specific rate limiters applied to individual endpoints
+app.use('/login', authLimiter);
+app.use('/signup', authLimiter);
+
+// AI and execute specific limiters
+app.use('/ai', aiLimiter);
+app.use('/api/execute', executeLimiter);
+app.use('/execute', executeLimiter);
 
 app.use('/', authRouter);
 app.use('/problems', problemsRouter);
 app.use('/user', userRouter);
 app.use('/api', apiRouter);
 app.use('/ai', aiRouter);
+app.use('/execute', executeRouter);
 
 // Daily Challenge Route
 app.get('/daily-challenge', async (req, res) => {
@@ -44,6 +77,15 @@ app.get('/daily-challenge', async (req, res) => {
   }
 });
 
+// Health endpoint
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    db: isDBConnected(),
+    timestamp: new Date(),
+  });
+});
+
 // Root Health Route
 app.get('/', (req, res) => {
   res.json({
@@ -52,6 +94,9 @@ app.get('/', (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+// Global error handler (must be last)
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

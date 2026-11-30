@@ -5,8 +5,17 @@ const bcrypt = require('bcryptjs');
 
 const User = require('../models/User');
 const { isDBConnected, getFallbackStore, saveFallbackStore } = require('../db');
+const { validateSignup, validateLogin } = require('../middleware/validate');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'codehub_super_secret_jwt_key_2026_dev';
+// JWT_SECRET: keep fallback for dev but warn loudly
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  JWT_SECRET = 'codehub_super_secret_jwt_key_2026_dev';
+  console.warn(
+    '⚠️  WARNING: JWT_SECRET is not set in environment variables. ' +
+    'Using an insecure default secret. Set JWT_SECRET in your .env file before deploying!'
+  );
+}
 
 const protect = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -39,14 +48,14 @@ const adminOnly = (req, res, next) => {
 const generateToken = (user) => jwt.sign(
   { id: user._id || user.id, email: user.email, role: user.role, username: user.username },
   JWT_SECRET,
-  { expiresIn: '7d' }
+  { expiresIn: '24h' }
 );
 
-router.post('/signup', async (req, res) => {
+const isProd = () => process.env.NODE_ENV === 'production';
+
+router.post('/signup', validateSignup, async (req, res) => {
   try {
     const { username, email, password, role } = req.body;
-    if (!username || !email || !password)
-      return res.status(400).json({ message: 'All fields are required' });
     const cleanEmail = email.toLowerCase().trim();
 
     if (isDBConnected()) {
@@ -93,15 +102,14 @@ router.post('/signup', async (req, res) => {
       user: { id: newUser._id, username: newUser.username, email: newUser.email, role: newUser.role }
     });
   } catch (err) {
-    res.status(500).json({ message: 'Signup failed', error: err.message });
+    console.error('Signup error:', err);
+    res.status(500).json({ message: isProd() ? 'Signup failed' : err.message });
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', validateLogin, async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password)
-      return res.status(400).json({ message: 'Email and password required' });
     const cleanEmail = email.toLowerCase().trim();
 
     if (isDBConnected()) {
@@ -127,7 +135,8 @@ router.post('/login', async (req, res) => {
       user: { id: user._id, username: user.username, email: user.email, role: user.role }
     });
   } catch (err) {
-    res.status(500).json({ message: 'Login failed', error: err.message });
+    console.error('Login error:', err);
+    res.status(500).json({ message: isProd() ? 'Login failed' : err.message });
   }
 });
 
@@ -147,7 +156,7 @@ router.get('/me', protect, async (req, res) => {
     const { passwordHash, ...safeUser } = user;
     res.json(safeUser);
   } catch (err) {
-    res.status(500).json({ message: 'Error fetching user', error: err.message });
+    res.status(500).json({ message: isProd() ? 'Error fetching user' : err.message });
   }
 });
 
@@ -160,7 +169,7 @@ router.get('/admin/users', protect, adminOnly, async (req, res) => {
     const store = getFallbackStore();
     res.json(store.users.map(({ passwordHash, ...u }) => u));
   } catch (err) {
-    res.status(500).json({ message: 'Error fetching users', error: err.message });
+    res.status(500).json({ message: isProd() ? 'Error fetching users' : err.message });
   }
 });
 

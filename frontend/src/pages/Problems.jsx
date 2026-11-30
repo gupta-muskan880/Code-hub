@@ -49,7 +49,9 @@ export default function Problems() {
   useEffect(() => {
     api.get('/problems')
       .then(res => {
-        setProblems(res.data)
+        // Handle both paginated response { problems, total } and legacy array
+        const data = Array.isArray(res.data) ? res.data : (res.data.problems || [])
+        setProblems(data)
       })
       .catch(err => {
         console.error('Fetch problems error:', err)
