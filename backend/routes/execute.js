@@ -164,11 +164,13 @@ router.get("/submissions/me", protect, async (req, res) => {
 });
 
 // POST /api/submission — legacy single-submission save (preserve existing frontend usage)
-router.post("/submission", protect, async (req, res) => {
+router.post('/submission', protect, async (req, res) => {
   try {
-    const { problemId, code, language, status, runtime, memory } = req.body;
+    const { problemId, code, language, runtime, memory } = req.body;
     const sub = await Submission.create({
-      userId: req.user.id, problemId, code, language, status, runtime, memory,
+      userId: req.user.id, problemId, code, language,
+      status: 'Pending', // server-assigned; use POST /api/submit for judged verdicts
+      runtime, memory,
     });
     res.status(201).json(sub);
   } catch (err) {

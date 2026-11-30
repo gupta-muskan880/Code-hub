@@ -104,6 +104,7 @@ STRICT BEHAVIORAL RULES:
 8. TONE: Professional, encouraging but rigorous. Use "Walk me through...", "How would you handle...", "What's the time complexity of..."`;
 
   try {
+    const isFinalEval = message.includes('edgeCases_table') || message.includes('Respond with ONLY valid JSON');
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [
@@ -111,8 +112,8 @@ STRICT BEHAVIORAL RULES:
         ...history,
         { role: "user", content: message },
       ],
-      max_tokens: 250,
-      temperature: 0.7,
+      max_tokens: isFinalEval ? 1200 : 250,
+      temperature: isFinalEval ? 0.3 : 0.7,
     });
     res.json({ reply: response.choices[0].message.content });
   } catch {

@@ -17,6 +17,19 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 require("dotenv").config();
 
+// Refuse to start in production without a real JWT_SECRET
+const KNOWN_WEAK_SECRETS = ['secret', 'mysecret', 'changeme', 'dev_secret', 'jwt_secret', 'password', '12345'];
+if (process.env.NODE_ENV === 'production') {
+  if (!process.env.JWT_SECRET) {
+    console.error('FATAL: JWT_SECRET environment variable is not set. Refusing to start in production.');
+    process.exit(1);
+  }
+  if (KNOWN_WEAK_SECRETS.includes((process.env.JWT_SECRET || '').toLowerCase())) {
+    console.error('FATAL: JWT_SECRET is a known weak/default value. Set a strong random secret. Refusing to start in production.');
+    process.exit(1);
+  }
+}
+
 const app = express();
 
 // ── Security middleware ──

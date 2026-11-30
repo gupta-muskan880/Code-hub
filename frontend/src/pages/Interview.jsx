@@ -292,32 +292,93 @@ export default function Interview() {
     await send(msg)
   }
 
-  const endInterview = () => {
+  const endInterview = async () => {
     window.speechSynthesis.cancel()
-    setFeedback({
-      total: 72,
-      verdict: 'HIRE',
-      technical: 75, technicalFeedback: 'Good use of HashMap for O(n) solution. Edge case handling was adequate.',
-      communication: 70, communicationFeedback: 'Clear explanation of approach. Could improve by asking more clarifying questions upfront.',
-      logical: 72, logicalFeedback: 'Correctly identified the optimal approach after initial hint. Good problem decomposition.',
-      problemSolving: 75, codingStyle: 68, optimization: 72, edgeCases: 65,
-      strengths: [
-        'Correctly identified HashMap as the optimal data structure',
-        'Explained time complexity O(n) clearly after prompting',
-        'Handled the basic test case correctly in code',
-      ],
-      improvements: [
-        'Ask clarifying questions proactively — e.g., "Can there be duplicate values?" before starting',
-        'Consider edge cases like empty array or no valid pair before coding',
-      ],
-      edgeCases_table: [
-        { case: 'Empty array', example: 'nums = []', handled: false },
-        { case: 'Single element', example: 'nums = [5]', handled: false },
-        { case: 'Duplicate values', example: 'nums = [3,3], target=6', handled: true },
-        { case: 'Negative numbers', example: 'nums = [-1,2], target=1', handled: true },
-        { case: 'No valid pair', example: 'nums = [1,2], target=10', handled: false },
-      ]
-    })
+    setLoading(true)
+    const finalPrompt = `The interview is now complete. Based on our entire conversation history, provide a comprehensive final evaluation of the candidate.
+
+Score on these dimensions (each 0-100):
+- Problem Solving
+- Coding Style  
+- Communication
+- Optimization
+- Edge Cases
+
+Also provide pillar scores (0-100 each):
+- Technical (code correctness, complexity, edge cases)
+- Communication (clarity, questions asked)
+- Logical Reasoning (problem decomposition, optimization)
+
+Provide a total overall score (0-100) and a final hiring verdict.
+
+Respond with ONLY valid JSON (no markdown, no explanation outside the JSON):
+{
+  "total": <number>,
+  "verdict": "HIRE" or "NO HIRE",
+  "technical": <number>,
+  "technicalFeedback": "<string>",
+  "communication": <number>,
+  "communicationFeedback": "<string>",
+  "logical": <number>,
+  "logicalFeedback": "<string>",
+  "problemSolving": <number>,
+  "codingStyle": <number>,
+  "optimization": <number>,
+  "edgeCases": <number>,
+  "strengths": ["<string>", "<string>"],
+  "improvements": ["<string>", "<string>"],
+  "edgeCases_table": [
+    { "case": "<name>", "example": "<input example>", "handled": <true|false> }
+  ]
+}`
+
+    try {
+      const res = await axios.post('http://localhost:5000/ai/interview', {
+        message: finalPrompt,
+        history: history.slice(-20),
+        problem
+      })
+      const raw = res.data.reply || ''
+      let parsed
+      // Try extracting JSON from markdown code fence first
+      const fenceMatch = raw.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
+      const jsonStr = fenceMatch ? fenceMatch[1] : raw.trim()
+      try {
+        parsed = JSON.parse(jsonStr)
+      } catch {
+        // AI did not return valid JSON — build a fallback using raw text
+        parsed = {
+          total: 65,
+          verdict: 'NO HIRE',
+          technical: 65, technicalFeedback: raw.slice(0, 200),
+          communication: 65, communicationFeedback: 'See AI feedback above.',
+          logical: 65, logicalFeedback: 'See AI feedback above.',
+          problemSolving: 65, codingStyle: 65, optimization: 65, edgeCases: 65,
+          strengths: ['Attempted the problem', 'Engaged with the interviewer'],
+          improvements: ['Review the AI feedback above for detailed suggestions'],
+          edgeCases_table: [
+            { case: 'Empty input', example: 'nums = []', handled: false },
+            { case: 'Single element', example: 'nums = [1]', handled: false },
+          ]
+        }
+      }
+      setFeedback(parsed)
+    } catch {
+      // Network or server error — show a minimal fallback
+      setFeedback({
+        total: 0,
+        verdict: 'NO HIRE',
+        technical: 0, technicalFeedback: 'Could not retrieve AI feedback. Please check your connection and try again.',
+        communication: 0, communicationFeedback: 'AI evaluation unavailable.',
+        logical: 0, logicalFeedback: 'AI evaluation unavailable.',
+        problemSolving: 0, codingStyle: 0, optimization: 0, edgeCases: 0,
+        strengths: ['N/A — AI evaluation failed'],
+        improvements: ['Check server connection and retry'],
+        edgeCases_table: []
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (feedback) return <FeedbackDashboard score={feedback} onRestart={() => { setFeedback(null); setStarted(false); setHistory([]) }} />
