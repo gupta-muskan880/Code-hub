@@ -1,0 +1,7 @@
+{
+  "task_id": "task-nexqode-phase1",
+  "task_description": "Implement NexQode Phase 1: AI Code Reviewer + Debugger + Dry Run tabs in AIChatbot, Spaced Repetition Revision System with SM-2 algorithm, Placement Readiness Dashboard, and backend tests.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}
