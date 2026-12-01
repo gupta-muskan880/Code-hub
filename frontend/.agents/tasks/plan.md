@@ -1,53 +1,511 @@
-# Implementation Plan — CodeHub Landing Page, Hero & Navigation Revamp
+# Implementation Plan — NexQode Landing Page UI Polish
 
-Repo root: `c:\Users\Muskan Gupta\OneDrive\Documents\Desktop\code hub`
-Frontend: `frontend/` (React 19 + Vite 8 + Tailwind 3, react-router-dom v7). No test framework is configured (no vitest/jest deps, no `test` script) — verification is `npm run build` (vite build) plus manual dev-server checks. Backend runs on `http://localhost:5000`; frontend dev server on port 3000.
+**Scope:** Visual/CSS-only changes to three files. No routes, no auth, no backend, no new dependencies.  
+**Build command:** `npm run build` (Vite) inside `frontend/`  
+**Dev command:** `npm run dev`  
+**Tailwind:** v3, `darkMode: 'class'`, no extra plugins.
 
-Files to modify: `frontend/src/pages/Home.jsx`, `frontend/src/components/Navbar.jsx`, `frontend/src/pages/Problems.jsx`. New files under `frontend/src/components/home/`.
+---
 
-## Key design decisions (grounded in code read)
+## File 1 — `frontend/src/pages/Home.jsx`
 
-1. **Monaco delivery — lazy wrapper + CDN loader.** `@monaco-editor/react` v4.7.0 is installed and by default loads the actual Monaco assets from the jsdelivr CDN via `@monaco-editor/loader`, so Monaco itself never enters the Vite bundle. To also keep the wrapper module out of the critical path, wrap it in a `React.lazy(() => import(...))` component with a skeleton fallback (dark rounded box with pulsing lines). Editor is `readOnly`, `minimap: {enabled: false}`, `fontSize: 13`, `height: 320`, `theme: "vs-dark"`, `scrollBeyondLastLine: false`, line numbers on. The window chrome (mac dots, tabs, footer) stays plain JSX so it renders instantly while Monaco streams in.
+---
 
-2. **Language switcher.** Tabs at top-right of the window header: `C++`, `Python`, `Java`, `JavaScript` (monaco `language` values: `cpp`, `python`, `java`, `javascript`). Each language has a pre-written correct Two Sum solution (~10-14 lines) and a fake runtime/memory stat. Switching tab swaps code + language prop + stat. The existing `codeLines` line-by-line typing animation is removed (Monaco replaces it); the typing animation on the headline stays.
+- [ ] 1. **Trim the `topics` array to exactly 5 pills and tighten pill styling.**
 
-3. **Run Code simulation.** Pure client-side: clicking Run sets `running=true`, then a `setTimeout` chain reveals 3 test cases one by one (each 600ms), each flipping from spinner to "✅ Passed" with the expected output shown; after all three, footer shows "Accepted — Runtime {X}ms". No backend, no auth. (This mirrors the backend `/api/execute` flow visually but is fully static.)
+  The current `topics` array has 8 entries. Reduce it to 5 by removing `Linked List`, `Stack & Queue`, and `Math`. Update the existing pill `<Link>` class to use uniform padding, rounded-full, a consistent border with low-opacity white, a subtle white-tinted background, and a flex row that never wraps.
 
-4. **Bento grid merge.** Remove the "illustration row + 3 cards" block AND the "3 feature cards" block; replace with ONE CSS grid, `lg:grid-cols-4` with named spans:
-   - Cell 1 (col-span-2, row-span-2): Real Interview Problems — big card with the 6 company SVG logos inside + "500+ curated problems" copy.
-   - Cell 2 (col-span-2): AI Assistant — includes a mini chat-bubble mock hint (reusing the hint tooltip content).
-   - Cell 3: Topics — "75+ DSA Topics Covered" with a few inline tag chips (Link to /problems?tag=...).
-   - Cell 4: Track Progress — small stat mock (solved/streak counters).
-   - Cell 5 (col-span-2): Stats strip "500+ Curated Problems • 15+ Company Tags • AI Hint Engine" as a wide cell OR kept as a separate thin strip above the bento (chosen: separate thin strip directly under the company-logo section so it doubles as social proof; bento stays 4 cells).
-   The broken external CDN images (iconscout illustration, flaticon icons) are all dropped; use emoji in tinted squares like the existing left-column cards already do.
+  **What to change:**
 
-5. **Company SVG logos.** New `frontend/src/components/home/CompanyLogos.jsx` exporting one component that renders 6 simplified, monochrome, path-based inline SVGs (no `<text>` elements, no external images, `fill="currentColor"` + `text-gray-400 opacity-60 hover:opacity-100`): Google (the 4-color G redrawn as a single-color "G" glyph), Amazon (smile arrow + a-box), Microsoft (2×2 squares), Meta (infinity loop), Apple (apple silhouette), Netflix (ribbon N). ~1 path each, viewBox 24 or 32. These are simplified stylized glyphs, not trademark-accurate reproductions.
+  *Array — replace the current 8-item `topics` with:*
+  ```js
+  const topics = [
+    { icon: '📦', label: 'Arrays',             tag: 'Array' },
+    { icon: '🌳', label: 'Trees',              tag: 'Tree' },
+    { icon: '📊', label: 'Graphs',             tag: 'Graph' },
+    { icon: '💡', label: 'Dynamic Programming',tag: 'Dynamic Programming' },
+    { icon: '🔍', label: 'Binary Search',      tag: 'Binary Search' },
+  ]
+  ```
 
-6. **Topic pills → /problems?tag=...** Each pill gets a `tag` value matching the backend seed tags (verified in `backend/seed.js`: tags are singular — "Array", "Tree", "Graph", "Linked List", "Dynamic Programming", "Binary Search", "Stack", "Math"). Mapping: Arrays→`Array`, Linked List→`Linked List`, Trees→`Tree`, Graphs→`Graph`, Dynamic Programming→`Dynamic Programming`, Binary Search→`Binary Search`, Stack & Queue→`Stack`, Math→`Math`. Render as `<Link to={`/problems?tag=${t.tag}`}>` keeping pill styling.
+  *Pill container `<div>` — old class:*
+  ```
+  flex flex-wrap gap-2
+  ```
+  *New class:*
+  ```
+  flex flex-nowrap gap-2 justify-start overflow-x-auto
+  ```
 
-7. **URL tag filtering in Problems.jsx.** Use `useSearchParams()` from react-router-dom: `const [searchParams, setSearchParams] = useSearchParams()`, `const tag = searchParams.get('tag')`. Extend the filter chain: `p.tags?.some(t => t.toLowerCase().includes(tag.toLowerCase()))` (substring, case-insensitive — resilient to plural/singular). When a tag is active, render a visible chip "Filter: {tag} ✕" that calls `setSearchParams({}, { replace: true })` to clear. Difficulty filter and search remain as-is, composed with the tag filter.
+  *Each pill `<Link>` — old class:*
+  ```
+  flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:border-cyan-400/60 hover:text-cyan-500 [dark: text-gray-400 bg-[#161b22] border-gray-800]
+  ```
+  *New class (single string, dark-mode only branch kept for light mode):*
+  ```
+  flex items-center gap-1.5 text-xs px-4 py-1.5 rounded-full border transition
+  hover:border-cyan-400/60 hover:text-cyan-400
+  text-gray-400 border-white/10 bg-white/[0.04]
+  ```
+  For light-mode branch keep:
+  ```
+  text-gray-600 bg-white border-gray-300 hover:bg-gray-50
+  ```
 
-8. **AI Hint tooltip.** The "🤖 AI Hint Available" badge becomes a `<button>`; on click it toggles a positioned chat-bubble (absolute, below-left of the code window) containing: header "AI Assistant", the sample hint "Try using a Hash Map to store visited numbers you've seen — then look up target − num for an O(n) one-pass solution.", and a ✕ dismiss button. `useState` in the code-window component; clicking outside is not required (dismiss button suffices, per spec "dismissible").
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` — no compile errors. Visually: exactly 5 pills in a single row with uniform look.
 
-9. **Component structure.** Extract from Home.jsx: `components/home/HeroCodeWindow.jsx` (lazy-loaded; owns Monaco, tabs, Run simulation, AI-hint badge/tooltip), `components/home/CompanyLogos.jsx`. Keep the bento grid and stats strip in Home.jsx as data + JSX (they're static layout, no state). Rationale: the code window is the only stateful/complex piece; one lazy boundary around it keeps the landing page light.
+---
 
-10. **Navbar.** `const { user } = useAuth()` is already destructured in Navbar.jsx. Gate the links array: when `!user`, render only Problems and Interview in the center nav (hide Home, Dashboard, Analytics, Bookmarks, Badges). Login/Signup buttons already exist on the right and stay. Logged-in users see all 7 links unchanged. (The task's English spec controls: hide rather than nest under Dashboard.) Note the navbar already hides itself on /login and /signup.
+- [ ] 2. **Refine hero headline: tighten line-height, remove aggressive sizing, smooth gradient.**
 
-## Ordered plan items
+  *`<h1>` — old class:*
+  ```
+  text-5xl md:text-6xl font-black leading-tight mb-6 min-h-[150px] [dark: text-white]
+  ```
+  *New class:*
+  ```
+  text-4xl md:text-5xl font-black mb-6 min-h-[120px] [dark: text-white]
+  ```
+  Add inline style `style={{ lineHeight: '1.15' }}` to the `<h1>` element.
 
-- [ ] 1. **FEAT-001 — Interactive hero code window + social proof** (see `task-landing-page-revamp/features/FEAT-001.json`).
-      Create `frontend/src/components/home/HeroCodeWindow.jsx` (lazy Monaco wrapper, 4 language tabs, Run simulation, AI hint tooltip) and `frontend/src/components/home/CompanyLogos.jsx` (6 inline SVG logos). Rewire Home.jsx hero right column to use `React.lazy(HeroCodeWindow)` and replace the italic company names with `<CompanyLogos />`; add the stats strip "500+ Curated Problems • 15+ Company Tags • AI Hint Engine" under the company section. Delete the old `codeLines` array.
-      Files: `frontend/src/pages/Home.jsx`, `frontend/src/components/home/HeroCodeWindow.jsx`, `frontend/src/components/home/CompanyLogos.jsx`.
-      Verify: `cd frontend && npm run build` succeeds; `npm run dev` → landing page shows tabs, Run works, tooltip dismisses, logos render.
+  *Gradient `<span>` inside h1 — old class:*
+  ```
+  text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500
+  ```
+  *New class (softer, cohesive):*
+  ```
+  text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600
+  ```
 
-- [ ] 2. **FEAT-002 — Bento grid merge + clickable topic pills + URL tag filter** (see FEAT-002.json).
-      Depends on FEAT-001 (same Home.jsx). Replace the duplicated "illustration+3 cards" and "3 feature cards" sections in Home.jsx with the single bento grid; convert topic pills to Links with tag params; add `useSearchParams`-based tag filtering + active-filter chip in Problems.jsx.
-      Files: `frontend/src/pages/Home.jsx`, `frontend/src/pages/Problems.jsx`.
-      Verify: `npm run build` passes; with backend running, `/problems?tag=Array` shows only Array-tagged problems and the clear chip works; clicking "Trees" pill on Home navigates to Tree-tagged problems.
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes. Visual: headline does not overflow its container; gradient reads as one coherent flow.
 
-- [ ] 3. **FEAT-003 — Navbar cleanup for logged-out users** (see FEAT-003.json).
-      Conditionally render center nav links in Navbar.jsx based on `useAuth().user`.
-      Files: `frontend/src/components/Navbar.jsx`.
-      Verify: `npm run build` passes; logged-out navbar shows only Problems + Interview + Login/Signup; logged-in shows all 7 links.
+---
 
-All three features are being executed as separate workflow coder steps, sequentially (they share Home.jsx and the one git index).
+- [ ] 3. **Subtitle: set max-width and softer text color.**
+
+  *Subtitle `<p>` — old class:*
+  ```
+  text-lg mb-8 leading-relaxed max-w-lg [dark: text-gray-400]
+  ```
+  *New class:*
+  ```
+  text-base mb-8 leading-relaxed max-w-[520px] text-slate-400
+  ```
+  (Drop the `dark:` conditional on this element — `text-slate-400` works for the dark background and is already muted enough; the light-mode branch can keep `text-gray-700` by restoring the ternary if the light theme must be preserved. Use ternary: `dark ? 'text-slate-400' : 'text-gray-700'`.)
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 4. **CTA buttons: add hover scale + transition; keep proportions.**
+
+  *Primary button `<Link to="/problems">` — old class:*
+  ```
+  bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-cyan-400/25 text-sm
+  ```
+  *New class:*
+  ```
+  bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-6 py-3 rounded-xl
+  hover:opacity-90 hover:scale-[1.02] transition-all duration-200
+  shadow-lg shadow-cyan-400/25 text-sm
+  ```
+
+  *Secondary ghost button (both `View Dashboard` and `Create Account` share the same class) — old dark-branch class:*
+  ```
+  border-gray-700 text-white hover:border-cyan-400/50 hover:text-cyan-400
+  ```
+  *Add to those same elements:* `hover:scale-[1.02] transition-all duration-200`
+
+  *Button row container — old class:* `flex items-center gap-4 mb-10`  
+  *New class:* `flex items-center gap-3 mb-10`
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 5. **Hero section: set `pt-16` on the hero `<section>` for navbar clearance and enforce min-h-screen.**
+
+  The outer `<div>` already has `pt-14`; the hero section needs its own top padding so content sits below the fixed navbar.
+
+  *Hero `<section>` — old class:*
+  ```
+  min-h-[92vh] flex items-center relative overflow-hidden
+  ```
+  *New class:*
+  ```
+  min-h-screen flex items-center relative overflow-hidden pt-16
+  ```
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 6. **Stats strip: style as a subtle horizontal divider row (small-caps, thin dividers, muted).**
+
+  The stats strip is currently three `<span>` elements separated by bullet `<span className="text-gray-600">•</span>`. It already looks reasonable but needs a visual separator tweak and consistent sizing.
+
+  *Stats container `<div>` — old class:*
+  ```
+  flex flex-wrap justify-center items-center gap-3 mt-6
+  ```
+  *New class:*
+  ```
+  flex flex-wrap justify-center items-center gap-0 mt-6
+  ```
+
+  Replace each separator `<span className="text-gray-600">•</span>` with:
+  ```jsx
+  <span className="inline-block w-px h-4 bg-gray-700 mx-4" />
+  ```
+
+  Each stat `<span>` outer — old class: `text-xs font-semibold text-gray-500 uppercase tracking-wider`  
+  New class: `text-[11px] font-medium text-gray-500 uppercase tracking-widest`
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 7. **Bento grid cards: apply glassmorphism border and consistent heading/body text.**
+
+  All four bento grid cards currently use `bg-[#161b22] border border-gray-800`. Apply glassmorphism without changing the layout or content.
+
+  For every `<div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 ...">` card inside the bento grid:
+
+  *Old shared prefix:* `bg-[#161b22] border border-gray-800`  
+  *New shared prefix:* `bg-white/[0.03] backdrop-blur-sm border border-white/[0.06]`
+
+  Each card's `<h3>` heading old: `font-bold text-lg mb-2` / `font-bold text-base mb-2`  
+  New (unified): `font-semibold text-base mb-2 text-white`  
+  (Remove the dark-mode ternary from `<h3>` since all cards render on a dark background regardless of `dark` class.)
+
+  Each card's `<p>` body old: `text-sm mb-4 [dark: text-gray-400]`  
+  New: `text-sm mb-4 text-slate-400`
+
+  **Note:** There are 4 cards total. Apply to all 4. The inner mock elements (chat bubble, tag chips, stats rows) keep their existing background classes unchanged.
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 8. **Bento grid section: increase vertical spacing.**
+
+  *Bento grid `<section>` — old class:* `max-w-7xl mx-auto px-6 py-24`  
+  *New class:* `max-w-7xl mx-auto px-6 py-28`
+
+  *Bento grid heading `<div className="text-center mb-16">` — keep as-is.*
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 9. **Bottom CTA section: add radial glow, glassmorphism card, and generous vertical spacing.**
+
+  *CTA outer `<section>` — old class:* `max-w-6xl mx-auto px-6 pb-24`  
+  *New class:* `max-w-6xl mx-auto px-6 py-28`
+
+  *CTA inner card `<div>` — old class:*
+  ```
+  relative bg-gradient-to-r from-cyan-400/10 via-blue-500/10 to-purple-500/10 border border-cyan-400/20 rounded-3xl p-12 text-center overflow-hidden
+  ```
+  *New class:*
+  ```
+  relative bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-3xl p-12 text-center overflow-hidden
+  ```
+
+  Replace the existing inner glow `<div>` (the one with `absolute inset-0`) with:
+  ```jsx
+  <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[200px] bg-cyan-500/10 blur-3xl rounded-full" />
+  </div>
+  ```
+
+  **Files:** `frontend/src/pages/Home.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 10. **Company logos: fix sizing and opacity transition.**
+
+  In `CompanyLogos.jsx`, update each logo `<span>` wrapper:  
+  *Old class:* `text-gray-400 dark:text-gray-500 opacity-60 hover:opacity-100 hover:text-cyan-500 transition-all h-8 flex items-center`  
+  *New class:* `text-gray-400 opacity-40 hover:opacity-70 transition-all duration-300 flex items-center`
+
+  Also change each `<svg>` height inside the logos from `className="h-7 w-auto"` to `className="h-5 w-auto"` (all 6 logos).
+
+  **Files:** `frontend/src/components/home/CompanyLogos.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+## File 2 — `frontend/src/components/home/HeroCodeWindow.jsx`
+
+---
+
+- [ ] 11. **Apply glassmorphism to the outer card wrapper.**
+
+  *Window chrome `<div>` — old class:*
+  ```
+  bg-[#161b22] border border-gray-700/80 rounded-2xl overflow-hidden shadow-2xl shadow-black/60
+  ```
+  *New class:*
+  ```
+  bg-[rgba(15,23,42,0.8)] backdrop-blur-sm border border-white/[0.08] rounded-2xl overflow-hidden
+  ```
+  Add inline style: `style={{ boxShadow: '0 0 40px rgba(0,0,0,0.4)' }}`
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 12. **Reduce Monaco editor height to remove the large empty black gap.**
+
+  *`<Editor>` component — old `height` prop:* `"320px"`  
+  *New:* `"220px"`
+
+  Also update the `loading` fallback `<div>`:  
+  *Old:* `bg-[#0d1117] h-[320px] flex items-center justify-center`  
+  *New:* `bg-[#0d1117] h-[220px] flex items-center justify-center`
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes. The card should sit snugly around the code with no visible black gap below the last code line.
+
+---
+
+- [ ] 13. **Restyle language tabs as a segmented pill-style switcher on the right.**
+
+  The header already has the macOS dots and filename on the left; the tab group is `ml-auto`. Restyle the tab container and individual buttons.
+
+  *Tab container `<div>` — old class:* `ml-auto flex items-center gap-1`  
+  *New class:* `ml-auto flex items-center gap-0.5 bg-white/[0.04] border border-white/[0.06] rounded-lg p-0.5`
+
+  *Active tab button — old class:*
+  ```
+  text-xs px-2 py-0.5 rounded transition font-mono bg-cyan-400 text-black font-semibold
+  ```
+  *New class:*
+  ```
+  text-xs px-2.5 py-1 rounded-md transition font-mono bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-medium
+  ```
+
+  *Inactive tab button — old class:*
+  ```
+  text-xs px-2 py-0.5 rounded transition font-mono text-gray-400 hover:text-white
+  ```
+  *New class:*
+  ```
+  text-xs px-2.5 py-1 rounded-md transition font-mono text-gray-500 hover:text-gray-300
+  ```
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes. Active tab has a cyan tinted pill; inactive tabs are ghost.
+
+---
+
+- [ ] 14. **Fix the AI Hint tooltip to appear ABOVE the footer (not below the card).**
+
+  Currently the tooltip is positioned at `top: 'calc(100% + 8px)'` on the outer relative wrapper, which places it below the entire card. The hint button is in the footer, so the tooltip clips below the viewport.
+
+  **Fix:** Move the tooltip `<div>` from its current position (outside the window chrome div, as a sibling to it) to inside the **footer `<div>`**, as a child of the AI Hint badge `<div className="flex gap-3 items-center">`. Change positioning from absolute-below to absolute-above.
+
+  Remove the existing freestanding tooltip block at the top of the returned JSX:
+  ```jsx
+  {hintOpen && (
+    <div ... style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0 }}>
+      ...
+    </div>
+  )}
+  ```
+
+  Wrap the AI Hint badge `<button>` in a `<div className="relative">` and place the tooltip inside it:
+  ```jsx
+  <div className="relative">
+    <button
+      onClick={() => setHintOpen(v => !v)}
+      className="text-xs bg-cyan-400/10 border border-cyan-400/30 text-cyan-400 px-2.5 py-1 rounded-full hover:bg-cyan-400/20 transition shadow-[0_0_8px_rgba(34,211,238,0.15)]">
+      🤖 AI Hint Available
+    </button>
+
+    {hintOpen && (
+      <div
+        className="absolute bottom-full left-0 mb-2 z-50 bg-[#161b22] border border-cyan-400/30 rounded-2xl p-4 w-72 shadow-2xl"
+      >
+        {/* tail pointing down */}
+        <div className="absolute -bottom-2 left-6 w-3 h-3 bg-[#161b22] border-r border-b border-cyan-400/30 rotate-45" />
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-cyan-400 text-xs font-semibold">🤖 AI Assistant</span>
+          <button
+            onClick={() => setHintOpen(false)}
+            className="text-gray-500 hover:text-white transition text-xs leading-none ml-4"
+            aria-label="Dismiss hint">
+            ✕
+          </button>
+        </div>
+        <p className="text-gray-300 text-xs leading-relaxed">
+          Try using a Hash Map to store the numbers you have already seen. For each num, check if (target&nbsp;-&nbsp;num) exists in the map — this gives an O(n) one-pass solution.
+        </p>
+      </div>
+    )}
+  </div>
+  ```
+
+  Also wrap the outer card `<div className="relative">` — it already has `relative`, so this is fine.
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes. Clicking "AI Hint Available" in the browser opens the tooltip above the badge, not below the card.
+
+---
+
+- [ ] 15. **Test case results panel: add row padding, checkmark icon, monospace labels, clean "Accepted!" pill.**
+
+  *Each test-case result row `<div>` — old class:* `flex items-center gap-3 text-xs font-mono`  
+  *New class:* `flex items-center gap-3 text-xs font-mono py-1.5`
+
+  The passed icon is currently `✅ Passed` as a single string. Split it so the check and label are distinct:
+  *Old:* `<span className="text-green-400 font-semibold">✅ Passed</span>`  
+  *New:*
+  ```jsx
+  <span className="text-green-400 flex items-center gap-1">
+    <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+    </svg>
+    <span className="font-medium">Passed</span>
+  </span>
+  ```
+
+  Input label `<span>` for passed cases — old: `text-gray-300`  
+  New: `text-gray-300 font-mono`
+
+  *"Accepted!" status bar — old class:*
+  ```
+  mt-2 flex items-center gap-3 bg-green-500/10 border border-green-400/30 rounded-lg px-3 py-2
+  ```
+  *New class (compact pill, not a full block):*
+  ```
+  mt-3 inline-flex items-center gap-3 bg-green-500/10 border border-green-400/30 rounded-full px-4 py-1.5
+  ```
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+- [ ] 16. **Run Code button: right-align with consistent padding; ensure footer layout.**
+
+  The button already sits in the right flex group. Verify the footer outer `<div>` class and the button class are consistent:
+
+  *Footer outer `<div>` — old class:*
+  ```
+  flex items-center justify-between px-5 py-3 bg-[#0d1117] border-t border-gray-800
+  ```
+  *New class:*
+  ```
+  flex items-center justify-between px-5 py-3.5 bg-[#0d1117] border-t border-white/[0.06]
+  ```
+
+  *Run Code button — old class (non-running state):*
+  ```
+  text-xs font-semibold px-4 py-1.5 rounded-lg border transition bg-green-500/10 text-green-400 border border-green-400/30 hover:bg-green-400 hover:text-black
+  ```
+  *New class (non-running):*
+  ```
+  text-xs font-semibold px-4 py-2 rounded-lg border transition bg-green-500/10 text-green-400 border-green-400/30 hover:bg-green-400 hover:text-black
+  ```
+
+  **Files:** `frontend/src/components/home/HeroCodeWindow.jsx`  
+  **Verify:** `npm run build` passes.
+
+---
+
+## File 3 — `frontend/src/components/AIChatbot.jsx`
+
+---
+
+- [ ] 17. **Verify/fix FAB button z-index and ensure it doesn't visually conflict.**
+
+  The FAB button already has `z-50` and `fixed bottom-6 right-6`. The chat window already has `z-50 fixed bottom-28 right-6`. No positioning changes are required.
+
+  The only change needed: confirm `z-50` is present on both. Reading the file confirms:
+  - FAB button: `fixed bottom-6 right-6 z-50` ✓ (already correct)
+  - Chat window: `fixed bottom-28 right-6 z-50` ✓ (already correct)
+
+  No code change required in this file. This item is a verification-only checkpoint.
+
+  **Files:** `frontend/src/components/AIChatbot.jsx` (no edit needed)  
+  **Verify:** `npm run build` passes; the FAB does not visually overlap the HeroCodeWindow's Run Code button (they are in different scroll positions).
+
+---
+
+## Final verification
+
+- [ ] 18. **Full build check.**
+
+  After all edits, run a clean build from the `frontend/` directory.
+
+  ```
+  cd "c:\Users\Muskan Gupta\OneDrive\Documents\Desktop\code hub\frontend"
+  npm run build
+  ```
+
+  Expected: Vite exits with code 0 and reports a bundle output. Zero TypeScript/JSX parse errors. All functionality preserved: language switching, Run Code simulation, AI hint tooltip (now above), topic pill navigation, company logos, stats strip, bento grid, bottom CTA.
+
+---
+
+## Change summary by file
+
+### `frontend/src/pages/Home.jsx`
+| # | Location | Old → New |
+|---|----------|-----------|
+| 1 | `topics` array | 8 items → 5 items (Arrays, Trees, Graphs, Dynamic Programming, Binary Search) |
+| 1 | Pill container | `flex flex-wrap gap-2` → `flex flex-nowrap gap-2 justify-start overflow-x-auto` |
+| 1 | Each pill `<Link>` | `px-3 py-1.5 bg-[#161b22] border-gray-800` → `px-4 py-1.5 bg-white/[0.04] border-white/10` |
+| 2 | `<h1>` | `text-5xl md:text-6xl font-black leading-tight min-h-[150px]` → `text-4xl md:text-5xl font-black min-h-[120px]` + `style={{ lineHeight: '1.15' }}` |
+| 2 | Gradient span | `from-cyan-400 via-blue-400 to-purple-500` → `from-cyan-400 via-blue-500 to-blue-600` |
+| 3 | Subtitle `<p>` | `text-lg max-w-lg text-gray-400` → `text-base max-w-[520px] text-slate-400` |
+| 4 | Primary CTA | `px-8 py-3.5 hover:opacity-90 transition` → `px-6 py-3 hover:opacity-90 hover:scale-[1.02] transition-all duration-200` |
+| 4 | Ghost CTAs | add `hover:scale-[1.02] transition-all duration-200` |
+| 5 | Hero `<section>` | `min-h-[92vh]` → `min-h-screen pt-16` |
+| 6 | Stats separators | `<span>•</span>` → `<span className="inline-block w-px h-4 bg-gray-700 mx-4" />` |
+| 6 | Stats container | `gap-3` → `gap-0` |
+| 7 | 4 bento cards | `bg-[#161b22] border border-gray-800` → `bg-white/[0.03] backdrop-blur-sm border border-white/[0.06]` |
+| 7 | Card `<h3>` | add `text-white`, remove dark ternary |
+| 7 | Card `<p>` | `text-gray-400` (ternary) → `text-slate-400` |
+| 8 | Bento section | `py-24` → `py-28` |
+| 9 | CTA section | `pb-24` → `py-28` |
+| 9 | CTA card | `bg-gradient-to-r from-cyan-400/10...` → `bg-white/[0.03] backdrop-blur-sm border border-white/[0.06]` |
+| 9 | CTA glow | replace inner glow div with centered radial blur circle |
+
+### `frontend/src/components/home/CompanyLogos.jsx`
+| # | Location | Old → New |
+|---|----------|-----------|
+| 10 | Each logo `<span>` | `opacity-60 hover:opacity-100 h-8` → `opacity-40 hover:opacity-70 duration-300` |
+| 10 | Each `<svg>` | `h-7` → `h-5` (all 6 logos) |
+
+### `frontend/src/components/home/HeroCodeWindow.jsx`
+| # | Location | Old → New |
+|---|----------|-----------|
+| 11 | Outer card `<div>` | `bg-[#161b22] border border-gray-700/80` → `bg-[rgba(15,23,42,0.8)] backdrop-blur-sm border border-white/[0.08]` + box-shadow style |
+| 12 | `<Editor height>` | `"320px"` → `"220px"` (also loading div) |
+| 13 | Tab container | `gap-1` → `gap-0.5 bg-white/[0.04] border border-white/[0.06] rounded-lg p-0.5` |
+| 13 | Active tab | `bg-cyan-400 text-black px-2 py-0.5` → `bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 px-2.5 py-1 rounded-md` |
+| 13 | Inactive tab | `text-gray-400 hover:text-white px-2 py-0.5` → `text-gray-500 hover:text-gray-300 px-2.5 py-1 rounded-md` |
+| 14 | Tooltip | Move from top-of-JSX (below card) → inside footer badge wrapper (above badge), use `bottom-full mb-2 z-50`, tail flipped to point down |
+| 14 | AI Hint badge | add `shadow-[0_0_8px_rgba(34,211,238,0.15)]` |
+| 15 | Test case rows | add `py-1.5` |
+| 15 | Passed checkmark | `✅ Passed` text span → SVG checkmark + `Passed` label |
+| 15 | Accepted bar | `rounded-lg` block → `inline-flex rounded-full px-4 py-1.5` pill |
+| 16 | Footer `<div>` | `py-3 border-gray-800` → `py-3.5 border-white/[0.06]` |
+| 16 | Run Code button | `py-1.5` → `py-2` |
+
+### `frontend/src/components/AIChatbot.jsx`
+| # | Location | Old → New |
+|---|----------|-----------|
+| 17 | FAB + chat window | No change — z-50 and positioning already correct |

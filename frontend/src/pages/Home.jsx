@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import CompanyLogos from '../components/home/CompanyLogos'
 import SectionLabel from '../components/ui/SectionLabel'
 import Badge from '../components/ui/Badge'
+import Footer from '../components/Footer'
 import {
   ChevronRight,
   BookOpen,
@@ -15,6 +17,20 @@ import {
   Gauge,
   RefreshCw,
   Map,
+  ExternalLink,
+  Flame,
+  MessageSquare,
+  Layers,
+  Code2,
+  List,
+  ArrowUpDown,
+  TreePine,
+  Network,
+  Zap,
+  TrendingUp,
+  RotateCcw,
+  Search,
+  Database,
 } from 'lucide-react'
 
 const HeroCodeWindow = lazy(() => import('../components/home/HeroCodeWindow'))
@@ -33,6 +49,32 @@ const STATS = [
   { value: 'AI', label: 'Powered Hints' },
   { value: 'Free', label: 'To Use' },
 ]
+
+const TOPICS_GRID = [
+  { label: 'Arrays', tag: 'Array', icon: Layers },
+  { label: 'Strings', tag: 'String', icon: Code2 },
+  { label: 'Linked Lists', tag: 'Linked List', icon: List },
+  { label: 'Stack', tag: 'Stack', icon: Layers },
+  { label: 'Queue', tag: 'Queue', icon: ArrowUpDown },
+  { label: 'Trees', tag: 'Tree', icon: TreePine },
+  { label: 'Graphs', tag: 'Graph', icon: Network },
+  { label: 'Dynamic Programming', tag: 'Dynamic Programming', icon: Zap },
+  { label: 'Greedy', tag: 'Greedy', icon: TrendingUp },
+  { label: 'Backtracking', tag: 'Backtracking', icon: RotateCcw },
+  { label: 'Binary Search', tag: 'Binary Search', icon: Search },
+  { label: 'Heaps', tag: 'Heap', icon: Database },
+]
+
+const diffStyle = {
+  Easy:   'text-green-400 bg-green-400/10 border border-green-400/20',
+  Medium: 'text-yellow-400 bg-yellow-400/10 border border-yellow-400/20',
+  Hard:   'text-red-400 bg-red-400/10 border border-red-400/20',
+}
+const sourceStyle = {
+  LeetCode:   'text-orange-400 bg-orange-400/10',
+  GFG:        'text-green-400 bg-green-400/10',
+  HackerRank: 'text-emerald-400 bg-emerald-400/10',
+}
 
 const BENTO = [
   {
@@ -61,7 +103,7 @@ const BENTO = [
     span: 'md:col-span-2 md:row-span-2',
     mini: (
       <div className="mt-3 rounded-xl border border-nx-indigo/20 bg-[#090D14] px-3 py-2.5 flex items-start gap-2">
-        <BrainCircuit className="w-4 h-4 text-nx-indigo mt-0.5 flex-shrink-0" />
+        <MessageSquare className="w-4 h-4 text-nx-indigo mt-0.5 flex-shrink-0" />
         <p className="text-xs text-nx-muted leading-relaxed">
           Try using a <span className="text-nx-cyan font-semibold">Hash Map</span> for <span className="text-nx-cyan font-semibold">O(n)</span> time — store seen numbers as you iterate.
         </p>
@@ -107,7 +149,7 @@ const BENTO = [
     span: '',
     mini: (
       <div className="mt-3 inline-flex items-center gap-1.5 bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs px-2.5 py-1 rounded-full">
-        🔥 7-day streak
+        <Flame className="w-3 h-3 text-orange-400" /> 7-day streak
       </div>
     ),
   },
@@ -148,6 +190,47 @@ const BENTO = [
 export default function Home() {
   const { dark } = useTheme()
   const { user } = useAuth()
+  const navigate = useNavigate()
+
+  const [topicCounts, setTopicCounts] = useState({})
+  const [topicsLoading, setTopicsLoading] = useState(true)
+  const [popularProblems, setPopularProblems] = useState([])
+  const [problemsLoading, setProblemsLoading] = useState(true)
+  const [problemsError, setProblemsError] = useState(false)
+
+  useEffect(() => {
+    const TAGS = [
+      { tag: 'Array' }, { tag: 'String' }, { tag: 'Linked List' }, { tag: 'Stack' },
+      { tag: 'Queue' }, { tag: 'Tree' }, { tag: 'Graph' }, { tag: 'Dynamic Programming' },
+      { tag: 'Greedy' }, { tag: 'Backtracking' }, { tag: 'Binary Search' }, { tag: 'Heap' },
+    ]
+    Promise.all(
+      TAGS.map(({ tag }) =>
+        fetch(`http://localhost:5000/problems/search?tag=${encodeURIComponent(tag)}`)
+          .then(r => r.json())
+          .then(data => ({ tag, count: Array.isArray(data) ? data.length : null }))
+          .catch(() => ({ tag, count: null }))
+      )
+    ).then(results => {
+      const counts = {}
+      results.forEach(({ tag, count }) => { counts[tag] = count })
+      setTopicCounts(counts)
+      setTopicsLoading(false)
+    })
+  }, [])
+
+  useEffect(() => {
+    fetch('http://localhost:5000/problems')
+      .then(r => r.json())
+      .then(data => {
+        setPopularProblems(Array.isArray(data) ? data.slice(0, 6) : [])
+        setProblemsLoading(false)
+      })
+      .catch(() => {
+        setProblemsError(true)
+        setProblemsLoading(false)
+      })
+  }, [])
 
   return (
     <div style={{backgroundColor: '#090D14', minHeight: '100vh'}}>
@@ -209,13 +292,13 @@ export default function Home() {
               </button>
             </div>
 
-            {/* Topic pills */}
-            <div className="flex flex-wrap gap-2">
+            {/* Topic pills — no wrap on desktop */}
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
               {TOPICS.map(t => (
                 <Link
                   key={t.tag}
                   to={`/problems?tag=${t.tag}`}
-                  className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-nx-border text-nx-muted hover:border-nx-cyan/40 hover:text-nx-cyan transition-colors"
+                  className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-nx-border text-nx-muted hover:border-nx-cyan/40 hover:text-nx-cyan transition-colors whitespace-nowrap"
                 >
                   {t.label}
                 </Link>
@@ -280,6 +363,116 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── DSA Topic Explorer ── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <div className="text-center mb-10">
+          <SectionLabel className="justify-center">Topics</SectionLabel>
+          <h2 className="font-display font-bold text-nx-text text-center" style={{fontSize: 'clamp(1.8rem, 4vw, 2.5rem)'}}>
+            Explore by <span style={{background: 'linear-gradient(135deg, #22D3EE, #6366F1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text'}}>Topic</span>
+          </h2>
+          <p className="text-nx-muted text-sm text-center mt-3 mb-10 max-w-md mx-auto">Jump straight into the problems that matter most for your interviews.</p>
+        </div>
+
+        {topicsLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {Array.from({length: 12}).map((_, i) => (
+              <div key={i} className="h-24 bg-nx-card rounded-2xl animate-pulse" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {TOPICS_GRID.map(({ label, tag, icon: Icon }) => (
+              <div
+                key={tag}
+                onClick={() => navigate(`/problems?tag=${encodeURIComponent(tag)}`)}
+                className="bg-nx-card border border-nx-border rounded-2xl p-5 hover:border-nx-cyan/40 hover:bg-nx-cyan/5 transition-all cursor-pointer"
+              >
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
+                  style={{background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.15)'}}
+                >
+                  <Icon className="w-4 h-4 text-nx-cyan" />
+                </div>
+                <p className="font-display font-semibold text-nx-text text-sm">{label}</p>
+                <p className="text-nx-muted text-xs mt-0.5">
+                  {topicCounts[tag] != null ? topicCounts[tag] + ' problems' : '— problems'}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── Popular Interview Problems ── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <div className="text-center mb-10">
+          <SectionLabel className="justify-center">Problems</SectionLabel>
+          <h2 className="font-display font-bold text-nx-text text-center" style={{fontSize: 'clamp(1.8rem, 4vw, 2.5rem)'}}>
+            Popular <span style={{background: 'linear-gradient(135deg, #22D3EE, #6366F1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text'}}>Interview Problems</span>
+          </h2>
+        </div>
+
+        {problemsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({length: 6}).map((_, i) => (
+              <div key={i} className="h-36 bg-nx-card rounded-2xl animate-pulse" />
+            ))}
+          </div>
+        ) : problemsError || popularProblems.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-nx-muted text-sm mb-4">Could not load problems.</p>
+            <Link to="/problems" className="text-nx-cyan text-sm hover:underline">Browse all problems →</Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {popularProblems.map(problem => (
+              <div
+                key={problem._id}
+                className="bg-nx-card border border-nx-border rounded-2xl p-5 hover:border-nx-cyan/30 transition-colors flex flex-col"
+              >
+                <h3 className="font-semibold text-nx-text text-sm mb-3 leading-snug">{problem.title}</h3>
+                <div className="flex items-center gap-2 flex-wrap mb-3">
+                  <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${diffStyle[problem.difficulty] || 'text-nx-muted bg-nx-border/50 border-nx-border'}`}>
+                    {problem.difficulty}
+                  </span>
+                  {problem.tags?.[0] && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-nx-border/50 text-nx-muted">
+                      {problem.tags[0]}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between mt-auto pt-2">
+                  <div className="flex items-center gap-1">
+                    {problem.source && (
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${sourceStyle[problem.source] || 'text-nx-muted bg-nx-border/50'}`}>
+                        {problem.source}
+                      </span>
+                    )}
+                    {problem.sourceUrl && (
+                      <a href={problem.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-1">
+                        <ExternalLink className="w-3 h-3 text-nx-muted inline" />
+                      </a>
+                    )}
+                  </div>
+                  <Link to={`/problems/${problem._id}`} className="text-xs font-semibold text-nx-cyan hover:underline ml-auto">
+                    Solve →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="text-center mt-10">
+          <Link
+            to="/problems"
+            className="inline-flex items-center gap-2 text-sm font-semibold px-6 py-3 rounded-xl border border-nx-border text-nx-muted hover:border-nx-cyan/40 hover:text-nx-text transition-colors"
+          >
+            View All Problems <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
+
       {/* ── Bento Grid ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-24">
         <div className="text-center mb-14">
@@ -326,7 +519,7 @@ export default function Home() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
         <div
           className="relative rounded-3xl border border-nx-border p-12 text-center overflow-hidden"
           style={{background: 'rgba(17,24,39,0.8)'}}
@@ -353,6 +546,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Footer />
     </div>
   )
 }
