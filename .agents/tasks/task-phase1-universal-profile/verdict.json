@@ -1,10 +1,5 @@
 {
-  "verdict": "CHANGES_REQUESTED",
-  "changes_requested": [
-    "`isPublic` toggle is a no-op: `connectBodySchema` strips `isPublic` from the request body (Zod unknown-key stripping), and the `findOneAndUpdate` update document never sets the field. Add `isPublic: z.boolean().optional()` to the schema and include it in the update when present.",
-    "PublicProfile.jsx maps over the response object instead of the profiles array: `GET /api/profile/public/:userId` returns `{ profiles, snapshots }` but the component assigns `res.data` (the object) to state and calls `.map()` on it, rendering nothing. Fix: use `res.data.profiles`.",
-    "Malformed ObjectId causes 500 on the public profile route: `req.params.userId` is passed directly to `ConnectedProfile.find()` without validation. An invalid ObjectId string throws a Mongoose CastError that surfaces as a 500. Add `mongoose.Types.ObjectId.isValid(req.params.userId)` guard and return 404 on failure.",
-    "GitHub repos route duplicates platformSync internals: the AbortController timeout wrapper and header construction are inlined again in `GET /api/profile/github/repos` instead of calling the `fetchWithTimeout` and `githubHeaders` helpers already implemented in `platformSync.js`. Export and reuse them."
-  ],
-  "summary": "Four confirmed bugs block approval. The `isPublic` visibility toggle never persists because Zod strips the field before the upsert. PublicProfile.jsx renders empty for all valid profiles due to a response-shape mismatch (expects array, receives `{ profiles, snapshots }` object). The public profile endpoint returns 500 on any malformed userId instead of 404. The GitHub repos route duplicates fetch/header logic from platformSync.js. All other aspects — auth guards, rate limiting, username validation, model indexes, build, and tests — are correct."
+  "verdict": "APPROVED",
+  "changes_requested": [],
+  "summary": "All four confirmed issues from the prior review are fixed and verified in the diff. The isPublic toggle now persists via Zod schema addition and conditional upsert. PublicProfile.jsx reads res.data.profiles instead of res.data. The public profile route guards against malformed ObjectIds with mongoose.Types.ObjectId.isValid. The GitHub repos route uses the shared fetchWithTimeout and githubHeaders helpers from platformSync.js instead of duplicating them. FEAT-001 and FEAT-002 verification evidence records pass:8 fail:0 on profile tests, pass:5 fail:0 on security tests, and npx vite build exit:0. No new concerns introduced."
 }
