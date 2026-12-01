@@ -153,6 +153,11 @@ export default function Navbar() {
                         </span>
                       )}
                     </Link>
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileOpen(false)}
+                      className="block px-4 py-2 text-sm text-nx-muted hover:text-nx-text hover:bg-white/5 transition-colors"
+                    >My Profile</Link>
                     <div className="h-px bg-nx-border my-1" />
                     <button
                       onClick={handleLogout}

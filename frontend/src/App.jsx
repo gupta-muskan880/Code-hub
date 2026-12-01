@@ -15,6 +15,8 @@ import Interview from './pages/Interview'
 import Revision from './pages/Revision'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import UniversalProfile from './pages/UniversalProfile'
+import PublicProfile from './pages/PublicProfile'
 
 function AppContent() {
   const { pathname } = useLocation()
@@ -35,6 +37,8 @@ function AppContent() {
         <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
         <Route path="/interview" element={<Interview />} />
         <Route path="/revision" element={<ProtectedRoute><Revision /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><UniversalProfile /></ProtectedRoute>} />
+        <Route path="/profile/public/:userId" element={<PublicProfile />} />
       </Routes>
       {!hideNavbar && <AIChatbot />}
     </>
