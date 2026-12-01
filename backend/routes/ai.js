@@ -121,4 +121,106 @@ STRICT BEHAVIORAL RULES:
   }
 });
 
+// ── Review schema / handler ──────────────────────────────────────────────────
+const reviewSchema = z.object({
+  code:               z.string().min(1).max(65536),
+  language:           z.string().max(20),
+  problemTitle:       z.string().max(200).optional(),
+  problemDescription: z.string().max(4000).optional(),
+});
+
+// POST /ai/review
+router.post("/ai/review", aiLimiter, protect, async (req, res) => {
+  const parsed = reviewSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ review: "Invalid input." });
+  }
+
+  const { code, language, problemTitle, problemDescription } = parsed.data;
+
+  const systemPrompt = `You are an expert code reviewer. Review this ${language} solution for the problem "${problemTitle || "unknown"}". Analyze: 1) Correctness 2) Time complexity (state Big-O) 3) Space complexity (state Big-O) 4) Code quality and style 5) Edge cases missed 6) Specific improvements. Be concise and structured. Do NOT give a fully rewritten solution.`;
+
+  try {
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Problem description: ${problemDescription || "N/A"}\n\nCode:\n${code}` },
+      ],
+      max_tokens: 800,
+    });
+    res.json({ review: response.choices[0].message.content });
+  } catch {
+    res.status(500).json({ review: "AI review unavailable." });
+  }
+});
+
+// ── Debug schema / handler ────────────────────────────────────────────────────
+const debugSchema = z.object({
+  code:         z.string().min(1).max(65536),
+  language:     z.string().max(20),
+  errorMessage: z.string().max(2000),
+  problemTitle: z.string().max(200).optional(),
+});
+
+// POST /ai/debug
+router.post("/ai/debug", aiLimiter, protect, async (req, res) => {
+  const parsed = debugSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ explanation: "Invalid input." });
+  }
+
+  const { code, language, errorMessage, problemTitle } = parsed.data;
+
+  const systemPrompt = `You are a debugging expert. The user's ${language} code has this error: '${errorMessage}'. Problem: '${problemTitle || "unknown"}'. Explain: 1) Root cause of the error 2) Which line is likely causing it 3) How to fix it. Do NOT rewrite the entire solution.`;
+
+  try {
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Code:\n${code}` },
+      ],
+      max_tokens: 600,
+    });
+    res.json({ explanation: response.choices[0].message.content });
+  } catch {
+    res.status(500).json({ explanation: "AI debug unavailable." });
+  }
+});
+
+// ── Dry Run schema / handler ──────────────────────────────────────────────────
+const dryrunSchema = z.object({
+  code:         z.string().min(1).max(65536),
+  language:     z.string().max(20),
+  input:        z.string().max(1000).optional().default(""),
+  problemTitle: z.string().max(200).optional(),
+});
+
+// POST /ai/dryrun
+router.post("/ai/dryrun", aiLimiter, protect, async (req, res) => {
+  const parsed = dryrunSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ dryrun: "Invalid input." });
+  }
+
+  const { code, language, input, problemTitle } = parsed.data;
+
+  const systemPrompt = `You are a DSA teacher. Do a step-by-step dry run of this ${language} code for input: ${input}. Problem: '${problemTitle || "unknown"}'. Show: variable values, loop iterations, key data structure states at each step. Format as numbered steps. Keep it under 10 steps.`;
+
+  try {
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Code:\n${code}` },
+      ],
+      max_tokens: 700,
+    });
+    res.json({ dryrun: response.choices[0].message.content });
+  } catch {
+    res.status(500).json({ dryrun: "AI dry run unavailable." });
+  }
+});
+
 module.exports = router;

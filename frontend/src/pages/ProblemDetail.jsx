@@ -515,7 +515,7 @@ export default function ProblemDetail() {
         )}
       </div>
 
-      <AIChatbot problemTitle={problem?.title} problemDescription={problem?.description} />
+      <AIChatbot problemTitle={problem?.title} problemDescription={problem?.description} code={code} language={lang.value} />
 
       {/* Badge notification */}
       {newBadges.length > 0 && (
