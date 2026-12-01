@@ -1,0 +1,28 @@
+{
+  "project_type": "Express 5 / Mongoose 9 / Node.js backend + React 19 / Vite 8 frontend (separate packages in one repo)",
+  "language": "JavaScript (CommonJS backend, ESM/JSX frontend)",
+  "build_system": "Frontend: Vite 8 (`npx vite build` from frontend/). Backend: plain Node.js, no compile step. Both are separate npm workspaces with their own package.json.",
+  "test_framework": "Node.js built-in test runner (`node:test` + `node:assert/strict`). Run as: `cd backend && node --test tests/<file>.test.js`. No jest, no mocha.",
+  "build_command": "cd frontend && npx vite build",
+  "test_command": "cd backend && node --test tests/phase1-profile.test.js",
+  "verification_instructions": "1. Run `cd frontend && npx vite build` — must exit 0. 2. Run `cd backend && node --test tests/phase1-profile.test.js` — must show pass:8, fail:0. 3. Run `cd backend && node --test tests/security.test.js` — existing tests must still pass.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows (PowerShell). Paths use backslash. All git commands use `git -C 'c:\\Users\\Muskan Gupta\\OneDrive\\Documents\\Desktop\\code hub'`. Backend runs on port 5000. Frontend dev server on port 5173. Do not restart any running dev server.",
+  "contribution_requirements": "No AGENTS.md found. Follow existing code style: CommonJS `require`/`module.exports` in backend, ES module `import`/`export default` in frontend JSX. All new backend routes use Zod validation and the `protect` middleware from `backend/middleware/auth.js`. All frontend components use only Tailwind nx.* custom classes (bg-nx-bg, bg-nx-card, text-nx-cyan, border-nx-border, text-nx-text, text-nx-muted, font-display) — no hardcoded hex colors.",
+  "key_patterns": "Backend models: `const mongoose = require('mongoose'); ... module.exports = mongoose.model('ModelName', schema)`. Backend routes: `const router = require('express').Router(); const { protect } = require('../middleware/auth'); ... module.exports = router`. Frontend pages: `import { useAuth } from '../context/AuthContext'` for token; axios calls with `{ headers: { Authorization: 'Bearer '+token } }`. Auth middleware: `protect` checks `req.headers.authorization?.split(' ')[1]`, returns 401 JSON if missing/invalid. Rate limiting: use `express-rate-limit` inline in route files. Zod version is 4.6.7 — use `z.string()`, `z.enum()`, etc. (v4 API, same as v3 for these primitives).",
+  "relevant_files": [
+    "backend/models/User.js",
+    "backend/middleware/auth.js",
+    "backend/index.js",
+    "backend/routes/revision.js",
+    "backend/tests/security.test.js",
+    "backend/tests/phase1.test.js",
+    "frontend/src/App.jsx",
+    "frontend/src/components/Navbar.jsx",
+    "frontend/src/context/AuthContext.jsx",
+    "frontend/tailwind.config.js",
+    "backend/package.json",
+    "frontend/package.json"
+  ],
+  "directory_structure": "backend/: index.js (composition root), middleware/auth.js, models/ (User.js, UserData.js, Problem.js, RevisionSchedule.js, Message.js), routes/ (auth.js, problems.js, ai.js, execute.js, messages.js, revision.js, placement.js), services/execution.js, tests/ (security.test.js, phase1.test.js). frontend/src/: App.jsx, context/ (AuthContext.jsx, ThemeContext.jsx), components/ (Navbar.jsx, AIChatbot.jsx, ProtectedRoute.jsx, ui/Badge.jsx, home/*), pages/ (Home, Problems, ProblemDetail, Dashboard, Analytics, Badges, Bookmarks, Interview, Revision, Login, Signup)."
+}

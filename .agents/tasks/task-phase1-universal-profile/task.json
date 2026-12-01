@@ -1,0 +1,7 @@
+{
+  "task_id": "task-phase1-universal-profile",
+  "task_description": "Implement Phase 1 Universal Coding Profile for NexQode: two Mongoose models (ConnectedProfile, CodingStatsSnapshot), a platform sync service (GitHub REST + Codeforces), a full profile API router with Zod validation, a UniversalProfile React page, a PublicProfile React page, App.jsx/Navbar.jsx wiring, and 8 Node:test unit tests.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": null
+}
