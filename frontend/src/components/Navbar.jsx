@@ -1,111 +1,216 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import {
+  Code2, Flame, Bell, Menu, X, Moon, Sun, ChevronDown
+} from 'lucide-react'
+import Badge from './ui/Badge'
+
+const NAV_LINKS = [
+  { label: 'Practice', to: '/problems', soon: false },
+  { label: 'DSA Roadmaps', to: null, soon: true },
+  { label: 'AI Interview', to: '/interview', soon: false },
+  { label: 'Contests', to: null, soon: true },
+]
 
 export default function Navbar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { dark, toggle } = useTheme()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
 
-  const links = [
-    { to: '/', label: 'Home', showWhenGuest: false },
-    { to: '/problems', label: 'Problems', showWhenGuest: true },
-    { to: '/dashboard', label: 'Dashboard', showWhenGuest: false },
-    { to: '/analytics', label: '📊 Analytics', showWhenGuest: false },
-    { to: '/bookmarks', label: '🔖 Bookmarks', showWhenGuest: false },
-    { to: '/badges', label: '🏅 Badges', showWhenGuest: false },
-    { to: '/interview', label: '🎙 Interview', showWhenGuest: true },
-  ]
+  const handleLogout = () => { logout(); navigate('/'); setMobileOpen(false) }
 
-  const handleLogout = () => { logout(); navigate('/') }
+  const handleSoon = (e) => { e.preventDefault() }
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur border-b transition-colors ${
-      dark ? 'bg-[#0d1117]/90 border-gray-800' : 'bg-white/90 border-gray-200'
-    }`}>
-      <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+    <nav
+      className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md"
+      style={{background: 'rgba(9,13,20,0.85)',
+        borderColor: '#26354A',}}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
-          <div className="w-8 h-8 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-lg flex items-center justify-center text-black font-black text-xs shadow-lg shadow-cyan-400/30 group-hover:shadow-cyan-400/50 transition">
-            {'</>'}
+        <Link
+          to="/"
+          className="flex items-center gap-2 flex-shrink-0 group"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div className="w-7 h-7 rounded-lg bg-nx-cyan/10 border border-nx-cyan/30 flex items-center justify-center">
+            <Code2 className="w-4 h-4 text-nx-cyan" />
           </div>
-          <span className="font-black text-xl tracking-tight">
-            <span className={dark ? 'text-white' : 'text-gray-900'}>Nex</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Qode</span>
+          <span className="font-display font-semibold text-lg tracking-tight">
+            <span className="text-nx-text">Nex</span>
+            <span className="text-nx-cyan">Qode</span>
           </span>
         </Link>
 
-        {/* Links */}
-        <div className="flex items-center gap-5 overflow-x-auto">
-          {links.filter(l => user || l.showWhenGuest).map(l => (
-            <Link key={l.to} to={l.to}
-              className={`text-sm font-medium transition whitespace-nowrap ${
-                pathname === l.to
-                  ? 'text-cyan-500'
-                  : dark ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'
-              }`}>
-              {l.label}
-            </Link>
-          ))}
+        {/* Desktop nav links */}
+        <div className="hidden md:flex items-center gap-6">
+          {NAV_LINKS.map(link =>
+            link.soon ? (
+              <button
+                key={link.label}
+                onClick={handleSoon}
+                className="flex items-center gap-1.5 text-sm text-nx-muted hover:text-nx-text transition-colors cursor-default"
+              >
+                {link.label}
+                <Badge variant="info">Soon</Badge>
+              </button>
+            ) : (
+              <Link
+                key={link.label}
+                to={link.to}
+                className={`text-sm font-medium transition-colors ${
+                  pathname === link.to
+                    ? 'text-nx-cyan'
+                    : 'text-nx-muted hover:text-nx-text'
+                }`}
+              >
+                {link.label}
+              </Link>
+            )
+          )}
         </div>
 
-        {/* Right side: Theme toggle + Auth */}
-        <div className="flex items-center gap-3 flex-shrink-0">
-          {/* 🌙 / ☀️ Toggle */}
-          <button onClick={toggle}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition border ${
-              dark
-                ? 'bg-gray-800 border-gray-700 text-yellow-400 hover:bg-gray-700'
-                : 'bg-gray-100 border-gray-200 text-gray-600 hover:bg-gray-200'
-            }`}
-            title={dark ? 'Switch to Light mode' : 'Switch to Dark mode'}>
-            {dark ? (
-              // Sun icon
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm0 15a5 5 0 100-10 5 5 0 000 10zm7-5a1 1 0 011-1h1a1 1 0 110 2h-1a1 1 0 01-1-1zM3 12a1 1 0 011-1h1a1 1 0 110 2H4a1 1 0 01-1-1zm15.364-6.364a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM6.343 17.657a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM18.364 18.364a1 1 0 01-1.414 0l-.707-.707a1 1 0 011.414-1.414l.707.707a1 1 0 010 1.414zM5.636 5.636a1 1 0 011.414 0l.707.707A1 1 0 116.343 7.757l-.707-.707a1 1 0 010-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1z"/>
-              </svg>
-            ) : (
-              // Moon icon
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
-              </svg>
-            )}
+        {/* Right side */}
+        <div className="hidden md:flex items-center gap-3">
+          {/* Theme toggle */}
+          <button
+            onClick={toggle}
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-8 h-8 rounded-lg border border-nx-border flex items-center justify-center text-nx-muted hover:text-nx-text hover:border-nx-cyan/40 transition-colors"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+
           {user ? (
             <>
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center text-black font-black text-xs">
-                  {user.username?.[0]?.toUpperCase()}
-                </div>
-                <div className="hidden md:block">
-                  <p className={`text-xs font-semibold ${dark ? 'text-white' : 'text-gray-900'}`}>{user.username}</p>
-                  <p className={`text-xs ${user.role === 'admin' ? 'text-yellow-400' : dark ? 'text-gray-500' : 'text-gray-400'}`}>
-                    {user.role === 'admin' ? '👑 Admin' : '👤 User'}
-                  </p>
-                </div>
+              {/* Streak */}
+              <div className="flex items-center gap-1 text-sm">
+                <Flame className="w-4 h-4 text-orange-400" />
+                <span className="text-nx-text font-semibold">{user.streak ?? '—'}</span>
               </div>
-              <button onClick={handleLogout}
-                className={`text-xs border px-3 py-1.5 rounded-lg transition ${
-                  dark ? 'text-gray-400 border-gray-700 hover:border-red-400/50 hover:text-red-400' : 'text-gray-500 border-gray-300 hover:border-red-400 hover:text-red-500'
-                }`}>
-                Logout
+              {/* Bell */}
+              <button aria-label="Notifications" className="w-8 h-8 rounded-lg border border-nx-border flex items-center justify-center text-nx-muted hover:text-nx-text transition-colors">
+                <Bell className="w-4 h-4" />
               </button>
+              {/* Profile dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setProfileOpen(v => !v)}
+                  className="flex items-center gap-2 px-2 py-1 rounded-xl border border-nx-border hover:border-nx-cyan/40 transition-colors"
+                >
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-nx-cyan to-nx-indigo flex items-center justify-center text-[#090D14] font-bold text-xs">
+                    {user.username?.[0]?.toUpperCase()}
+                  </div>
+                  <span className="text-sm text-nx-text font-medium">{user.username}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-nx-muted" />
+                </button>
+                {profileOpen && (
+                  <div
+                    className="absolute right-0 top-full mt-2 w-44 rounded-xl border border-nx-border py-1 z-50"
+                    style={{background: '#111827'}}
+                  >
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setProfileOpen(false)}
+                      className="block px-4 py-2 text-sm text-nx-muted hover:text-nx-text hover:bg-white/5 transition-colors"
+                    >Dashboard</Link>
+                    <div className="h-px bg-nx-border my-1" />
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                    >Logout</button>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <>
-              <Link to="/login" className={`text-sm font-medium transition px-3 py-1.5 rounded-lg ${
-                dark
-                  ? 'text-gray-300 hover:text-white hover:bg-gray-800'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}>Login</Link>
-              <Link to="/signup" className="text-sm bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold px-4 py-1.5 rounded-lg hover:opacity-90 transition shadow-lg shadow-cyan-400/20">
-                Sign Up
-              </Link>
+              <Link
+                to="/login"
+                className="text-sm text-nx-muted hover:text-nx-text transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5"
+              >Login</Link>
+              <Link
+                to="/signup"
+                className="text-sm font-semibold px-4 py-1.5 rounded-xl transition-opacity hover:opacity-90"
+                style={{background: 'linear-gradient(135deg, #22D3EE, #38bdf8)',
+                  color: '#090D14',}}
+              >Get Started</Link>
             </>
           )}
         </div>
+
+        {/* Mobile hamburger */}
+        <button
+          className="md:hidden w-8 h-8 flex items-center justify-center text-nx-muted hover:text-nx-text transition-colors"
+          onClick={() => setMobileOpen(v => !v)}
+          aria-label="Toggle mobile menu"
+        >
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
+
+      {/* Mobile menu panel */}
+      {mobileOpen && (
+        <div
+          className="md:hidden border-t border-nx-border px-4 py-4 flex flex-col gap-3"
+          style={{background: 'rgba(9,13,20,0.98)'}}
+        >
+          {NAV_LINKS.map(link =>
+            link.soon ? (
+              <button
+                key={link.label}
+                onClick={handleSoon}
+                className="flex items-center gap-2 text-sm text-nx-muted py-2 cursor-default text-left"
+              >
+                {link.label}
+                <Badge variant="info">Soon</Badge>
+              </button>
+            ) : (
+              <Link
+                key={link.label}
+                to={link.to}
+                onClick={() => setMobileOpen(false)}
+                className={`text-sm font-medium py-2 transition-colors ${
+                  pathname === link.to ? 'text-nx-cyan' : 'text-nx-muted hover:text-nx-text'
+                }`}
+              >
+                {link.label}
+              </Link>
+            )
+          )}
+          <div className="h-px bg-nx-border" />
+          <button
+            onClick={toggle}
+            className="flex items-center gap-2 text-sm text-nx-muted py-2"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {dark ? 'Light mode' : 'Dark mode'}
+          </button>
+          {user ? (
+            <>
+              <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="text-sm text-nx-muted hover:text-nx-text py-2">Dashboard</Link>
+              <button onClick={handleLogout} className="text-sm text-red-400 py-2 text-left">Logout</button>
+            </>
+          ) : (
+            <div className="flex flex-col gap-2 pt-1">
+              <Link to="/login" onClick={() => setMobileOpen(false)} className="text-sm text-nx-muted hover:text-nx-text py-2">Login</Link>
+              <Link
+                to="/signup"
+                onClick={() => setMobileOpen(false)}
+                className="text-sm font-semibold text-center px-4 py-2 rounded-xl"
+                style={{background: 'linear-gradient(135deg, #22D3EE, #38bdf8)', color: '#090D14'}}
+              >Get Started</Link>
+            </div>
+          )}
+        </div>
+      )}
     </nav>
   )
 }
