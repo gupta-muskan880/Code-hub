@@ -25,6 +25,8 @@ export default function Dashboard() {
   const [realStats, setRealStats]   = useState(null)
   const [recentSubs, setRecentSubs] = useState([])
   const [statsLoading, setStatsLoading] = useState(true)
+  const [readiness, setReadiness]       = useState(null)
+  const [readinessLoading, setReadinessLoading] = useState(true)
 
   const authHeader = token ? { Authorization: `Bearer ${token}` } : {}
 
@@ -43,8 +45,14 @@ export default function Dashboard() {
         setRealStats(statsRes.data)
         setRecentSubs(subsRes.data)
       }).catch(() => {}).finally(() => setStatsLoading(false))
+
+      axios.get(`${API}/api/placement/readiness`, { headers: authHeader })
+        .then(r => setReadiness(r.data))
+        .catch(() => setReadiness(null))
+        .finally(() => setReadinessLoading(false))
     } else {
       setStatsLoading(false)
+      setReadinessLoading(false)
     }
   }, [token])
 
@@ -64,6 +72,14 @@ export default function Dashboard() {
     const id = setInterval(tick, 1000)
     return () => clearInterval(id)
   }, [])
+
+  const levelStyle = {
+    'Beginner':        'text-gray-400 bg-gray-500/10 border-gray-500/20',
+    'Learning':        'text-blue-400 bg-blue-500/10 border-blue-500/20',
+    'Developing':      'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
+    'Interview-Ready': 'text-nx-cyan bg-nx-cyan/10 border-nx-cyan/20',
+    'Placement-Ready': 'text-green-400 bg-green-500/10 border-green-500/20',
+  }
 
   const statCards = [
     {
@@ -141,6 +157,85 @@ export default function Dashboard() {
               </div>
             )
           })}
+        </div>
+
+        {/* Placement Readiness */}
+        <div className="rounded-2xl border border-nx-border p-6 mb-8" style={{ background: '#111827' }}>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-display font-semibold text-nx-text">Placement Readiness</h2>
+            {readiness && !readinessLoading && (
+              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${levelStyle[readiness.readinessLevel] ?? 'text-nx-muted border-nx-border'}`}>
+                {readiness.readinessLevel}
+              </span>
+            )}
+          </div>
+
+          {readinessLoading ? (
+            <div className="space-y-3 animate-pulse">
+              <div className="h-3 bg-nx-border/30 rounded-full w-full" />
+              <div className="flex gap-3">
+                <div className="h-6 bg-nx-border/30 rounded-full w-24" />
+                <div className="h-6 bg-nx-border/30 rounded-full w-24" />
+              </div>
+              <div className="grid grid-cols-4 gap-3 mt-2">
+                {[1,2,3,4,5,6,7,8].map(i => (
+                  <div key={i} className="space-y-1">
+                    <div className="h-3 bg-nx-border/30 rounded w-3/4" />
+                    <div className="h-1.5 bg-nx-border/30 rounded-full w-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : !readiness ? (
+            <p className="text-nx-muted text-sm">Connect to track placement readiness</p>
+          ) : (
+            <div className="space-y-4">
+              {/* Overall progress bar */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-nx-muted text-xs">Overall Score</span>
+                  <span className="text-nx-text text-xs font-semibold">{readiness.readinessScore}%</span>
+                </div>
+                <div className="h-2 bg-nx-border/40 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${readiness.readinessScore}%`,
+                      background: 'linear-gradient(90deg, #22D3EE, #38bdf8)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Stat chips */}
+              <div className="flex flex-wrap gap-2">
+                <span className="text-xs px-3 py-1 rounded-full border border-nx-border text-nx-muted">
+                  Acceptance <span className="text-nx-text font-semibold ml-1">{readiness.acceptanceRate}%</span>
+                </span>
+                <span className="text-xs px-3 py-1 rounded-full border border-nx-border text-nx-muted">
+                  Consistency <span className="text-nx-text font-semibold ml-1">{readiness.consistencyScore}%</span>
+                </span>
+              </div>
+
+              {/* Topic coverage */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+                {Object.entries(readiness.topicCoverage).map(([topic, count]) => (
+                  <div key={topic}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-nx-muted text-xs truncate">{topic}</span>
+                      <span className="text-nx-text text-xs font-semibold ml-1">{count}</span>
+                    </div>
+                    <div className="h-1 bg-nx-border/40 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-nx-cyan/60"
+                        style={{ width: `${Math.min(100, count * 5)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
