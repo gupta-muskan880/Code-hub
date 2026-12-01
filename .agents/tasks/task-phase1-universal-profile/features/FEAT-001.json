@@ -27,5 +27,5 @@
     "cd backend && node --test tests/security.test.js"
   ],
   "blocked_reason": null,
-  "findings": "Profile router mounted at backend/index.js line 87: app.use('/api/profile', require('./routes/profile')). All 5 models/files created: ConnectedProfile.js, CodingStatsSnapshot.js, platformSync.js, routes/profile.js, tests/phase1-profile.test.js. Tests: pass:8, fail:0. Security tests: pass:5, fail:0 (no regressions). Integration verification (phase1 iteration 1): node --test tests/phase1-profile.test.js pass:8 fail:0, node --test tests/security.test.js pass:5 fail:0, npx vite build exit:0 — all passed with no fixes needed."
+  "findings": "Integration fixes applied (iteration 2): (1) Added isPublic: z.boolean().optional() to connectBodySchema so the toggle is no longer stripped by Zod; included isPublic in findOneAndUpdate update document when present. (2) Added mongoose.Types.ObjectId.isValid(req.params.userId) guard to GET /api/profile/public/:userId — malformed ObjectId now returns 404 instead of 500. (3) Replaced inlined AbortController + header construction in GET /api/profile/github/repos with fetchWithTimeout and githubHeaders helpers from platformSync.js; exported both from platformSync.js. Re-verification: node --test tests/phase1-profile.test.js pass:8 fail:0, node --test tests/security.test.js pass:5 fail:0, npx vite build exit:0."
 }

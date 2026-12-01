@@ -11,10 +11,11 @@ export default function PublicProfile() {
   useEffect(() => {
     axios.get(`http://localhost:5000/api/profile/public/${userId}`)
       .then(res => {
-        if (!res.data || res.data.length === 0) {
+        const profileList = res.data?.profiles
+        if (!profileList || profileList.length === 0) {
           setNotFound(true)
         } else {
-          setProfiles(res.data)
+          setProfiles(profileList)
         }
       })
       .catch(err => {

@@ -6,7 +6,8 @@ const { z } = require('zod');
 const { protect } = require('../middleware/auth');
 const ConnectedProfile = require('../models/ConnectedProfile');
 const CodingStatsSnapshot = require('../models/CodingStatsSnapshot');
-const { syncPlatform } = require('../services/platformSync');
+const mongoose = require('mongoose');
+const { syncPlatform, fetchWithTimeout, githubHeaders } = require('../services/platformSync');
 
 const PLATFORM_ENUM = ['github', 'codeforces', 'leetcode', 'gfg', 'hackerrank', 'codechef'];
 
@@ -33,6 +34,7 @@ const readLimiter = rateLimit({
 const connectBodySchema = z.object({
   platform: z.enum(PLATFORM_ENUM),
   username: z.string().min(1).max(100).regex(USERNAME_REGEX, 'Invalid username format'),
+  isPublic: z.boolean().optional(),
 });
 
 // ── GET /api/profile/platforms ──
@@ -51,11 +53,13 @@ router.post('/connect', readLimiter, protect, async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
   }
-  const { platform, username } = parsed.data;
+  const { platform, username, isPublic } = parsed.data;
   try {
+    const updateFields = { userId: req.user.id, platform, username };
+    if (isPublic !== undefined) updateFields.isPublic = isPublic;
     const profile = await ConnectedProfile.findOneAndUpdate(
       { userId: req.user.id, platform },
-      { userId: req.user.id, platform, username },
+      updateFields,
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     res.json(profile);
@@ -118,6 +122,9 @@ router.get('/stats', readLimiter, protect, async (req, res) => {
 
 // ── GET /api/profile/public/:userId ──
 router.get('/public/:userId', readLimiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.userId)) {
+    return res.status(404).json({ error: 'Profile not found or set to private' });
+  }
   try {
     const profiles = await ConnectedProfile.find({ userId: req.params.userId, isPublic: true });
     if (profiles.length === 0) {
@@ -147,25 +154,13 @@ router.get('/github/repos', readLimiter, protect, async (req, res) => {
       return res.status(400).json({ error: 'Stored username is invalid' });
     }
 
-    const headers = {
-      'User-Agent': 'NexQode-App',
-      'Accept': 'application/vnd.github.v3+json',
-    };
-    if (process.env.GITHUB_TOKEN) {
-      headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
-    }
+    const headers = githubHeaders();
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    let reposRes;
-    try {
-      reposRes = await fetch(
-        `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-        { headers, signal: controller.signal }
-      );
-    } finally {
-      clearTimeout(timer);
-    }
+    const reposRes = await fetchWithTimeout(
+      `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+      { headers },
+      8000
+    );
 
     if (!reposRes.ok) {
       return res.status(502).json({ error: `GitHub API error: ${reposRes.status}` });

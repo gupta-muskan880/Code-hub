@@ -22,5 +22,5 @@
     "cd frontend && npx vite build"
   ],
   "blocked_reason": null,
-  "findings": "Integration verification passed. Frontend vite build exits 0 (3007 modules transformed, built in ~1.44s). UniversalProfile.jsx and PublicProfile.jsx import cleanly. App.jsx routes and Navbar.jsx 'My Profile' link verified in place. No integration seam issues found between FEAT-001 backend API and FEAT-002 frontend pages."
+  "findings": "Integration fixes applied (iteration 2): (4) Fixed PublicProfile.jsx to read res.data.profiles instead of res.data — the GET /api/profile/public/:userId endpoint returns { profiles, snapshots } and the component was calling .map() on the wrapper object, rendering nothing. Re-verification: node --test tests/phase1-profile.test.js pass:8 fail:0, node --test tests/security.test.js pass:5 fail:0, npx vite build exit:0."
 }

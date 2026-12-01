@@ -136,4 +136,4 @@ async function syncPlatform(userId, platform, username) {
   }
 }
 
-module.exports = { syncGitHub, syncCodeforces, syncPlatform };
+module.exports = { syncGitHub, syncCodeforces, syncPlatform, fetchWithTimeout, githubHeaders };
