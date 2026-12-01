@@ -12,6 +12,7 @@ import Analytics from './pages/Analytics'
 import Badges from './pages/Badges'
 import Bookmarks from './pages/Bookmarks'
 import Interview from './pages/Interview'
+import Revision from './pages/Revision'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 
@@ -33,6 +34,7 @@ function AppContent() {
         <Route path="/badges" element={<ProtectedRoute><Badges /></ProtectedRoute>} />
         <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
         <Route path="/interview" element={<Interview />} />
+        <Route path="/revision" element={<ProtectedRoute><Revision /></ProtectedRoute>} />
       </Routes>
       {!hideNavbar && <AIChatbot />}
     </>

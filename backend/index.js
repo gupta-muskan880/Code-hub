@@ -81,6 +81,8 @@ app.use("/", require("./routes/problems"));
 app.use("/", require("./routes/ai"));
 app.use("/api", executeRouter);
 app.use("/api/message", require("./routes/messages"));
+app.use('/api/revision', require('./routes/revision').router);
+app.use('/api/placement', require('./routes/placement').router);
 
 // ── Daily challenge ──
 app.get("/daily-challenge", async (req, res) => {

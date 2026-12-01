@@ -6,6 +6,7 @@ import {
   Code2, Flame, Bell, Menu, X, Moon, Sun, ChevronDown
 } from 'lucide-react'
 import Badge from './ui/Badge'
+import axios from 'axios'
 
 const NAV_LINKS = [
   { label: 'Practice', to: '/problems', soon: false },
@@ -17,17 +18,28 @@ const NAV_LINKS = [
 export default function Navbar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const { dark, toggle } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [dueCount, setDueCount] = useState(0)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!user || !token) return
+    axios
+      .get('http://localhost:5000/api/revision/stats', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then(res => setDueCount(res.data.dueToday ?? 0))
+      .catch(() => {})
+  }, [user, token])
 
   const handleLogout = () => { logout(); navigate('/'); setMobileOpen(false) }
 
@@ -129,6 +141,18 @@ export default function Navbar() {
                       onClick={() => setProfileOpen(false)}
                       className="block px-4 py-2 text-sm text-nx-muted hover:text-nx-text hover:bg-white/5 transition-colors"
                     >Dashboard</Link>
+                    <Link
+                      to="/revision"
+                      onClick={() => setProfileOpen(false)}
+                      className="block px-4 py-2 text-sm text-nx-muted hover:text-nx-text hover:bg-white/5 transition-colors"
+                    >
+                      Revision
+                      {dueCount > 0 && (
+                        <span className="ml-2 text-xs bg-nx-cyan/20 text-nx-cyan px-1.5 py-0.5 rounded-full">
+                          {dueCount}
+                        </span>
+                      )}
+                    </Link>
                     <div className="h-px bg-nx-border my-1" />
                     <button
                       onClick={handleLogout}
@@ -204,6 +228,14 @@ export default function Navbar() {
           {user ? (
             <>
               <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="text-sm text-nx-muted hover:text-nx-text py-2">Dashboard</Link>
+              <Link to="/revision" onClick={() => setMobileOpen(false)} className="text-sm text-nx-muted hover:text-nx-text py-2 flex items-center gap-2">
+                Revision
+                {dueCount > 0 && (
+                  <span className="text-xs bg-nx-cyan/20 text-nx-cyan px-1.5 py-0.5 rounded-full">
+                    {dueCount}
+                  </span>
+                )}
+              </Link>
               <button onClick={handleLogout} className="text-sm text-red-400 py-2 text-left">Logout</button>
             </>
           ) : (

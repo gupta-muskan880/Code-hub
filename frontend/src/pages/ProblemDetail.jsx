@@ -175,6 +175,8 @@ export default function ProblemDetail() {
           setSolved(true)
           if (solveRes.data.newBadges?.length) setNewBadges(solveRes.data.newBadges)
         } catch {}
+        // Fire-and-forget: add to spaced repetition revision queue
+        axios.post(`${API}/api/revision/add/${id}`, {}, { headers: authHeader }).catch(() => {})
       }
     } catch (err) {
       setSubmitResult({ verdict: 'Error', error: err.response?.data?.error || 'Submission failed.' })
