@@ -1,4 +1,6 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const cors = require('cors');
 const helmet = require('helmet');
 const mongoSanitize = require('express-mongo-sanitize');
@@ -10,23 +12,59 @@ const errorHandler = require('./middleware/errorHandler');
 const { authLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
+const frontendDistPath = path.join(__dirname, '..', 'frontend', 'dist');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+const hasFrontendBuild = () => fs.existsSync(frontendIndexPath);
 
-// Security headers
-app.use(helmet());
+// Security headers (disable default CSP so bundled SPA + Monaco CDN work cleanly)
+app.use(helmet({ contentSecurityPolicy: false }));
 
 // Strict CORS
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',')
-    : ['http://localhost:5173', 'http://localhost:3000'],
+    : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5000'],
   credentials: true,
 }));
+
+// Serve built frontend static assets before API rate limiting
+if (hasFrontendBuild()) {
+  app.use(express.static(frontendDistPath));
+}
 
 // Body parsing with size limit to prevent huge payloads
 app.use(express.json({ limit: '50kb' }));
 
-// Mongo injection sanitization
-app.use(mongoSanitize());
+// Mongo injection sanitization (Express 5 compatible: req.query is getter-only)
+app.use((req, res, next) => {
+  if (req.body) req.body = mongoSanitize.sanitize(req.body);
+  if (req.params) mongoSanitize.sanitize(req.params);
+  if (req.headers) mongoSanitize.sanitize(req.headers);
+  if (req.query) {
+    const sanitizedQuery = mongoSanitize.sanitize({ ...req.query });
+    Object.defineProperty(req, 'query', {
+      value: sanitizedQuery,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  next();
+});
+
+// Serve React SPA for browser page navigations (avoids collisions on routes like /problems, /login, /signup)
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    !req.path.startsWith('/api') &&
+    req.path !== '/health' &&
+    (req.headers.accept || '').includes('text/html') &&
+    hasFrontendBuild()
+  ) {
+    return res.sendFile(frontendIndexPath);
+  }
+  next();
+});
 
 // Global rate limiter (before routes)
 app.use(generalLimiter);
