@@ -91,6 +91,7 @@ app.use('/execute', executeLimiter);
 
 app.use('/', authRouter);
 app.use('/problems', problemsRouter);
+app.use('/api/problems', problemsRouter);
 app.use('/user', userRouter);
 app.use('/api', apiRouter);
 app.use('/ai', aiRouter);

@@ -8,9 +8,9 @@ const { protect, adminOnly } = require('./auth');
 
 router.get('/', async (req, res) => {
   try {
-    const { page = 1, limit = 20, difficulty, tag, search, status } = req.query;
-    const pageNum  = Math.max(1, parseInt(page)  || 1);
-    const limitNum = Math.min(100, parseInt(limit) || 20);
+    const { page = 1, limit = 20, difficulty, tag, source, search } = req.query;
+    const pageNum  = Math.max(1, parseInt(page) || 1);
+    const limitNum = limit === 'all' ? 2000 : Math.min(2000, parseInt(limit) || 20);
     const skip     = (pageNum - 1) * limitNum;
 
     if (isDBConnected()) {
@@ -18,6 +18,7 @@ router.get('/', async (req, res) => {
       if (search)     filter.title      = { $regex: search, $options: 'i' };
       if (difficulty && difficulty !== 'All') filter.difficulty = difficulty;
       if (tag        && tag        !== 'All') filter.tags       = { $in: [tag] };
+      if (source     && source     !== 'All') filter.source     = source;
 
       const [problems, total] = await Promise.all([
         Problem.find(filter).sort({ createdAt: 1 }).skip(skip).limit(limitNum),
@@ -32,6 +33,7 @@ router.get('/', async (req, res) => {
     if (search)     result = result.filter(p => p.title?.toLowerCase().includes(search.toLowerCase()));
     if (difficulty && difficulty !== 'All') result = result.filter(p => p.difficulty === difficulty);
     if (tag        && tag        !== 'All') result = result.filter(p => p.tags?.includes(tag));
+    if (source     && source     !== 'All') result = result.filter(p => p.source?.toLowerCase() === source.toLowerCase());
     const total = result.length;
     const paged = result.slice(skip, skip + limitNum);
     res.json({ problems: paged, total, page: pageNum, pages: Math.ceil(total / limitNum) });

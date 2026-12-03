@@ -41,6 +41,15 @@ async function seedProblemsIfEmpty() {
       console.log('🌱 Seeding database with ' + seedData.length + ' problems...');
       await Problem.insertMany(seedData);
       console.log('✅ Seed complete!');
+    } else if (count < seedData.length) {
+      const existingDocs = await Problem.find({}, 'title').lean();
+      const existingTitles = new Set(existingDocs.map(p => (p.title || '').toLowerCase()));
+      const missing = seedData.filter(p => !existingTitles.has((p.title || '').toLowerCase()));
+      if (missing.length > 0) {
+        console.log('🌱 Syncing ' + missing.length + ' new problems into MongoDB...');
+        await Problem.insertMany(missing);
+        console.log('✅ Sync complete!');
+      }
     } else {
       console.log('ℹ️ Database has ' + count + ' problems.');
     }
@@ -114,6 +123,14 @@ function loadFallbackFile() {
       fallbackStore = { ...fallbackStore, ...data };
       if (!fallbackStore.problems || fallbackStore.problems.length === 0) {
         fallbackStore.problems = seedData.map((p, idx) => ({ ...p, _id: 'prob_' + (idx + 1) }));
+      } else if (fallbackStore.problems.length < seedData.length) {
+        const existingTitles = new Set(fallbackStore.problems.map(p => (p.title || '').toLowerCase()));
+        let nextIdx = fallbackStore.problems.length + 1;
+        for (const p of seedData) {
+          if (!existingTitles.has((p.title || '').toLowerCase())) {
+            fallbackStore.problems.push({ ...p, _id: 'prob_' + nextIdx++ });
+          }
+        }
       }
     } catch (e) {
       console.error('Error reading fallback store:', e.message);

@@ -33,9 +33,13 @@ const diffDot = {
 const sourceStyle = {
   LeetCode: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   CSES: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  AtCoder: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+  Codeforces: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
   GFG: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   'Interview Pattern': 'text-purple-400 bg-purple-500/10 border-purple-500/20',
 }
+
+const PAGE_SIZE = 24
 
 export default function Problems() {
   const { dark } = useTheme()
@@ -44,10 +48,11 @@ export default function Problems() {
   const [selectedTag, setSelectedTag] = useState('All')
   const [selectedSource, setSelectedSource] = useState('All')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    api.get('/problems')
+    api.get('/problems?limit=1000')
       .then(res => {
         // Handle both paginated response { problems, total } and legacy array
         const data = Array.isArray(res.data) ? res.data : (res.data.problems || [])
@@ -60,14 +65,28 @@ export default function Problems() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Extract unique tags & sources
+  // Reset to page 1 whenever filters change
+  useEffect(() => {
+    setPage(1)
+  }, [filter, selectedTag, selectedSource, search])
+
+  // Extract top tags across ALL problems sorted by frequency
   const allTags = useMemo(() => {
-    const tagsSet = new Set()
-    problems.forEach(p => (p.tags || []).forEach(t => tagsSet.add(t)))
-    return ['All', ...Array.from(tagsSet).slice(0, 10)]
+    const tagCounts = {}
+    problems.forEach(p => (p.tags || []).forEach(t => {
+      tagCounts[t] = (tagCounts[t] || 0) + 1
+    }))
+    const top = Object.entries(tagCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 18)
+      .map(([tag]) => tag)
+    return ['All', ...top]
   }, [problems])
 
-  const allSources = ['All', 'LeetCode', 'CSES', 'Interview Pattern']
+  const allSources = useMemo(() => {
+    const srcSet = new Set(problems.map(p => p.source).filter(Boolean))
+    return ['All', ...Array.from(srcSet)]
+  }, [problems])
 
   const filtered = useMemo(() => {
     return problems
@@ -83,6 +102,12 @@ export default function Problems() {
         )
       })
   }, [problems, filter, selectedSource, selectedTag, search])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const paginated = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE
+    return filtered.slice(start, start + PAGE_SIZE)
+  }, [filtered, page])
 
   const counts = useMemo(() => ({
     all: problems.length,
@@ -251,105 +276,164 @@ export default function Problems() {
 
         {/* Problems Cards Grid */}
         {!loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((p, i) => (
-              <div
-                key={p._id}
-                className={`border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group ${
-                  dark
-                    ? 'bg-slate-900/70 border-slate-800/80 hover:border-cyan-500/40 hover:shadow-cyan-500/5'
-                    : 'bg-white border-slate-200 hover:border-cyan-400 hover:shadow-slate-200'
-                }`}
-              >
-                <div>
-                  {/* Top Badge Row */}
-                  <div className="flex items-center justify-between mb-3.5">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${diffStyle[p.difficulty] || diffStyle.Medium}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-400'}`} />
-                      <span>{p.difficulty}</span>
-                    </span>
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${sourceStyle[p.source] || 'text-slate-400 bg-slate-800 border-slate-700'}`}>
-                      {p.source || 'LeetCode'}
-                    </span>
-                  </div>
+          <>
+            <div className="flex items-center justify-between text-xs text-slate-400 mb-4 px-1">
+              <span>
+                Showing <strong className={dark ? 'text-white' : 'text-slate-900'}>
+                  {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}
+                </strong> of <strong className={dark ? 'text-white' : 'text-slate-900'}>{filtered.length}</strong> matching problems
+              </span>
+              <span>Page {page} of {totalPages}</span>
+            </div>
 
-                  {/* Title */}
-                  <h3 className="text-base font-bold mb-2 group-hover:text-cyan-400 transition-colors line-clamp-1 flex items-center gap-1.5">
-                    <span className="text-slate-500 font-mono text-xs">#{i + 1}</span>
-                    <span>{p.title}</span>
-                  </h3>
-
-                  {/* Description */}
-                  <p className={`text-xs line-clamp-2 leading-relaxed mb-4 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {p.description}
-                  </p>
-
-                  {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 mb-5">
-                    {p.tags?.slice(0, 3).map(t => (
-                      <span
-                        key={t}
-                        className={`text-[11px] px-2.5 py-0.5 rounded-md border font-medium ${
-                          dark ? 'bg-[#0d1322] text-slate-400 border-slate-800' : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }`}
-                      >
-                        {t}
-                      </span>
-                    ))}
-                    {p.timeComplexity && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">
-                        {p.timeComplexity}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Actions Footer */}
-                <div className={`grid grid-cols-2 gap-2 pt-3 border-t ${
-                  dark ? 'border-slate-800/80' : 'border-slate-100'
-                }`}>
-                  <Link
-                    to={`/problems/${p._id}`}
-                    className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 py-2.5 rounded-xl hover:shadow-md hover:shadow-cyan-500/25 active:scale-95 transition-all"
-                  >
-                    <Code2 className="w-3.5 h-3.5" />
-                    <span>Solve Problem</span>
-                  </Link>
-                  <Link
-                    to="/interview"
-                    state={{ problem: p }}
-                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2.5 rounded-xl border transition-all ${
-                      dark
-                        ? 'bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500 hover:text-white'
-                        : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-600 hover:text-white'
-                    }`}
-                  >
-                    <Mic className="w-3.5 h-3.5" />
-                    <span>Mock AI</span>
-                  </Link>
-                </div>
-              </div>
-            ))}
-
-            {/* Empty State */}
-            {filtered.length === 0 && (
-              <div className={`col-span-full text-center py-20 rounded-3xl border ${
-                dark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
-              }`}>
-                <Search className="w-12 h-12 mx-auto text-slate-500 mb-3" />
-                <h3 className="text-lg font-bold">No Matching Problems Found</h3>
-                <p className={`text-xs mt-1 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  Try tweaking your search keywords, difficulty filter, or topic selections.
-                </p>
-                <button
-                  onClick={() => { setSearch(''); setFilter('All'); setSelectedTag('All'); setSelectedSource('All'); }}
-                  className="mt-4 px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl shadow-md shadow-cyan-500/20 hover:opacity-95 transition"
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {paginated.map((p, i) => (
+                <div
+                  key={p._id}
+                  className={`border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group ${
+                    dark
+                      ? 'bg-slate-900/70 border-slate-800/80 hover:border-cyan-500/40 hover:shadow-cyan-500/5'
+                      : 'bg-white border-slate-200 hover:border-cyan-400 hover:shadow-slate-200'
+                  }`}
                 >
-                  Reset All Filters
+                  <div>
+                    {/* Top Badge Row */}
+                    <div className="flex items-center justify-between mb-3.5">
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${diffStyle[p.difficulty] || diffStyle.Medium}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-400'}`} />
+                        <span>{p.difficulty}</span>
+                      </span>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${sourceStyle[p.source] || 'text-slate-400 bg-slate-800 border-slate-700'}`}>
+                        {p.source || 'LeetCode'}
+                      </span>
+                    </div>
+
+                    {/* Title */}
+                    <h3 className="text-base font-bold mb-2 group-hover:text-cyan-400 transition-colors line-clamp-1 flex items-center gap-1.5">
+                      <span className="text-slate-500 font-mono text-xs">#{(page - 1) * PAGE_SIZE + i + 1}</span>
+                      <span>{p.title}</span>
+                    </h3>
+
+                    {/* Description */}
+                    <p className={`text-xs line-clamp-2 leading-relaxed mb-4 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {p.description}
+                    </p>
+
+                    {/* Tags */}
+                    <div className="flex flex-wrap gap-1.5 mb-5">
+                      {p.tags?.slice(0, 3).map(t => (
+                        <span
+                          key={t}
+                          className={`text-[11px] px-2.5 py-0.5 rounded-md border font-medium ${
+                            dark ? 'bg-[#0d1322] text-slate-400 border-slate-800' : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          {t}
+                        </span>
+                      ))}
+                      {p.timeComplexity && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">
+                          {p.timeComplexity}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions Footer */}
+                  <div className={`grid grid-cols-2 gap-2 pt-3 border-t ${
+                    dark ? 'border-slate-800/80' : 'border-slate-100'
+                  }`}>
+                    <Link
+                      to={`/problems/${p._id}`}
+                      className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 py-2.5 rounded-xl hover:shadow-md hover:shadow-cyan-500/25 active:scale-95 transition-all"
+                    >
+                      <Code2 className="w-3.5 h-3.5" />
+                      <span>Solve Problem</span>
+                    </Link>
+                    <Link
+                      to="/interview"
+                      state={{ problem: p }}
+                      className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2.5 rounded-xl border transition-all ${
+                        dark
+                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500 hover:text-white'
+                          : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-600 hover:text-white'
+                      }`}
+                    >
+                      <Mic className="w-3.5 h-3.5" />
+                      <span>Mock AI</span>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+
+              {/* Empty State */}
+              {filtered.length === 0 && (
+                <div className={`col-span-full text-center py-20 rounded-3xl border ${
+                  dark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
+                }`}>
+                  <Search className="w-12 h-12 mx-auto text-slate-500 mb-3" />
+                  <h3 className="text-lg font-bold">No Matching Problems Found</h3>
+                  <p className={`text-xs mt-1 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Try tweaking your search keywords, difficulty filter, or topic selections.
+                  </p>
+                  <button
+                    onClick={() => { setSearch(''); setFilter('All'); setSelectedTag('All'); setSelectedSource('All'); }}
+                    className="mt-4 px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl shadow-md shadow-cyan-500/20 hover:opacity-95 transition"
+                  >
+                    Reset All Filters
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Pagination Bar */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-10 flex-wrap">
+                <button
+                  disabled={page === 1}
+                  onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${
+                    dark ? 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-400' : 'bg-white border-slate-300 text-slate-700 hover:border-cyan-500'
+                  }`}
+                >
+                  ← Prev
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                  .filter(pNum => pNum === 1 || pNum === totalPages || Math.abs(pNum - page) <= 2)
+                  .reduce((acc, pNum, idx, arr) => {
+                    if (idx > 0 && pNum - arr[idx - 1] > 1) acc.push('...');
+                    acc.push(pNum);
+                    return acc;
+                  }, [])
+                  .map((item, idx) => item === '...' ? (
+                    <span key={`dots-${idx}`} className="px-2 text-xs text-slate-500">...</span>
+                  ) : (
+                    <button
+                      key={item}
+                      onClick={() => { setPage(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className={`w-9 h-9 rounded-xl text-xs font-bold border transition ${
+                        page === item
+                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent shadow-md shadow-cyan-500/25'
+                          : dark
+                          ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-600'
+                          : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                <button
+                  disabled={page === totalPages}
+                  onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${
+                    dark ? 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-400' : 'bg-white border-slate-300 text-slate-700 hover:border-cyan-500'
+                  }`}
+                >
+                  Next →
                 </button>
               </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </div>
