@@ -10,9 +10,9 @@ import axios from 'axios'
 
 const NAV_LINKS = [
   { label: 'Practice', to: '/problems', soon: false },
-  { label: 'DSA Roadmaps', to: null, soon: true },
+  { label: 'DSA Roadmaps', to: '/roadmap', soon: false },
   { label: 'AI Interview', to: '/interview', soon: false },
-  { label: 'Contests', to: null, soon: true },
+  { label: 'Contests', to: '/contests', soon: true },
 ]
 
 export default function Navbar() {
@@ -71,30 +71,20 @@ export default function Navbar() {
 
         {/* Desktop nav links */}
         <div className="hidden md:flex items-center gap-6">
-          {NAV_LINKS.map(link =>
-            link.soon ? (
-              <button
-                key={link.label}
-                onClick={handleSoon}
-                className="flex items-center gap-1.5 text-sm text-nx-muted hover:text-nx-text transition-colors cursor-default"
-              >
-                {link.label}
-                <Badge variant="info">Soon</Badge>
-              </button>
-            ) : (
-              <Link
-                key={link.label}
-                to={link.to}
-                className={`text-sm font-medium transition-colors ${
-                  pathname === link.to
-                    ? 'text-nx-cyan'
-                    : 'text-nx-muted hover:text-nx-text'
-                }`}
-              >
-                {link.label}
-              </Link>
-            )
-          )}
+          {NAV_LINKS.map(link => (
+            <Link
+              key={link.label}
+              to={link.to}
+              className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${
+                pathname === link.to
+                  ? 'text-nx-cyan'
+                  : 'text-nx-muted hover:text-nx-text'
+              }`}
+            >
+              {link.label}
+              {link.soon && <Badge variant="info">Soon</Badge>}
+            </Link>
+          ))}
         </div>
 
         {/* Right side */}
@@ -199,29 +189,19 @@ export default function Navbar() {
           className="md:hidden border-t border-nx-border px-4 py-4 flex flex-col gap-3"
           style={{background: 'rgba(9,13,20,0.98)'}}
         >
-          {NAV_LINKS.map(link =>
-            link.soon ? (
-              <button
-                key={link.label}
-                onClick={handleSoon}
-                className="flex items-center gap-2 text-sm text-nx-muted py-2 cursor-default text-left"
-              >
-                {link.label}
-                <Badge variant="info">Soon</Badge>
-              </button>
-            ) : (
-              <Link
-                key={link.label}
-                to={link.to}
-                onClick={() => setMobileOpen(false)}
-                className={`text-sm font-medium py-2 transition-colors ${
-                  pathname === link.to ? 'text-nx-cyan' : 'text-nx-muted hover:text-nx-text'
-                }`}
-              >
-                {link.label}
-              </Link>
-            )
-          )}
+          {NAV_LINKS.map(link => (
+            <Link
+              key={link.label}
+              to={link.to}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-2 text-sm font-medium py-2 transition-colors ${
+                pathname === link.to ? 'text-nx-cyan' : 'text-nx-muted hover:text-nx-text'
+              }`}
+            >
+              {link.label}
+              {link.soon && <Badge variant="info">Soon</Badge>}
+            </Link>
+          ))}
           <div className="h-px bg-nx-border" />
           <button
             onClick={toggle}
