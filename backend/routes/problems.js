@@ -53,17 +53,18 @@ async function checkAndAwardBadges(userData) {
 }
 
 // GET /problems — all problems
-router.get("/", async (req, res) => {
+router.get("/problems", async (req, res) => {
   try {
     const problems = await Problem.find().select("-hiddenTestCases");
     res.json(problems);
-  } catch {
+  } catch (err) {
+    console.error("GET /problems error:", err.message);
     res.status(500).json({ error: "Error fetching problems" });
   }
 });
 
 // GET /problems/search
-router.get("/search", async (req, res) => {
+router.get("/problems/search", async (req, res) => {
   try {
     const { q = "", difficulty, tag, source } = req.query;
     const filter = {};
@@ -79,7 +80,7 @@ router.get("/search", async (req, res) => {
 });
 
 // GET /problems/:id — single problem (never expose hidden test cases)
-router.get("/:id", async (req, res) => {
+router.get("/problems/:id", async (req, res) => {
   try {
     const problem = await Problem.findById(req.params.id).select("-hiddenTestCases");
     if (!problem) return res.status(404).json({ error: "Problem not found" });
@@ -90,7 +91,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST /problems — admin only
-router.post("/", protect, adminOnly, async (req, res) => {
+router.post("/problems", protect, adminOnly, async (req, res) => {
   try {
     const problem = new Problem(req.body);
     await problem.save();

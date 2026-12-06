@@ -1,0 +1,37 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Backend contest and notification system. Create two new Mongoose models (Contest, Notification), two new route files (contest.js with 8 endpoints, notifications.js with 5 endpoints), a setInterval-based scheduler job (contestScheduler.js), a standalone seed script (seedContest.js), and wire everything into backend/index.js. No new npm packages required — uses existing mongoose, express, jsonwebtoken, and services/execution.js.",
+  "status": "completed",
+  "steps": [
+    "Create backend/models/Contest.js with schema: title (String required), description (String), startTime (Date required), endTime (Date required), duration (Number default 90), problems [{problemId: ObjectId ref 'Problem', points: Number, order: Number}], status (enum ['upcoming','live','ended'] default 'upcoming'), registrations [{userId: String, registeredAt: Date}], leaderboard [{userId: String, username: String, totalScore: Number, totalTime: Number, solvedProblems: [{problemId: ObjectId, points: Number, solvedAt: Date, attempts: Number}], rank: Number}], submissions [{userId: String, problemId: ObjectId, verdict: String, language: String, submittedAt: Date}] (internal, not exposed to clients), contestNumber (Number, auto-incremented via pre-save hook using Contest.countDocuments()). Add compound index {startTime:1, status:1}.",
+
+    "Create backend/models/Notification.js with schema: userId (String required, indexed), type (enum ['contest_reminder','contest_started','contest_ended','rank_update','badge_earned','daily_challenge'] required), title (String required), message (String required), link (String), read (Boolean default false), createdAt (Date default Date.now). Add compound index {userId:1, read:1, createdAt:-1}.",
+
+    "Create backend/routes/contest.js implementing all 8 endpoints. Use express.Router(). Import {protect, adminOnly} from '../middleware/auth', Contest from '../models/Contest', Problem from '../models/Problem', {judgeTestCases} from '../services/execution'. Implement optionalAuth middleware inline (try to verify JWT, set req.user if valid, always call next()). GET /api/contests: paginate, return id/title/startTime/endTime/duration/status/problemCount/registrationCount/userRegistered. GET /api/contests/upcoming: find status 'upcoming' or 'live', sort startTime asc, return first. GET /api/contests/:id: if status not 'upcoming' and user registered, populate problem fields (title/difficulty/points/order only via Problem.findById select). POST /api/contests/:id/register: protect, reject if status!='upcoming', $push registration. GET /api/contests/:id/leaderboard: sort by totalScore desc then totalTime asc, limit 20 if live, format totalTime as MM:SS. POST /api/contests/:id/submit: protect, validate live+registered+rate-limit(5/problem/user), call judgeTestCases with problem.sampleTestCases, update leaderboard atomically with findOneAndUpdate+arrayFilters, store submission record, return {verdict,scoreEarned,totalScore,rank}. GET /api/contests/:id/my-submissions: protect, filter contest.submissions by userId. POST /api/contests: protect+adminOnly, create contest.",
+
+    "Create backend/routes/notifications.js implementing 5 endpoints. All use protect middleware. Register PUT /api/notifications/read-all BEFORE PUT /api/notifications/:id/read to prevent route collision. GET /api/notifications: find({userId}).sort({read:1,createdAt:-1}).limit(20). GET /api/notifications/unread-count: countDocuments({userId,read:false}), return {count}. PUT /api/notifications/:id/read: findOneAndUpdate({_id,userId},{$set:{read:true}}), 404 if not found. PUT /api/notifications/read-all: updateMany({userId,read:false},{$set:{read:true}}). DELETE /api/notifications/:id: findOneAndDelete({_id,userId}).",
+
+    "Create backend/jobs/contestScheduler.js exporting start() function. Inside start(), call setInterval(tick, 60000). In tick(): (1) Find contests {status:'upcoming', startTime:{$lte:new Date()}}, update each to status 'live', create Notification records for each registered userId with type 'contest_started'. (2) Find contests {status:'live', endTime:{$lte:new Date()}}, update each to status 'ended', sort leaderboard by totalScore desc/totalTime asc, assign rank field, save, create Notification for each leaderboard entry with type 'rank_update' including their rank and score. Wrap entire tick in try/catch with console.error.",
+
+    "Create backend/seedContest.js as a standalone script. Load dotenv, connect to MongoDB. Compute next Sunday 10:00 AM IST (= 04:30 UTC): get today, find next Sunday using getDay(), set UTC hours to 4 and minutes to 30. Query Problem.find({difficulty:'Easy'}).limit(1), Problem.find({difficulty:'Medium'}).limit(2), Problem.find({difficulty:'Hard'}).limit(1). If total < 4, log warning and exit. Build problems array with points [100,200,200,300] and order [1,2,3,4]. Create Contest with title 'NexQode Weekly Contest #1', status 'upcoming', startTime, endTime=startTime+90min. Disconnect and exit on success.",
+
+    "Modify backend/index.js: (a) Add app.use('/api/contests', require('./routes/contest')) after existing app.use('/api/profile') line. (b) Add app.use('/api/notifications', require('./routes/notifications')) on the next line. (c) Change the mongoose.connect().then() callback from just console.log to also call require('./jobs/contestScheduler').start(). Keep ALL existing code unchanged."
+  ],
+  "acceptance_criteria": [
+    "cd backend && node -e \"require('./models/Contest')\" exits 0",
+    "cd backend && node -e \"require('./models/Notification')\" exits 0",
+    "cd backend && node -e \"require('./routes/contest')\" exits 0",
+    "cd backend && node -e \"require('./routes/notifications')\" exits 0",
+    "cd backend && node -e \"require('./jobs/contestScheduler')\" exits 0",
+    "cd backend && node -e \"require('./seedContest')\" does not throw a syntax error",
+    "GET http://localhost:5000/api/contests returns 200 with an array when server is running",
+    "GET http://localhost:5000/api/notifications/unread-count returns 401 without auth (not 404 or 500)"
+  ],
+  "verification": [
+    "cd backend && node -e \"require('./models/Contest'); require('./models/Notification'); require('./routes/contest'); require('./routes/notifications'); require('./jobs/contestScheduler'); console.log('FEAT-001 require checks passed')\"",
+    "cd backend && npm start (start server, then in another terminal: curl http://localhost:5000/api/contests and confirm 200 JSON response)"
+  ],
+  "blocked_reason": null,
+  "findings": "All 7 steps implemented and verified. require() checks pass for all 5 new modules. index.js syntax-checks clean. seedContest.js uses dotenv + next-Sunday-10AM-IST logic. contestScheduler.js runs setInterval(tick,60000) and handles both contest activation and rank assignment on end. Route collision avoided by registering PUT /read-all before PUT /:id/read in notifications.js."
+}

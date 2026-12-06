@@ -63,7 +63,10 @@ app.use(rateLimit({
 
 // MongoDB connect
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB Connected"))
+  .then(() => {
+    console.log("MongoDB Connected");
+    require('./jobs/contestScheduler').start();
+  })
   .catch(err => console.log("MongoDB connection failed:", err.message));
 
 const { protect } = require("./middleware/auth");
@@ -84,6 +87,8 @@ app.use("/api/message", require("./routes/messages"));
 app.use('/api/revision', require('./routes/revision').router);
 app.use('/api/placement', require('./routes/placement').router);
 app.use('/api/profile', require('./routes/profile'));
+app.use('/api/contests', require('./routes/contest'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 // ── Daily challenge ──
 app.get("/daily-challenge", async (req, res) => {
