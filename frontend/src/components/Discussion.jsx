@@ -66,9 +66,9 @@ export default function Discussion({ problemId }) {
   }
 
   return (
-    <div className="mt-8 bg-[#161b22] border border-gray-800 rounded-2xl overflow-hidden">
+    <div className="mt-8 bg-nx-card border border-nx-border rounded-2xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border">
         <div className="flex items-center gap-2">
           <span className="text-lg">💬</span>
           <h3 className="text-white font-semibold text-sm">Discussion</h3>
@@ -102,7 +102,7 @@ export default function Discussion({ problemId }) {
 
         {messages.map((msg) => (
           <div key={msg._id} className={`flex gap-3 group ${msg.userId === user?.id ? 'flex-row-reverse' : ''}`}>
-            <div className="w-8 h-8 rounded-full bg-[#0d1117] border border-gray-800 flex items-center justify-center text-sm flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-nx-input border border-nx-border flex items-center justify-center text-sm flex-shrink-0">
               {getAvatar(msg.userId)}
             </div>
             <div className={`max-w-[75%] ${msg.userId === user?.id ? 'items-end' : 'items-start'} flex flex-col`}>
@@ -113,7 +113,7 @@ export default function Discussion({ problemId }) {
               <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                 msg.userId === user?.id
                   ? 'bg-gradient-to-br from-cyan-400/20 to-blue-500/20 border border-cyan-400/20 text-white rounded-tr-sm'
-                  : 'bg-[#0d1117] border border-gray-800 text-gray-200 rounded-tl-sm'
+                  : 'bg-nx-input border border-nx-border text-gray-200 rounded-tl-sm'
               }`}>
                 {msg.text}
               </div>
@@ -130,7 +130,7 @@ export default function Discussion({ problemId }) {
       </div>
 
       {/* Input */}
-      <div className="border-t border-gray-800 px-5 py-3">
+      <div className="border-t border-nx-border px-5 py-3">
         {!user ? (
           <p className="text-gray-500 text-xs text-center py-2">
             <button onClick={() => navigate('/login')} className="text-cyan-400 hover:underline">Log in</button> to join the discussion
@@ -143,7 +143,7 @@ export default function Discussion({ problemId }) {
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }}
               placeholder="Share your approach, ask a question..."
               rows={1}
-              className="flex-1 bg-[#0d1117] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400 resize-none transition"
+              className="flex-1 bg-nx-input border border-nx-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400 resize-none transition"
             />
             <button type="submit" disabled={sending || !text.trim()}
               className="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-xl flex items-center justify-center text-black hover:opacity-90 transition disabled:opacity-30 flex-shrink-0">

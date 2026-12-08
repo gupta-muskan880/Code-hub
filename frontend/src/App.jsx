@@ -18,6 +18,9 @@ import Signup from './pages/Signup'
 import UniversalProfile from './pages/UniversalProfile'
 import PublicProfile from './pages/PublicProfile'
 import Roadmap from './pages/Roadmap'
+import Contests from './pages/Contests'
+import ContestDetail from './pages/ContestDetail'
+import ContestLeaderboard from './pages/ContestLeaderboard'
 
 // Simple Coming Soon page
 function ComingSoon({ title, desc }) {
@@ -57,7 +60,9 @@ function AppContent() {
         <Route path="/profile" element={<ProtectedRoute><UniversalProfile /></ProtectedRoute>} />
         <Route path="/profile/public/:userId" element={<PublicProfile />} />
         <Route path="/roadmap" element={<Roadmap />} />
-        <Route path="/contests" element={<ComingSoon title="Contests" desc="Weekly contests and coding battles are coming soon!" />} />
+        <Route path="/contests" element={<Contests />} />
+        <Route path="/contests/:id/solve" element={<ProtectedRoute><ContestDetail /></ProtectedRoute>} />
+        <Route path="/contests/:id/leaderboard" element={<ContestLeaderboard />} />
       </Routes>
       {!hideNavbar && <AIChatbot />}
     </>

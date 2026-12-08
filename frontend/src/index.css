@@ -6,28 +6,36 @@
 @tailwind utilities;
 
 /* ── Dark Mode (default) ── */
-:root, .dark {
+:root,
+.dark {
   --bg-primary: #090D14;
-  --bg-card: #111827;
-  --bg-input: #0D1117;
-  --border: #26354A;
+  --bg-card:    #111827;
+  --bg-input:   #0D1117;
+  --border:     #26354A;
   --text-primary: #F8FAFC;
-  --text-muted: #94A3B8;
-  --text-subtle: #374151;
+  --text-muted:   #94A3B8;
+  --text-subtle:  #374151;
 }
 
 /* ── Light Mode ── */
 .light {
-  --bg-primary: #f0f4f8;
-  --bg-card: #ffffff;
-  --bg-input: #f8fafc;
-  --border: #e2e8f0;
-  --text-primary: #1a202c;
-  --text-muted: #64748b;
-  --text-subtle: #cbd5e1;
+  --bg-primary: #F0F4F8;
+  --bg-card:    #FFFFFF;
+  --bg-input:   #F8FAFC;
+  --border:     #CBD5E1;
+  --text-primary: #0F172A;
+  --text-muted:   #475569;
+  --text-subtle:  #94A3B8;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* ── Base ── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 html {
   scroll-behavior: smooth;
@@ -35,16 +43,18 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration:        0.01ms !important;
+    animation-iteration-count: 1      !important;
+    transition-duration:       0.01ms !important;
   }
 }
 
 body {
   background-color: var(--bg-primary);
-  color: var(--text-primary);
+  color:            var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -56,7 +66,30 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.2;
 }
 
-/* Smooth transitions for theme switch — exclude motion-sensitive props */
-*, *::before, *::after {
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+/* Smooth theme transitions on all elements */
+*,
+*::before,
+*::after {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease;
 }
+
+/* ── Utility: Page wrapper — replaces hardcoded style={{ backgroundColor }} ── */
+.page-bg {
+  background-color: var(--bg-primary);
+  min-height: 100vh;
+}
+
+.card-bg {
+  background-color: var(--bg-card);
+}
+
+/* ── Light mode overrides for Monaco editor wrapper ── */
+.light .monaco-editor-wrapper {
+  background-color: #f8fafc !important;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+.dark  ::-webkit-scrollbar-thumb { background: #26354A; border-radius: 3px; }
+.light ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }

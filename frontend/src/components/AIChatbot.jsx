@@ -225,12 +225,12 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
 
       {/* Chat Window */}
       {open && (
-        <div className={`fixed bottom-28 right-6 z-50 bg-[#161b22] border border-gray-700/80 rounded-3xl shadow-2xl shadow-black/50 flex flex-col overflow-hidden transition-all duration-300 ${
+        <div className={`fixed bottom-28 right-6 z-50 bg-nx-card border border-nx-border/80 rounded-3xl shadow-2xl shadow-black/50 flex flex-col overflow-hidden transition-all duration-300 ${
           minimized ? 'w-80 h-16' : 'w-[420px] h-[620px]'
         }`}>
 
           {/* Header */}
-          <div className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-[#0d1117] to-[#161b22] border-b border-gray-800 flex-shrink-0">
+          <div className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-[#0d1117] to-[#161b22] border-b border-nx-border flex-shrink-0">
             <div className="relative">
               <div className="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full flex items-center justify-center text-lg shadow-lg">🤖</div>
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-[#0d1117]"></span>
@@ -255,7 +255,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
           {!minimized && (
             <>
               {/* Tab bar */}
-              <div className="flex border-b border-gray-800 bg-[#0d1117]/30 flex-shrink-0">
+              <div className="flex border-b border-nx-border bg-nx-input/30 flex-shrink-0">
                 {TABS.map(tab => (
                   <button
                     key={tab.key}
@@ -290,7 +290,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                           <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
                             msg.role === 'user'
                               ? 'bg-gradient-to-br from-cyan-400 to-blue-500 text-white rounded-br-sm shadow-lg shadow-cyan-400/20'
-                              : 'bg-[#0d1117] text-gray-200 border border-gray-800/80 rounded-bl-sm shadow-lg'
+                              : 'bg-nx-input text-gray-200 border border-nx-border/80 rounded-bl-sm shadow-lg'
                           }`}>
                             <div dangerouslySetInnerHTML={{ __html: formatText(msg.text) }} />
                             {msg.reaction && (
@@ -318,7 +318,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                                   😊
                                 </button>
                                 {showEmojiPicker === i && (
-                                  <div className="absolute bottom-6 left-0 bg-[#1a1d2e] border border-gray-700 rounded-xl p-2 flex flex-wrap gap-1 w-40 z-10 shadow-xl">
+                                  <div className="absolute bottom-6 left-0 bg-[#1a1d2e] border border-nx-border rounded-xl p-2 flex flex-wrap gap-1 w-40 z-10 shadow-xl">
                                     {EMOJIS.map(e => (
                                       <button key={e} onClick={() => addEmoji(i, e)} className="text-base hover:scale-125 transition">{e}</button>
                                     ))}
@@ -337,7 +337,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                     {loading && (
                       <div className="flex items-end gap-2">
                         <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center text-sm">🤖</div>
-                        <div className="bg-[#0d1117] border border-gray-800 px-4 py-3 rounded-2xl rounded-bl-sm">
+                        <div className="bg-nx-input border border-nx-border px-4 py-3 rounded-2xl rounded-bl-sm">
                           <div className="flex gap-1 items-center">
                             <span className="text-xs text-gray-400 mr-1">Thinking</span>
                             {[0,150,300].map(d => (
@@ -351,20 +351,20 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                   </div>
 
                   {/* Quick Prompts */}
-                  <div className="px-4 py-2 flex gap-2 overflow-x-auto border-t border-gray-800/60 flex-shrink-0">
+                  <div className="px-4 py-2 flex gap-2 overflow-x-auto border-t border-nx-border/60 flex-shrink-0">
                     {quickPrompts.map((p, i) => (
                       <button key={i} onClick={() => send(p.text)}
-                        className="text-xs text-gray-300 bg-[#0d1117] border border-gray-700 px-3 py-1.5 rounded-full whitespace-nowrap hover:border-cyan-400/50 hover:text-cyan-400 transition flex-shrink-0 flex items-center gap-1">
+                        className="text-xs text-gray-300 bg-nx-input border border-nx-border px-3 py-1.5 rounded-full whitespace-nowrap hover:border-cyan-400/50 hover:text-cyan-400 transition flex-shrink-0 flex items-center gap-1">
                         <span>{p.icon}</span> {p.text}
                       </button>
                     ))}
                   </div>
 
                   {/* Input */}
-                  <div className="px-4 py-3 border-t border-gray-800/60 flex gap-2 items-end flex-shrink-0 bg-[#0d1117]/50">
+                  <div className="px-4 py-3 border-t border-nx-border/60 flex gap-2 items-end flex-shrink-0 bg-nx-input/50">
                     <button onClick={toggleListening}
                       className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition ${
-                        listening ? 'bg-red-400 text-white animate-pulse shadow-lg shadow-red-400/30' : 'bg-[#161b22] border border-gray-700 text-gray-400 hover:text-white hover:border-gray-500'
+                        listening ? 'bg-red-400 text-white animate-pulse shadow-lg shadow-red-400/30' : 'bg-nx-card border border-nx-border text-gray-400 hover:text-white hover:border-gray-500'
                       }`}>
                       🎤
                     </button>
@@ -377,7 +377,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                         onKeyDown={handleKey}
                         placeholder={listening ? '🎤 Listening...' : 'Ask anything about DSA...'}
                         rows={1}
-                        className="w-full bg-[#161b22] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 resize-none transition"
+                        className="w-full bg-nx-card border border-nx-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 resize-none transition"
                         style={{ maxHeight: '80px' }}
                       />
                     </div>
@@ -410,7 +410,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                       {reviewLoading && <LoadingDots />}
                       {reviewError && <p className="text-red-400 text-sm">{reviewError}</p>}
                       {reviewResult && (
-                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-[#0d1117] border border-gray-800 rounded-xl p-4">
+                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-nx-input border border-nx-border rounded-xl p-4">
                           {reviewResult}
                         </div>
                       )}
@@ -431,7 +431,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                         onChange={e => setErrorMessage(e.target.value.slice(0, 2000))}
                         placeholder="Paste your error or stderr output here..."
                         rows={4}
-                        className="w-full bg-[#161b22] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 resize-none transition"
+                        className="w-full bg-nx-card border border-nx-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 resize-none transition"
                       />
                       <button
                         onClick={handleDebug}
@@ -443,7 +443,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                       {debugLoading && <LoadingDots />}
                       {debugError && <p className="text-red-400 text-sm">{debugError}</p>}
                       {debugResult && (
-                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-[#0d1117] border border-gray-800 rounded-xl p-4">
+                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-nx-input border border-nx-border rounded-xl p-4">
                           {debugResult}
                         </div>
                       )}
@@ -464,7 +464,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                         value={dryrunInput}
                         onChange={e => setDryrunInput(e.target.value)}
                         placeholder="e.g. nums = [2,7,11,15], target = 9"
-                        className="w-full bg-[#161b22] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 transition"
+                        className="w-full bg-nx-card border border-nx-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400/60 transition"
                       />
                       <button
                         onClick={handleDryRun}
@@ -476,7 +476,7 @@ export default function AIChatbot({ problemTitle, problemDescription, code = '',
                       {dryrunLoading && <LoadingDots />}
                       {dryrunError && <p className="text-red-400 text-sm">{dryrunError}</p>}
                       {dryrunResult && (
-                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-[#0d1117] border border-gray-800 rounded-xl p-4">
+                        <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-nx-input border border-nx-border rounded-xl p-4">
                           {dryrunResult}
                         </div>
                       )}

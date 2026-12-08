@@ -233,7 +233,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div style={{backgroundColor: '#090D14', minHeight: '100vh'}}>
+    <div >
 
       {/* ── Hero ── */}
       <section className="min-h-screen flex items-center relative overflow-hidden pt-16">
@@ -315,7 +315,7 @@ export default function Home() {
               <Suspense fallback={
                 <div
                   className="h-[400px] flex items-center justify-center animate-pulse"
-                  style={{background: '#111827'}}
+                  style={{ background: 'var(--bg-card)' }}
                 >
                   <span className="text-nx-muted text-sm">Loading editor...</span>
                 </div>
@@ -352,8 +352,7 @@ export default function Home() {
 
       {/* ── Company logos strip ── */}
       <section
-        className="border-b border-nx-border py-8"
-        style={{background: '#090D14'}}
+        className="border-b border-nx-border py-8 bg-nx-bg"
       >
         <div className="max-w-5xl mx-auto px-6">
           <p className="text-center text-xs uppercase tracking-widest mb-6 text-nx-muted">

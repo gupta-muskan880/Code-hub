@@ -152,7 +152,7 @@ export default function Roadmap() {
   const progress = Math.round((completedCount / totalTopics) * 100)
 
   return (
-    <div className="pt-14 min-h-screen" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-14 min-h-screen bg-nx-bg" >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
 
         {/* Header */}
@@ -170,7 +170,7 @@ export default function Roadmap() {
         </div>
 
         {/* Progress bar */}
-        <div className="rounded-2xl border border-nx-border p-5 mb-8" style={{ background: '#111827' }}>
+        <div className="rounded-2xl border border-nx-border p-5 mb-8" style={{ background: 'var(--bg-card)' }}>
           <div className="flex items-center justify-between mb-3">
             <span className="text-nx-text font-semibold text-sm">Your Progress</span>
             <span className="text-nx-cyan font-bold font-display">{progress}%</span>
@@ -199,7 +199,7 @@ export default function Roadmap() {
               <div
                 key={section.id}
                 className="rounded-2xl border border-nx-border overflow-hidden"
-                style={{ background: '#111827' }}
+                style={{ background: 'var(--bg-card)' }}
               >
                 {/* Section header */}
                 <button
@@ -289,7 +289,7 @@ export default function Roadmap() {
         </div>
 
         {/* Footer CTA */}
-        <div className="mt-10 rounded-2xl border border-nx-border p-8 text-center" style={{ background: '#111827' }}>
+        <div className="mt-10 rounded-2xl border border-nx-border p-8 text-center" style={{ background: 'var(--bg-card)' }}>
           <Trophy className="w-8 h-8 text-nx-cyan mx-auto mb-3" />
           <h3 className="font-display font-bold text-nx-text text-lg mb-2">Ready to practice?</h3>
           <p className="text-nx-muted text-sm mb-5">Apply what you've learned on real problems</p>

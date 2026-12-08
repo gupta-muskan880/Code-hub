@@ -57,7 +57,7 @@ const VERDICT_COLOR = {
   'Compilation Error': 'text-orange-400 bg-orange-400/10 border-orange-400/30',
   'Runtime Error':     'text-red-400 bg-red-400/10 border-red-400/30',
   'Time Limit Exceeded': 'text-yellow-400 bg-yellow-400/10 border-yellow-400/30',
-  'Provider Error':    'text-gray-400 bg-gray-700/30 border-gray-600/30',
+  'Provider Error':    'text-nx-muted bg-gray-700/30 border-gray-600/30',
   'Success':           'text-green-400 bg-green-400/10 border-green-400/30',
 }
 
@@ -187,29 +187,29 @@ export default function ProblemDetail() {
 
   if (loading) return (
     <div className="pt-14 min-h-screen flex items-center justify-center bg-[#0d1117]">
-      <div className="text-gray-400 animate-pulse text-sm">Loading problem...</div>
+      <div className="text-nx-muted animate-pulse text-sm">Loading problem...</div>
     </div>
   )
   if (!problem) return (
     <div className="pt-14 min-h-screen flex items-center justify-center bg-[#0d1117]">
-      <p className="text-gray-400">Problem not found. <span onClick={() => navigate('/problems')} className="text-cyan-400 cursor-pointer">Go back</span></p>
+      <p className="text-nx-muted">Problem not found. <span onClick={() => navigate('/problems')} className="text-cyan-400 cursor-pointer">Go back</span></p>
     </div>
   )
 
   const verdict = submitResult?.verdict
-  const verdictStyle = VERDICT_COLOR[verdict] || 'text-gray-400 bg-gray-800 border-gray-700'
+  const verdictStyle = VERDICT_COLOR[verdict] || 'text-nx-muted bg-gray-800 border-nx-border'
 
   return (
     <div className="pt-14 h-screen flex overflow-hidden bg-[#0d1117]">
 
       {/* ── Left Panel ── */}
-      <div className="w-2/5 border-r border-gray-800 flex flex-col overflow-hidden min-w-[320px]">
+      <div className="w-2/5 border-r border-nx-border flex flex-col overflow-hidden min-w-[320px]">
         {/* Tabs */}
-        <div className="flex border-b border-gray-800 bg-[#161b22] overflow-x-auto">
+        <div className="flex border-b border-nx-border bg-[#161b22] overflow-x-auto">
           {['description', 'approach', 'complexity', 'notes', 'discussion'].map(tab => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`px-3 py-3 text-xs font-semibold whitespace-nowrap transition ${
-                activeTab === tab ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-400 hover:text-white'
+                activeTab === tab ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-nx-muted hover:text-nx-text'
               }`}>
               {tab === 'complexity' ? '⏱ Complexity'
                : tab === 'approach' ? '💡 Approach'
@@ -228,14 +228,14 @@ export default function ProblemDetail() {
           {activeTab === 'description' && (
             <div>
               <div className="flex items-center gap-3 mb-4">
-                <h1 className="text-lg font-bold text-white">{problem.title}</h1>
+                <h1 className="text-lg font-bold text-nx-text">{problem.title}</h1>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${DIFF_STYLE[problem.difficulty]}`}>
                   {problem.difficulty}
                 </span>
               </div>
               <div className="flex gap-2 mb-4 flex-wrap">
                 {problem.tags?.map(t => (
-                  <span key={t} className="text-xs bg-[#0d1117] text-gray-400 px-2 py-0.5 rounded-full border border-gray-800">{t}</span>
+                  <span key={t} className="text-xs bg-[#0d1117] text-nx-muted px-2 py-0.5 rounded-full border border-nx-border">{t}</span>
                 ))}
               </div>
               <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-line mb-6">{problem.description}</p>
@@ -243,13 +243,13 @@ export default function ProblemDetail() {
               {/* Sample test cases */}
               {problem.sampleTestCases?.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-3">Sample Test Cases</p>
+                  <p className="text-nx-muted text-xs font-semibold uppercase tracking-wider mb-3">Sample Test Cases</p>
                   {problem.sampleTestCases.map((tc, i) => (
-                    <div key={i} className="mb-3 bg-[#0d1117] border border-gray-800 rounded-xl p-4">
-                      <p className="text-xs text-gray-500 font-semibold mb-1">Example {i + 1}</p>
-                      <p className="text-xs text-gray-400 mb-1"><span className="text-cyan-400">Input:</span> <code className="font-mono">{tc.input}</code></p>
-                      <p className="text-xs text-gray-400 mb-1"><span className="text-green-400">Output:</span> <code className="font-mono">{tc.expectedOutput}</code></p>
-                      {tc.explanation && <p className="text-xs text-gray-500 mt-1">💬 {tc.explanation}</p>}
+                    <div key={i} className="mb-3 bg-[#0d1117] border border-nx-border rounded-xl p-4">
+                      <p className="text-xs text-nx-muted font-semibold mb-1">Example {i + 1}</p>
+                      <p className="text-xs text-nx-muted mb-1"><span className="text-cyan-400">Input:</span> <code className="font-mono">{tc.input}</code></p>
+                      <p className="text-xs text-nx-muted mb-1"><span className="text-green-400">Output:</span> <code className="font-mono">{tc.expectedOutput}</code></p>
+                      {tc.explanation && <p className="text-xs text-nx-muted mt-1">💬 {tc.explanation}</p>}
                     </div>
                   ))}
                 </div>
@@ -267,7 +267,7 @@ export default function ProblemDetail() {
           {activeTab === 'approach' && (
             <div>
               <h2 className="text-white font-bold mb-4">💡 How to Approach</h2>
-              <div className="bg-[#0d1117] border border-gray-800 rounded-xl p-4 mb-4">
+              <div className="bg-[#0d1117] border border-nx-border rounded-xl p-4 mb-4">
                 <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-line">{problem.approach || 'No approach available yet.'}</p>
               </div>
               {problem.hint && (
@@ -282,12 +282,12 @@ export default function ProblemDetail() {
           {activeTab === 'complexity' && (
             <div>
               <h2 className="text-white font-bold mb-4">⏱ Time & Space Complexity</h2>
-              <div className="bg-[#161b22] border border-gray-800 rounded-xl p-5 mb-4">
-                <p className="text-gray-400 text-xs">Time Complexity</p>
+              <div className="bg-[#161b22] border border-nx-border rounded-xl p-5 mb-4">
+                <p className="text-nx-muted text-xs">Time Complexity</p>
                 <p className="text-cyan-400 font-bold text-xl font-mono">{problem.timeComplexity}</p>
               </div>
-              <div className="bg-[#161b22] border border-gray-800 rounded-xl p-5">
-                <p className="text-gray-400 text-xs">Space Complexity</p>
+              <div className="bg-[#161b22] border border-nx-border rounded-xl p-5">
+                <p className="text-nx-muted text-xs">Space Complexity</p>
                 <p className="text-purple-400 font-bold text-xl font-mono">{problem.spaceComplexity}</p>
               </div>
             </div>
@@ -299,7 +299,7 @@ export default function ProblemDetail() {
               {!user && <p className="text-yellow-400 text-xs mb-3">⚠️ Login to save notes</p>}
               <textarea value={note} onChange={e => setNote(e.target.value)}
                 placeholder="Write your notes here..."
-                className="w-full h-48 bg-[#0d1117] border border-gray-700 rounded-xl p-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400 resize-none" />
+                className="w-full h-48 bg-[#0d1117] border border-nx-border rounded-xl p-4 text-sm text-nx-text placeholder-gray-600 focus:outline-none focus:border-cyan-400 resize-none" />
               <button onClick={saveNote} disabled={!user}
                 className={`mt-3 w-full py-2 rounded-xl text-sm font-semibold transition ${
                   noteSaved ? 'bg-green-400 text-black' : 'bg-cyan-400 text-black hover:bg-cyan-300 disabled:opacity-40'
@@ -317,13 +317,13 @@ export default function ProblemDetail() {
       <div className="flex-1 flex flex-col bg-[#0d1117] min-w-0">
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between px-4 py-2 border-b border-gray-800 bg-[#161b22] flex-shrink-0">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-nx-border bg-[#161b22] flex-shrink-0">
           {/* Language selector */}
           <div className="flex gap-1">
             {LANGUAGES.map(l => (
               <button key={l.value} onClick={() => switchLang(l)}
                 className={`px-3 py-1 rounded text-xs font-medium transition ${
-                  lang.value === l.value ? 'bg-cyan-400 text-black' : 'text-gray-400 hover:text-white'
+                  lang.value === l.value ? 'bg-cyan-400 text-black' : 'text-nx-muted hover:text-nx-text'
                 }`}>
                 {l.label}
               </button>
@@ -333,11 +333,11 @@ export default function ProblemDetail() {
           {/* Action buttons */}
           <div className="flex gap-2 items-center">
             <button onClick={() => setShowCustomInput(v => !v)}
-              className="text-xs text-gray-400 hover:text-white px-3 py-1.5 border border-gray-700 rounded-lg transition">
+              className="text-xs text-nx-muted hover:text-nx-text px-3 py-1.5 border border-nx-border rounded-lg transition">
               {showCustomInput ? '▼ Input' : '▶ Input'}
             </button>
             <button onClick={handleRun} disabled={running || submitting}
-              className="px-4 py-1.5 text-xs font-semibold border border-gray-600 text-white rounded-lg hover:border-gray-400 transition disabled:opacity-50">
+              className="px-4 py-1.5 text-xs font-semibold border border-gray-600 text-nx-text rounded-lg hover:border-gray-400 transition disabled:opacity-50">
               {running ? '⏳ Running...' : '▶ Run'}
             </button>
             <button onClick={handleSubmit} disabled={running || submitting}
@@ -353,14 +353,14 @@ export default function ProblemDetail() {
 
         {/* Custom stdin input (collapsible) */}
         {showCustomInput && (
-          <div className="border-b border-gray-800 bg-[#0d1117] px-4 py-2 flex-shrink-0">
-            <p className="text-xs text-gray-500 mb-1">Custom stdin (passed to your program)</p>
+          <div className="border-b border-nx-border bg-[#0d1117] px-4 py-2 flex-shrink-0">
+            <p className="text-xs text-nx-muted mb-1">Custom stdin (passed to your program)</p>
             <textarea
               value={customInput}
               onChange={e => setCustomInput(e.target.value)}
               placeholder="Enter input here..."
               rows={3}
-              className="w-full bg-[#161b22] border border-gray-700 rounded-lg p-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400 resize-none"
+              className="w-full bg-[#161b22] border border-nx-border rounded-lg p-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400 resize-none"
             />
           </div>
         )}
@@ -376,7 +376,7 @@ export default function ProblemDetail() {
             onMount={e => { editorRef.current = e }}
             loading={
               <div className="bg-[#0d1117] h-full flex items-center justify-center">
-                <span className="text-gray-500 text-sm animate-pulse">Loading editor...</span>
+                <span className="text-nx-muted text-sm animate-pulse">Loading editor...</span>
               </div>
             }
             options={{
@@ -395,16 +395,16 @@ export default function ProblemDetail() {
 
         {/* Output / Results Panel */}
         {(runResult || submitResult) && (
-          <div className="border-t border-gray-800 bg-[#161b22] flex flex-col flex-shrink-0" style={{ maxHeight: '45%' }}>
+          <div className="border-t border-nx-border bg-[#161b22] flex flex-col flex-shrink-0" style={{ maxHeight: '45%' }}>
             {/* Panel tabs */}
-            <div className="flex border-b border-gray-800">
+            <div className="flex border-b border-nx-border">
               <button onClick={() => setActiveResultTab('output')}
-                className={`px-4 py-2 text-xs font-semibold transition ${activeResultTab === 'output' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-500 hover:text-white'}`}>
+                className={`px-4 py-2 text-xs font-semibold transition ${activeResultTab === 'output' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-nx-muted hover:text-nx-text'}`}>
                 Output
               </button>
               {submitResult && (
                 <button onClick={() => setActiveResultTab('testcases')}
-                  className={`px-4 py-2 text-xs font-semibold transition ${activeResultTab === 'testcases' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-500 hover:text-white'}`}>
+                  className={`px-4 py-2 text-xs font-semibold transition ${activeResultTab === 'testcases' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-nx-muted hover:text-nx-text'}`}>
                   Test Cases {submitResult.results ? `(${submitResult.results.filter(r => r.status === 'Accepted').length}/${submitResult.results.length})` : ''}
                 </button>
               )}
@@ -431,10 +431,10 @@ export default function ProblemDetail() {
               {activeResultTab === 'output' && runResult && (
                 <div>
                   <div className="flex items-center gap-3 mb-2">
-                    <span className={`text-xs font-bold ${VERDICT_COLOR[runResult.status] || 'text-gray-400'}`}>
+                    <span className={`text-xs font-bold ${VERDICT_COLOR[runResult.status] || 'text-nx-muted'}`}>
                       {runResult.status || 'Error'}
                     </span>
-                    {runResult.time && <span className="text-xs text-gray-500">⏱ {runResult.time}s</span>}
+                    {runResult.time && <span className="text-xs text-nx-muted">⏱ {runResult.time}s</span>}
                   </div>
                   {runResult.compileOutput && (
                     <pre className="text-orange-400 text-xs font-mono whitespace-pre-wrap mb-2 bg-orange-400/5 border border-orange-400/20 rounded-lg p-3">
@@ -442,7 +442,7 @@ export default function ProblemDetail() {
                     </pre>
                   )}
                   {runResult.stdout && (
-                    <pre className="text-green-300 text-xs font-mono whitespace-pre-wrap bg-[#0d1117] border border-gray-800 rounded-lg p-3">
+                    <pre className="text-green-300 text-xs font-mono whitespace-pre-wrap bg-[#0d1117] border border-nx-border rounded-lg p-3">
                       {runResult.stdout}
                     </pre>
                   )}
@@ -452,7 +452,7 @@ export default function ProblemDetail() {
                     </pre>
                   )}
                   {!runResult.stdout && !runResult.stderr && !runResult.compileOutput && (
-                    <p className="text-gray-500 text-xs">(no output)</p>
+                    <p className="text-nx-muted text-xs">(no output)</p>
                   )}
                 </div>
               )}
@@ -476,16 +476,16 @@ export default function ProblemDetail() {
                         <span className={`text-xs font-bold ${r.status === 'Accepted' ? 'text-green-400' : 'text-red-400'}`}>
                           {r.status === 'Accepted' ? '✅' : '❌'} Test {i + 1} — {r.status}
                         </span>
-                        {r.time && <span className="text-xs text-gray-500">⏱ {r.time}s</span>}
+                        {r.time && <span className="text-xs text-nx-muted">⏱ {r.time}s</span>}
                       </div>
                       {/* Show expected vs actual for visible (sample) test cases */}
                       {r.expectedOutput !== undefined && r.status !== 'Accepted' && (
                         <div className="mt-1 space-y-1">
-                          <p className="text-xs text-gray-400">
+                          <p className="text-xs text-nx-muted">
                             <span className="text-cyan-400">Expected:</span>{' '}
                             <code className="font-mono">{r.expectedOutput}</code>
                           </p>
-                          <p className="text-xs text-gray-400">
+                          <p className="text-xs text-nx-muted">
                             <span className="text-red-400">Got:</span>{' '}
                             <code className="font-mono">{r.stdout || '(empty)'}</code>
                           </p>
@@ -498,10 +498,10 @@ export default function ProblemDetail() {
                       )}
                       {/* Hidden test case: just pass/fail, no expected output */}
                       {r.expectedOutput === undefined && r.status === 'Accepted' && (
-                        <p className="text-xs text-gray-500">Hidden test — passed</p>
+                        <p className="text-xs text-nx-muted">Hidden test — passed</p>
                       )}
                       {r.expectedOutput === undefined && r.status !== 'Accepted' && (
-                        <p className="text-xs text-gray-500">Hidden test — failed</p>
+                        <p className="text-xs text-nx-muted">Hidden test — failed</p>
                       )}
                     </div>
                   ))}
@@ -528,9 +528,9 @@ export default function ProblemDetail() {
               <div>
                 <p className="text-yellow-400 font-black text-sm">🏅 Badge Earned!</p>
                 <p className="text-white font-semibold text-sm">{b.name}</p>
-                <p className="text-gray-400 text-xs">{b.description}</p>
+                <p className="text-nx-muted text-xs">{b.description}</p>
               </div>
-              <button onClick={() => setNewBadges([])} className="ml-auto text-gray-500 hover:text-white">✕</button>
+              <button onClick={() => setNewBadges([])} className="ml-auto text-nx-muted hover:text-nx-text">✕</button>
             </div>
           ))}
         </div>

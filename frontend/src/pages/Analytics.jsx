@@ -90,7 +90,7 @@ const heatColor = (count) => {
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload?.length) {
     return (
-      <div className="bg-[#1a1d2e] border border-gray-700 rounded-xl px-3 py-2 text-xs text-white shadow-xl">
+      <div className="bg-[#1a1d2e] border border-nx-border rounded-xl px-3 py-2 text-xs text-nx-text shadow-xl">
         <p className="font-semibold mb-1">{label}</p>
         {payload.map((p, i) => (
           <p key={i} style={{ color: p.color }}>{p.name}: {p.value}</p>
@@ -103,15 +103,15 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 export default function Analytics() {
   return (
-    <div className="pt-14 min-h-screen bg-[#0d1117] text-white">
+    <div className="pt-14 min-h-screen bg-nx-input text-nx-text">
       <div className="max-w-7xl mx-auto px-6 py-10">
 
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-black text-white mb-1">
+          <h1 className="text-3xl font-black text-nx-text mb-1">
             📊 Analytics <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Dashboard</span>
           </h1>
-          <p className="text-gray-400 text-sm">Your complete coding performance overview</p>
+          <p className="text-nx-muted text-sm">Your complete coding performance overview</p>
         </div>
 
         {/* KPI Cards */}
@@ -122,9 +122,9 @@ export default function Analytics() {
             { label: 'Current Streak', value: '15 days', sub: 'Next milestone: 20', color: 'text-yellow-400', icon: '🔥' },
             { label: 'Global Rank', value: '#1,240', sub: 'Top 5%', color: 'text-purple-400', icon: '🏆' },
           ].map(k => (
-            <div key={k.label} className="bg-[#161b22] border border-gray-800 rounded-2xl p-5 hover:border-gray-700 transition">
+            <div key={k.label} className="bg-nx-card border border-nx-border rounded-2xl p-5 hover:border-nx-border transition">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-gray-400 text-xs">{k.label}</p>
+                <p className="text-nx-muted text-xs">{k.label}</p>
                 <span className="text-xl">{k.icon}</span>
               </div>
               <p className={`text-3xl font-black ${k.color}`}>{k.value}</p>
@@ -136,7 +136,7 @@ export default function Analytics() {
         {/* Row 1: Daily Activity + Difficulty */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           {/* Daily Activity Line Chart */}
-          <div className="lg:col-span-2 bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="lg:col-span-2 bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">📈 Daily Solving Activity</h2>
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={dailyActivity}>
@@ -156,7 +156,7 @@ export default function Analytics() {
           </div>
 
           {/* Difficulty Pie */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">🎯 Difficulty Split</h2>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
@@ -170,7 +170,7 @@ export default function Analytics() {
               {difficultyData.map(d => (
                 <div key={d.name} className="flex items-center gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.fill }} />
-                  <span className="text-xs text-gray-400">{d.name}: <span className="text-white font-semibold">{d.solved}</span></span>
+                  <span className="text-xs text-nx-muted">{d.name}: <span className="text-white font-semibold">{d.solved}</span></span>
                 </div>
               ))}
             </div>
@@ -180,7 +180,7 @@ export default function Analytics() {
         {/* Row 2: Topic Bar + Accuracy Trend */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Topic Bar Chart */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">📦 Topic-wise Solved</h2>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={topicData} layout="vertical">
@@ -194,7 +194,7 @@ export default function Analytics() {
           </div>
 
           {/* Accuracy Trend */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">📉 Accuracy Trend</h2>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={accuracyTrend}>
@@ -211,7 +211,7 @@ export default function Analytics() {
         {/* Row 3: Skill Radar + Submission Pie + Language Pie */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
           {/* Skill Radar */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">🕸 Skill Radar</h2>
             <ResponsiveContainer width="100%" height={220}>
               <RadarChart data={skillRadar}>
@@ -224,7 +224,7 @@ export default function Analytics() {
           </div>
 
           {/* Submission Result Pie */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">📋 Submission Results</h2>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
@@ -238,14 +238,14 @@ export default function Analytics() {
               {submissionPie.map(d => (
                 <div key={d.name} className="flex items-center gap-1.5">
                   <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color }} />
-                  <span className="text-xs text-gray-400 truncate">{d.name}: <span className="text-white">{d.value}</span></span>
+                  <span className="text-xs text-nx-muted truncate">{d.name}: <span className="text-nx-text">{d.value}</span></span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Language Pie */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">💻 Language Usage</h2>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
@@ -259,7 +259,7 @@ export default function Analytics() {
               {langPie.map(d => (
                 <div key={d.name} className="flex items-center gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
-                  <span className="text-xs text-gray-400">{d.name}: <span className="text-white font-semibold">{d.value}</span></span>
+                  <span className="text-xs text-nx-muted">{d.name}: <span className="text-white font-semibold">{d.value}</span></span>
                 </div>
               ))}
             </div>
@@ -269,7 +269,7 @@ export default function Analytics() {
         {/* Row 4: Heatmap + Leaderboard */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Activity Heatmap */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">🗓 Activity Heatmap</h2>
             <div className="flex gap-1">
               {['W1', 'W2', 'W3', 'W4'].map(w => (
@@ -291,16 +291,16 @@ export default function Analytics() {
               </div>
             </div>
             <div className="flex items-center gap-2 mt-4">
-              <span className="text-gray-500 text-xs">Less</span>
+              <span className="text-nx-muted text-xs">Less</span>
               {['bg-gray-800', 'bg-cyan-900', 'bg-cyan-700', 'bg-cyan-500', 'bg-cyan-400'].map(c => (
                 <div key={c} className={`w-3 h-3 rounded-sm ${c}`} />
               ))}
-              <span className="text-gray-500 text-xs">More</span>
+              <span className="text-nx-muted text-xs">More</span>
             </div>
           </div>
 
           {/* Leaderboard */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6">
+          <div className="bg-nx-card border border-nx-border rounded-2xl p-6">
             <h2 className="text-white font-semibold mb-4">🏆 Top Solvers</h2>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={leaderboard}>
@@ -322,7 +322,7 @@ export default function Analytics() {
                     <span className="text-sm">{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}</span>
                     <span className={`text-sm font-medium ${u.name === 'Kinetic Dev' ? 'text-cyan-400' : 'text-gray-300'}`}>{u.name}</span>
                   </div>
-                  <span className="text-sm text-gray-400 font-mono">{u.solved} solved</span>
+                  <span className="text-sm text-nx-muted font-mono">{u.solved} solved</span>
                 </div>
               ))}
             </div>

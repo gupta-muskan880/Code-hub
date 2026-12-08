@@ -55,7 +55,7 @@ export default function Problems() {
   }
 
   return (
-    <div className="pt-14 min-h-screen" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-14 min-h-screen bg-nx-bg" >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
 
         {/* Header */}
@@ -81,7 +81,7 @@ export default function Problems() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2.5 text-sm text-nx-text placeholder-nx-muted/50 border border-nx-border rounded-xl focus:outline-none focus:border-nx-cyan/50 transition-colors"
-              style={{ background: '#111827' }}
+              style={{ background: 'var(--bg-card)' }}
             />
           </div>
           <div className="flex gap-2">
@@ -109,7 +109,7 @@ export default function Problems() {
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-nx-cyan bg-nx-cyan/10 border border-nx-cyan/30 px-3 py-1 rounded-full">
               {tag}
               <span className="text-nx-muted">({filtered.length})</span>
-              <button onClick={clearTag} aria-label="Clear tag filter" className="ml-1 hover:text-white transition">✕</button>
+              <button onClick={clearTag} aria-label="Clear tag filter" className="ml-1 hover:text-nx-text transition">✕</button>
             </span>
           </div>
         )}
@@ -150,7 +150,7 @@ export default function Problems() {
         {loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="rounded-2xl border border-nx-border p-5 animate-pulse" style={{ background: '#111827' }}>
+              <div key={i} className="rounded-2xl border border-nx-border p-5 animate-pulse" style={{ background: 'var(--bg-card)' }}>
                 <div className="flex justify-between mb-3">
                   <div className="h-5 bg-nx-border/50 rounded-full w-16" />
                   <div className="h-5 bg-nx-border/50 rounded-full w-20" />
@@ -175,7 +175,7 @@ export default function Problems() {
                 <div
                   key={p._id}
                   className="rounded-2xl border border-nx-border p-5 flex flex-col hover:border-nx-cyan/30 transition-colors group"
-                  style={{ background: '#111827' }}
+                  style={{ background: 'var(--bg-card)' }}
                 >
                   {/* Top row */}
                   <div className="flex items-center justify-between mb-3">
@@ -230,7 +230,7 @@ export default function Problems() {
                     <Link
                       to="/interview"
                       state={{ problem: p }}
-                      className="inline-flex items-center justify-center text-xs font-semibold text-nx-indigo border border-nx-indigo/30 px-3 py-2 rounded-xl hover:bg-nx-indigo hover:text-white transition-colors"
+                      className="inline-flex items-center justify-center text-xs font-semibold text-nx-indigo border border-nx-indigo/30 px-3 py-2 rounded-xl hover:bg-nx-indigo hover:text-nx-text transition-colors"
                       aria-label="Practice interview"
                     >
                       Interview

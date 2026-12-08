@@ -49,12 +49,11 @@ const contestSchema = new mongoose.Schema({
 
 contestSchema.index({ startTime: 1, status: 1 });
 
-contestSchema.pre("save", async function (next) {
+contestSchema.pre("save", async function () {
   if (this.isNew && !this.contestNumber) {
-    const count = await this.constructor.countDocuments();
+    const count = await mongoose.model("Contest").countDocuments();
     this.contestNumber = count + 1;
   }
-  next();
 });
 
 module.exports = mongoose.model("Contest", contestSchema);

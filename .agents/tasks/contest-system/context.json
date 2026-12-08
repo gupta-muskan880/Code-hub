@@ -1,0 +1,29 @@
+{
+  "project_type": "Express 5 REST API (CommonJS) + React 19 Vite SPA",
+  "language": "JavaScript (no TypeScript)",
+  "build_system": "Backend: plain Node.js (node index.js / nodemon); Frontend: Vite 8 (vite build). No monorepo tooling — two independent package.json files.",
+  "test_framework": "Backend: node --test (Node built-in test runner), files in backend/tests/. Frontend: no tests configured.",
+  "build_command": "cd frontend && npm run build",
+  "test_command": "cd backend && npm test",
+  "verification_instructions": "1. Backend syntax check: cd backend && node -e \"require('./index')\" (Ctrl+C after). 2. Frontend build: cd frontend && npm run build — must exit 0 with no errors. 3. Manual: start both servers (cd backend && npm run dev; cd frontend && npm run dev) and navigate to http://localhost:5173/contests.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "MongoDB URI is in backend/.env as MONGO_URI. JWT_SECRET also in .env. Frontend API base is hardcoded as http://localhost:5000 in every page (matches Problems.jsx pattern). Never restart any already-running dev server — just build to verify.",
+  "contribution_requirements": "No AGENTS.md or CONTRIBUTING.md found. Follow existing patterns exactly: CommonJS require() in backend, ES module import/export in frontend. All backend routes use express.Router() and are mounted in index.js. All frontend pages are in src/pages/, components in src/components/. Design tokens: bg-nx-bg (#090D14), bg-nx-card (#111827), text-nx-cyan (#22D3EE), border-nx-border (#26354A), font-display (Space Grotesk), font-mono (JetBrains Mono), text-nx-text (#F8FAFC), text-nx-muted (#94A3B8).",
+  "key_patterns": "Backend: router files export a plain express.Router(), mounted at index.js with app.use(). Auth uses protect (JWT verify) and adminOnly (role check) from middleware/auth.js. req.user.id is the JWT payload field for user ID. Execution uses judgeTestCases({code,language,testCases}) from services/execution.js — testCases must have input and expectedOutput fields. Frontend: pages use const API='http://localhost:5000', axios with Authorization Bearer header from useAuth()'s token. useAuth() returns {user,token,loading,login,signup,logout}. user.username, user.id, user.role are available. Tailwind classes use nx.* namespace. Lucide-react is available for icons (Bell, Trophy, Zap, etc.).",
+  "relevant_files": [
+    "backend/index.js",
+    "backend/middleware/auth.js",
+    "backend/models/Problem.js",
+    "backend/models/User.js",
+    "backend/services/execution.js",
+    "backend/routes/problems.js",
+    "backend/routes/auth.js",
+    "frontend/src/App.jsx",
+    "frontend/src/components/Navbar.jsx",
+    "frontend/src/context/AuthContext.jsx",
+    "frontend/src/pages/Problems.jsx",
+    "frontend/src/pages/ProblemDetail.jsx",
+    "frontend/tailwind.config.js"
+  ],
+  "directory_structure": "backend/: index.js (composition root), middleware/auth.js, models/ (User.js, Problem.js, UserData.js), routes/ (auth.js, problems.js, ai.js, execute.js, messages.js, placement.js, profile.js, revision.js), services/execution.js, jobs/ (new, create here), seedContest.js (new, root level). frontend/src/: App.jsx, main.jsx, context/ (AuthContext.jsx, ThemeContext.jsx), components/ (Navbar.jsx, AIChatbot.jsx, ProtectedRoute.jsx, ui/), pages/ (Home, Problems, ProblemDetail, Dashboard, Analytics, etc.)"
+}

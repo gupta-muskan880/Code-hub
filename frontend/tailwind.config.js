@@ -5,25 +5,29 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'light-bg': '#f0f4f8',
-        'light-card': '#ffffff',
+        // Legacy light-* classes (keep for backward compat)
+        'light-bg':     '#f0f4f8',
+        'light-card':   '#ffffff',
         'light-border': '#e2e8f0',
-        'light-text': '#1a202c',
-        'light-muted': '#64748b',
+        'light-text':   '#1a202c',
+        'light-muted':  '#64748b',
+        // nx.* now uses CSS variables — theme-aware
         nx: {
-          bg: '#090D14',
-          card: '#111827',
-          cyan: '#22D3EE',
+          bg:     'var(--bg-primary)',
+          card:   'var(--bg-card)',
+          input:  'var(--bg-input)',
+          border: 'var(--border)',
+          text:   'var(--text-primary)',
+          muted:  'var(--text-muted)',
+          // accents stay fixed (not theme-dependent)
+          cyan:   '#22D3EE',
           indigo: '#6366F1',
-          text: '#F8FAFC',
-          muted: '#94A3B8',
-          border: '#26354A',
         },
       },
       fontFamily: {
         display: ['Space Grotesk', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        body:    ['Inter', 'sans-serif'],
+        mono:    ['JetBrains Mono', 'monospace'],
       },
     },
   },

@@ -7,12 +7,13 @@ import {
 } from 'lucide-react'
 import Badge from './ui/Badge'
 import axios from 'axios'
+import NotificationBell from './NotificationBell'
 
 const NAV_LINKS = [
   { label: 'Practice', to: '/problems', soon: false },
   { label: 'DSA Roadmaps', to: '/roadmap', soon: false },
   { label: 'AI Interview', to: '/interview', soon: false },
-  { label: 'Contests', to: '/contests', soon: true },
+  { label: 'Contests', to: '/contests', soon: false },
 ]
 
 export default function Navbar() {
@@ -106,9 +107,7 @@ export default function Navbar() {
                 <span className="text-nx-text font-semibold">{user.streak ?? '—'}</span>
               </div>
               {/* Bell */}
-              <button aria-label="Notifications" className="w-8 h-8 rounded-lg border border-nx-border flex items-center justify-center text-nx-muted hover:text-nx-text transition-colors">
-                <Bell className="w-4 h-4" />
-              </button>
+              <NotificationBell />
               {/* Profile dropdown */}
               <div className="relative">
                 <button

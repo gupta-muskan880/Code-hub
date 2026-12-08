@@ -19,19 +19,19 @@ export default function Badges() {
   const earned = data.badges.map(b => b.id)
 
   return (
-    <div className="pt-14 min-h-screen bg-[#0d1117]">
+    <div className="pt-14 min-h-screen bg-nx-input">
       <div className="max-w-5xl mx-auto px-6 py-10">
         <div className="mb-8">
-          <h1 className="text-3xl font-black text-white mb-1">
+          <h1 className="text-3xl font-black text-nx-text mb-1">
             🏅 Badges & <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Achievements</span>
           </h1>
-          <p className="text-gray-400 text-sm">{data.badges.length} / {data.allBadges.length} badges earned</p>
+          <p className="text-nx-muted text-sm">{data.badges.length} / {data.allBadges.length} badges earned</p>
         </div>
 
         {/* Progress bar */}
-        <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-5 mb-8">
+        <div className="bg-nx-card border border-nx-border rounded-2xl p-5 mb-8">
           <div className="flex justify-between text-sm mb-2">
-            <span className="text-gray-400">Overall Progress</span>
+            <span className="text-nx-muted">Overall Progress</span>
             <span className="text-cyan-400 font-semibold">{data.badges.length}/{data.allBadges.length}</span>
           </div>
           <div className="h-3 bg-gray-800 rounded-full overflow-hidden">
@@ -51,7 +51,7 @@ export default function Badges() {
                 <div key={b.id} className="bg-gradient-to-br from-cyan-400/10 to-blue-500/10 border border-cyan-400/30 rounded-2xl p-5 text-center hover:scale-105 transition">
                   <div className="text-4xl mb-2">{b.icon}</div>
                   <p className="text-white font-bold text-sm">{b.name}</p>
-                  <p className="text-gray-400 text-xs mt-1">{b.description}</p>
+                  <p className="text-nx-muted text-xs mt-1">{b.description}</p>
                   <p className="text-cyan-400 text-xs mt-2">
                     {new Date(b.earnedAt).toLocaleDateString()}
                   </p>
@@ -64,13 +64,13 @@ export default function Badges() {
         {/* Locked Badges */}
         <div>
           <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-            🔒 Locked <span className="text-xs bg-gray-800 text-gray-400 border border-gray-700 px-2 py-0.5 rounded-full">{data.allBadges.length - data.badges.length}</span>
+            🔒 Locked <span className="text-xs bg-gray-800 text-nx-muted border border-nx-border px-2 py-0.5 rounded-full">{data.allBadges.length - data.badges.length}</span>
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {data.allBadges.filter(b => !earned.includes(b.id)).map(b => (
-              <div key={b.id} className="bg-[#161b22] border border-gray-800 rounded-2xl p-5 text-center opacity-50 hover:opacity-70 transition">
+              <div key={b.id} className="bg-nx-card border border-nx-border rounded-2xl p-5 text-center opacity-50 hover:opacity-70 transition">
                 <div className="text-4xl mb-2 grayscale">{b.icon}</div>
-                <p className="text-gray-400 font-bold text-sm">{b.name}</p>
+                <p className="text-nx-muted font-bold text-sm">{b.name}</p>
                 <p className="text-gray-600 text-xs mt-1">{b.description}</p>
                 <p className="text-gray-700 text-xs mt-2">🔒 Locked</p>
               </div>

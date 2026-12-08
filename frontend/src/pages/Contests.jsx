@@ -40,7 +40,7 @@ const HOW_IT_WORKS = [
 ]
 
 const RATING_TIERS = [
-  { label: 'Newbie',      range: '0–1199',    color: 'text-gray-400',   bg: 'bg-gray-500/10 border-gray-500/20',   icon: '🌱' },
+  { label: 'Newbie',      range: '0–1199',    color: 'text-nx-muted',   bg: 'bg-gray-500/10 border-gray-500/20',   icon: '🌱' },
   { label: 'Coder',       range: '1200–1499', color: 'text-blue-400',   bg: 'bg-blue-500/10 border-blue-500/20',   icon: '💻' },
   { label: 'Specialist',  range: '1500–1799', color: 'text-nx-cyan',    bg: 'bg-nx-cyan/10 border-nx-cyan/20',     icon: '⚡' },
   { label: 'Knight',      range: '1800–2099', color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20', icon: '🛡️' },
@@ -88,7 +88,7 @@ function timeAgo(dateStr) {
 function Toast({ msg, show }) {
   if (!show) return null
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2 animate-bounce">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-nx-text text-sm font-semibold px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2 animate-bounce">
       <CheckCircle2 className="w-4 h-4" /> {msg}
     </div>
   )
@@ -98,7 +98,7 @@ function Toast({ msg, show }) {
 function FaqItem({ q, a }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="border border-nx-border rounded-xl overflow-hidden" style={{ background: '#111827' }}>
+    <div className="border border-nx-border rounded-xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <button
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-white/[0.02] transition-colors"
@@ -200,7 +200,7 @@ export default function Contests() {
   const hardCount   = upcomingContest?.problems?.filter(p => p.difficulty === 'Hard').length   ?? 1
 
   return (
-    <div className="pt-14 min-h-screen" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-14 min-h-screen bg-nx-bg" >
       <Toast msg="You're registered! See you Sunday 🎉" show={toast} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
@@ -343,7 +343,7 @@ export default function Contests() {
               return (
                 <div key={item.step}
                   className="border border-nx-border rounded-2xl p-5 text-center hover:border-nx-cyan/30 transition-colors"
-                  style={{ background: '#111827' }}>
+                  style={{ background: 'var(--bg-card)' }}>
                   <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mx-auto mb-3 ${item.bg}`}>
                     <Icon className={`w-5 h-5 ${item.color}`} />
                   </div>
@@ -358,7 +358,7 @@ export default function Contests() {
 
         {/* ── RATING TIERS ── */}
         <div className="max-w-2xl mx-auto mb-10">
-          <div className="border border-nx-border rounded-2xl p-6" style={{ background: '#111827' }}>
+          <div className="border border-nx-border rounded-2xl p-6" style={{ background: 'var(--bg-card)' }}>
             <div className="flex items-center gap-2 mb-4">
               <Award className="w-4 h-4 text-nx-cyan" />
               <h2 className="font-display font-semibold text-nx-text">Rating Tiers &amp; Rewards</h2>
@@ -408,7 +408,7 @@ export default function Contests() {
             </div>
           ) : pastContests.length === 0 ? (
             /* Styled empty state */
-            <div className="border border-nx-border rounded-2xl p-8 text-center" style={{ background: '#111827' }}>
+            <div className="border border-nx-border rounded-2xl p-8 text-center" style={{ background: 'var(--bg-card)' }}>
               <div className="w-14 h-14 rounded-2xl bg-nx-cyan/10 border border-nx-cyan/20 flex items-center justify-center mx-auto mb-4">
                 <Trophy className="w-7 h-7 text-nx-cyan" />
               </div>
@@ -453,7 +453,7 @@ export default function Contests() {
             <div className="overflow-x-auto rounded-xl border border-nx-border">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-nx-border" style={{ background: '#111827' }}>
+                  <tr className="border-b border-nx-border" style={{ background: 'var(--bg-card)' }}>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide">Contest</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide hidden sm:table-cell">Date</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide hidden md:table-cell">Problems</th>

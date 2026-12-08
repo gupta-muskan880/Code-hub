@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Frontend wiring: integrate FEAT-002 components and pages into the existing app shell. Modify Navbar.jsx to replace the static Bell button with NotificationBell and remove the 'soon' badge from Contests nav link. Modify App.jsx to replace the ComingSoon contests route with the three new routes. These two files are the only ones touched in this feature. Depends on FEAT-002 (the imported files must exist).",
+  "status": "completed",
+  "steps": [
+    "Modify frontend/src/components/Navbar.jsx: (1) Add import statement at top: import NotificationBell from './NotificationBell'. (2) Replace the Bell button block (the <button aria-label=\"Notifications\"> that wraps <Bell className=\"w-4 h-4\" />) with <NotificationBell />. The existing code is inside the {user && (...)} block so no extra conditional needed. (3) In the NAV_LINKS array, change the Contests entry from {label:'Contests', to:'/contests', soon:true} to {label:'Contests', to:'/contests', soon:false}. Keep ALL other Navbar code (mobile menu, profile dropdown, streak display, theme toggle, revision badge, scroll handler) exactly as-is.",
+
+    "Modify frontend/src/App.jsx: (1) Add three import lines after the existing Roadmap import: import Contests from './pages/Contests'; import ContestDetail from './pages/ContestDetail'; import ContestLeaderboard from './pages/ContestLeaderboard'. (2) Replace the single contests route: <Route path=\"/contests\" element={<ComingSoon title=\"Contests\" desc=\"Weekly contests and coding battles are coming soon!\" />} /> with three routes: <Route path=\"/contests\" element={<Contests />} /> then <Route path=\"/contests/:id/solve\" element={<ProtectedRoute><ContestDetail /></ProtectedRoute>} /> then <Route path=\"/contests/:id/leaderboard\" element={<ContestLeaderboard />} />. Keep the ComingSoon function definition in place (it may be used for other routes in future) and keep ALL other routes, imports, and the AppContent/App function structure unchanged."
+  ],
+  "acceptance_criteria": [
+    "cd frontend && npm run build exits 0 after modifying both files",
+    "Navigating to /contests renders Contests.jsx (not the ComingSoon placeholder)",
+    "Navigating to /contests/:id/leaderboard renders ContestLeaderboard (public, no auth needed)",
+    "Navigating to /contests/:id/solve redirects to login when not authenticated (ProtectedRoute behavior)",
+    "NotificationBell appears in the navbar for logged-in users instead of the static Bell button",
+    "The 'Soon' badge no longer appears next to the Contests nav link"
+  ],
+  "verification": [
+    "cd frontend && npm run build — exits 0 with no errors",
+    "cd frontend && npm run dev — http://localhost:5173/contests shows the new Contests page, not the ComingSoon placeholder"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

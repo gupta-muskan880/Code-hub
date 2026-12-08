@@ -1,0 +1,7 @@
+{
+  "task_id": "task-contest-system",
+  "task_description": "Implement a weekly Sunday contest system for NexQode with LeetCode/GFG-style rankings and notifications. Covers backend models (Contest, Notification), API routes, a setInterval scheduler, a seed script, and three frontend pages (Contests listing, ContestDetail solve view, ContestLeaderboard) plus a NotificationBell component, all wired into the existing Express 5 + React 19 + Tailwind codebase.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

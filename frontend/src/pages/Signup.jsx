@@ -26,7 +26,7 @@ export default function Signup() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: '#090D14' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 bg-nx-bg" >
       <div className="w-full max-w-sm">
 
         {/* Logo */}
@@ -44,7 +44,7 @@ export default function Signup() {
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl border border-nx-border p-6" style={{ background: '#111827' }}>
+        <div className="rounded-2xl border border-nx-border p-6" style={{ background: 'var(--bg-card)' }}>
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl px-4 py-2.5 mb-5">
               {error}
@@ -61,7 +61,7 @@ export default function Signup() {
                 value={form.username}
                 onChange={e => setForm({ ...form, username: e.target.value })}
                 className="w-full rounded-xl px-4 py-2.5 text-sm text-nx-text placeholder-nx-muted/50 border border-nx-border focus:outline-none focus:border-nx-cyan/60 transition-colors"
-                style={{ background: '#090D14' }}
+                style={{ background: 'var(--bg-primary)' }}
               />
             </div>
 
@@ -74,7 +74,7 @@ export default function Signup() {
                 value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
                 className="w-full rounded-xl px-4 py-2.5 text-sm text-nx-text placeholder-nx-muted/50 border border-nx-border focus:outline-none focus:border-nx-cyan/60 transition-colors"
-                style={{ background: '#090D14' }}
+                style={{ background: 'var(--bg-primary)' }}
               />
             </div>
 
@@ -88,7 +88,7 @@ export default function Signup() {
                   value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
                   className="w-full rounded-xl px-4 py-2.5 pr-10 text-sm text-nx-text placeholder-nx-muted/50 border border-nx-border focus:outline-none focus:border-nx-cyan/60 transition-colors"
-                  style={{ background: '#090D14' }}
+                  style={{ background: 'var(--bg-primary)' }}
                 />
                 <button
                   type="button"

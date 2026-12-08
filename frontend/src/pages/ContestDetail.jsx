@@ -107,7 +107,7 @@ export default function ContestDetail() {
 
   if (loading) {
     return (
-      <div className="pt-14 min-h-screen flex items-center justify-center" style={{ backgroundColor: '#090D14' }}>
+      <div className="pt-14 min-h-screen flex items-center justify-center" >
         <div className="text-nx-muted text-sm animate-pulse">Loading contest…</div>
       </div>
     )
@@ -118,12 +118,12 @@ export default function ContestDetail() {
   const currentProblem = contest.problems[selectedProblem]
 
   return (
-    <div className="pt-12 min-h-screen flex flex-col" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-12 min-h-screen flex flex-col" >
 
       {/* Fixed header bar */}
       <div
         className="fixed top-0 left-0 right-0 h-12 flex items-center justify-between px-4 z-40 border-b border-nx-border"
-        style={{ background: '#111827' }}
+        style={{ background: 'var(--bg-card)' }}
       >
         <div className="flex items-center gap-3">
           <span className="font-display font-semibold text-sm text-nx-text truncate max-w-xs">
@@ -151,7 +151,7 @@ export default function ContestDetail() {
         {/* Left panel: problem statement */}
         <div className="flex flex-col w-full md:w-1/2 border-r border-nx-border overflow-hidden">
           {/* Problem tabs */}
-          <div className="flex border-b border-nx-border flex-shrink-0 overflow-x-auto" style={{ background: '#111827' }}>
+          <div className="flex border-b border-nx-border flex-shrink-0 overflow-x-auto" style={{ background: 'var(--bg-card)' }}>
             {contest.problems.map((p, i) => (
               <button
                 key={i}
@@ -195,13 +195,13 @@ export default function ContestDetail() {
           {/* Toolbar */}
           <div
             className="flex items-center justify-between gap-3 px-3 py-2 border-b border-nx-border flex-shrink-0"
-            style={{ background: '#111827' }}
+            style={{ background: 'var(--bg-card)' }}
           >
             <select
               value={language}
               onChange={e => setLanguage(e.target.value)}
               className="text-xs text-nx-text border border-nx-border rounded-lg px-2 py-1 focus:outline-none focus:border-nx-cyan/50 transition-colors"
-              style={{ background: '#090D14' }}
+              style={{ background: 'var(--bg-primary)' }}
             >
               {LANGUAGES.map(l => (
                 <option key={l.value} value={l.value}>{l.label}</option>
@@ -238,7 +238,7 @@ export default function ContestDetail() {
           {result && (
             <div
               className="p-3 border-t border-nx-border flex-shrink-0"
-              style={{ background: '#111827' }}
+              style={{ background: 'var(--bg-card)' }}
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs text-nx-muted">Verdict:</span>

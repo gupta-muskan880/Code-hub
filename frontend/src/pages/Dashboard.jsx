@@ -74,7 +74,7 @@ export default function Dashboard() {
   }, [])
 
   const levelStyle = {
-    'Beginner':        'text-gray-400 bg-gray-500/10 border-gray-500/20',
+    'Beginner':        'text-nx-muted bg-gray-500/10 border-gray-500/20',
     'Learning':        'text-blue-400 bg-blue-500/10 border-blue-500/20',
     'Developing':      'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
     'Interview-Ready': 'text-nx-cyan bg-nx-cyan/10 border-nx-cyan/20',
@@ -113,7 +113,7 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="pt-14 min-h-screen" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-14 min-h-screen bg-nx-bg" >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
 
         {/* Header */}
@@ -145,7 +145,7 @@ export default function Dashboard() {
               <div
                 key={s.label}
                 className="rounded-2xl border border-nx-border p-5"
-                style={{ background: '#111827' }}
+                style={{ background: 'var(--bg-card)' }}
               >
                 <div className={`w-8 h-8 rounded-lg border flex items-center justify-center mb-3 ${s.iconBg}`}>
                   <Icon className={`w-4 h-4 ${s.color}`} />
@@ -160,7 +160,7 @@ export default function Dashboard() {
         </div>
 
         {/* Placement Readiness */}
-        <div className="rounded-2xl border border-nx-border p-6 mb-8" style={{ background: '#111827' }}>
+        <div className="rounded-2xl border border-nx-border p-6 mb-8" style={{ background: 'var(--bg-card)' }}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display font-semibold text-nx-text">Placement Readiness</h2>
             {readiness && !readinessLoading && (
@@ -243,7 +243,7 @@ export default function Dashboard() {
           {/* Recent Submissions */}
           <div
             className="md:col-span-2 rounded-2xl border border-nx-border p-6"
-            style={{ background: '#111827' }}
+            style={{ background: 'var(--bg-card)' }}
           >
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-display font-semibold text-nx-text">Recent Submissions</h2>
@@ -313,7 +313,7 @@ export default function Dashboard() {
             {/* Daily Challenge */}
             <div
               className="rounded-2xl border border-nx-border p-5"
-              style={{ background: '#111827' }}
+              style={{ background: 'var(--bg-card)' }}
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -358,7 +358,7 @@ export default function Dashboard() {
             {/* Streak card */}
             <div
               className="rounded-2xl border border-nx-border p-5"
-              style={{ background: '#111827' }}
+              style={{ background: 'var(--bg-card)' }}
             >
               <div className="flex items-center gap-2 mb-3">
                 <Flame className="w-4 h-4 text-orange-400" />

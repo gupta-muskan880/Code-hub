@@ -5,7 +5,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
 
   if (loading) return (
-    <div className="min-h-screen bg-[#0d1117] flex items-center justify-center">
+    <div className="min-h-screen bg-nx-input flex items-center justify-center">
       <div className="text-cyan-400 animate-pulse text-sm">Loading...</div>
     </div>
   )

@@ -39,7 +39,7 @@ export default function ContestLeaderboard() {
   }, [id, token])
 
   return (
-    <div className="pt-14 min-h-screen" style={{ backgroundColor: '#090D14' }}>
+    <div className="pt-14 min-h-screen bg-nx-bg" >
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
 
         {/* Back link + title */}
@@ -70,7 +70,7 @@ export default function ContestLeaderboard() {
         <div className="overflow-x-auto rounded-xl border border-nx-border">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-nx-border" style={{ background: '#111827' }}>
+              <tr className="border-b border-nx-border" style={{ background: 'var(--bg-card)' }}>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide w-16">Rank</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide">Username</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-nx-muted uppercase tracking-wide">Score</th>
