@@ -259,7 +259,7 @@ export default function Contests() {
 
             {/* title */}
             <div className="px-6 pb-3">
-              <h2 className="font-display font-bold text-xl text-nx-text mb-1">
+              <h2 className="font-display font-bold text-xl text-white mb-1">
                 {upcomingContest.title}
               </h2>
               {upcomingContest.description && (
@@ -287,13 +287,13 @@ export default function Contests() {
             {/* countdown */}
             {!isLive && countdown !== null && (
               <div className="px-6 pb-4">
-                <p className="text-xs text-nx-muted mb-1">Starts in</p>
-                <span className={`font-mono text-3xl font-bold tracking-widest ${
-                  countdown < 300000 ? 'text-red-400' : 'text-nx-text'
+                <p className="text-xs text-slate-400 mb-1">Starts in</p>
+                <span className={`font-mono text-3xl font-bold tracking-widest tabular-nums ${
+                  countdown < 300000 ? 'text-red-400' : 'text-white'
                 }`}>
                   {formatCountdown(countdown)}
                 </span>
-                <p className="text-xs text-nx-muted mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   {timeAgo(upcomingContest.startTime)} · 10:00 AM IST
                 </p>
               </div>
