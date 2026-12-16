@@ -28,6 +28,7 @@ import {
   StickyNote,
   Loader2,
 } from 'lucide-react'
+import Discussion from '../components/Discussion'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -581,11 +582,7 @@ export default function ProblemDetail() {
 
             {/* ── Discussion ── */}
             {leftTab === 'discussion' && (
-              <div className="text-center py-10 text-slate-500">
-                <MessageSquare size={36} className="mx-auto mb-3 opacity-40" />
-                <p>Discussion forum coming soon.</p>
-                <p className="text-xs mt-1">Phase 7 — Community features</p>
-              </div>
+              <Discussion problemId={id} />
             )}
           </div>
         </aside>

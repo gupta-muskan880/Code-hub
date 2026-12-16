@@ -161,6 +161,131 @@ STRICT BEHAVIORAL RULES:
   } catch (err) { next(err); }
 });
 
+// /ai/feedback — generate real structured interview feedback from conversation
+// Called when user ends an interview session. Returns AI-evaluated scores.
+router.post('/feedback', aiLimiter, async (req, res, next) => {
+  try {
+    const { conversation = [], code = '', language = 'JavaScript', problemTitle = 'DSA Problem', problemDifficulty = 'Medium' } = req.body;
+
+    if (!Array.isArray(conversation) || conversation.length < 2) {
+      return res.status(400).json({ error: 'Need at least 2 conversation turns to generate feedback.' });
+    }
+
+    // Build a compact conversation transcript (last 20 turns max)
+    const transcript = conversation
+      .slice(-20)
+      .map(m => `${m.role === 'user' ? 'Candidate' : 'Interviewer'}: ${(m.content || '').slice(0, 300)}`)
+      .join('\n');
+
+    const codeSnippet = code?.trim() ? `\n\nSubmitted Code (${language}):\n\`\`\`\n${code.slice(0, 2000)}\n\`\`\`` : '';
+
+    const systemPrompt = `You are an expert technical interview evaluator. Analyze this mock technical interview for the problem "${problemTitle}" (${problemDifficulty}).
+
+IMPORTANT RULES:
+1. This is PRACTICE feedback only — NOT an actual hiring decision.
+2. Base ALL scores strictly on what was said and shown in the conversation below.
+3. Never fabricate strengths or weaknesses not evidenced in the transcript.
+4. If the candidate barely participated, give appropriately low scores.
+5. Return ONLY valid JSON — no markdown, no extra text.
+
+Scoring rubric (0-100 each):
+- problemSolving: Did they clarify constraints? Identify optimal approach?
+- communication: Did they explain their thinking clearly and proactively?
+- codingStyle: Code quality, naming, structure (if code was submitted)
+- optimization: Did they discuss time/space complexity and improvements?
+- edgeCases: Did they mention and handle edge cases?
+
+Compute:
+- technical = average of problemSolving + codingStyle + optimization
+- communication = communication score
+- logical = average of problemSolving + edgeCases
+- total = weighted average: technical*0.4 + communication*0.25 + logical*0.35
+- verdict = "HIRE" if total >= 65, otherwise "NO_HIRE"
+
+Return exactly this JSON structure:
+{
+  "total": <0-100 integer>,
+  "verdict": "HIRE" or "NO_HIRE",
+  "technical": <0-100>,
+  "technicalFeedback": "<1-2 sentences>",
+  "communication": <0-100>,
+  "communicationFeedback": "<1-2 sentences>",
+  "logical": <0-100>,
+  "logicalFeedback": "<1-2 sentences>",
+  "problemSolving": <0-100>,
+  "codingStyle": <0-100>,
+  "optimization": <0-100>,
+  "edgeCases": <0-100>,
+  "strengths": ["<specific strength observed>", "<another>"],
+  "improvements": ["<specific area to improve>", "<another>"],
+  "edgeCases_table": [
+    {"case": "<case name>", "example": "<e.g. nums=[]>", "handled": true|false}
+  ]
+}`;
+
+    const userMessage = `Interview Transcript:\n${transcript}${codeSnippet}`;
+
+    // Prefer Groq for speed; fall back to Gemini
+    let rawReply = null;
+    if (groqClient) {
+      try {
+        const response = await groqClient.chat.completions.create({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMessage },
+          ],
+          max_tokens: 900,
+          temperature: 0.3, // Lower temp for consistent structured output
+        });
+        rawReply = response.choices[0]?.message?.content;
+      } catch (e) {
+        console.warn('Groq feedback failed, trying Gemini:', e.message);
+      }
+    }
+
+    if (!rawReply) {
+      rawReply = await callAI(systemPrompt, userMessage);
+    }
+
+    // Parse JSON response
+    try {
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const feedback = JSON.parse(jsonMatch[0]);
+
+      // Validate required fields exist and are numeric
+      const numericFields = ['total', 'technical', 'communication', 'logical', 'problemSolving', 'codingStyle', 'optimization', 'edgeCases'];
+      for (const field of numericFields) {
+        if (typeof feedback[field] !== 'number') {
+          feedback[field] = 50; // safe default if AI omits a field
+        }
+        // Clamp to 0-100
+        feedback[field] = Math.max(0, Math.min(100, Math.round(feedback[field])));
+      }
+
+      // Ensure verdict is valid
+      if (!['HIRE', 'NO_HIRE'].includes(feedback.verdict)) {
+        feedback.verdict = feedback.total >= 65 ? 'HIRE' : 'NO_HIRE';
+      }
+
+      // Ensure arrays exist
+      if (!Array.isArray(feedback.strengths)) feedback.strengths = ['Participated in the interview session.'];
+      if (!Array.isArray(feedback.improvements)) feedback.improvements = ['Complete more practice sessions to generate detailed feedback.'];
+      if (!Array.isArray(feedback.edgeCases_table)) feedback.edgeCases_table = [];
+
+      return res.json(feedback);
+    } catch (parseErr) {
+      console.warn('Failed to parse AI feedback JSON:', parseErr.message, '\nRaw:', rawReply?.slice(0, 200));
+      // Return a clearly-labeled unavailable state — no fake scores
+      return res.status(422).json({
+        error: 'AI feedback evaluation could not be parsed. Please try again.',
+        unavailable: true,
+      });
+    }
+  } catch (err) { next(err); }
+});
+
 // /ai/analyze — complexity analysis returning structured JSON
 router.post('/analyze', aiLimiter, async (req, res, next) => {
   try {

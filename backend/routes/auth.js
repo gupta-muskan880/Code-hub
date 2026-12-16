@@ -45,11 +45,18 @@ const adminOnly = (req, res, next) => {
   next();
 };
 
-const generateToken = (user) => jwt.sign(
-  { id: user._id || user.id, email: user.email, role: user.role, username: user.username },
-  JWT_SECRET,
-  { expiresIn: '24h' }
-);
+const VALID_EXPIRY_PATTERN = /^\d+[smhd]$|^\d+$/;
+
+const generateToken = (user) => {
+  const expiresIn = (process.env.JWT_EXPIRES_IN && VALID_EXPIRY_PATTERN.test(process.env.JWT_EXPIRES_IN))
+    ? process.env.JWT_EXPIRES_IN
+    : '24h';
+  return jwt.sign(
+    { id: user._id || user.id, email: user.email, role: user.role, username: user.username },
+    JWT_SECRET,
+    { expiresIn }
+  );
+};
 
 const isProd = () => process.env.NODE_ENV === 'production';
 

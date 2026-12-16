@@ -67,6 +67,9 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           <p className={`text-xs sm:text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
             Evaluated by Alex · Senior Staff Engineer (Google) · {new Date().toLocaleDateString()}
           </p>
+          <p className="text-[11px] mt-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 inline-block">
+            ⚠️ Practice feedback only — not an actual hiring decision
+          </p>
         </div>
 
         {/* Final Score */}
@@ -274,6 +277,8 @@ export default function Interview() {
   const [code, setCode] = useState(STARTER['C++'])
   const [codeApproved, setCodeApproved] = useState(false)
   const [feedback, setFeedback] = useState(null)
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
+  const [feedbackError, setFeedbackError] = useState(null)
   const [showEndConfirm, setShowEndConfirm] = useState(false)
   const bottomRef = useRef(null)
   const recognitionRef = useRef(null)
@@ -353,33 +358,68 @@ export default function Interview() {
     await send(msg)
   }
 
-  const endInterview = () => {
+  const endInterview = async () => {
     window.speechSynthesis.cancel()
-    setFeedback({
-      total: 82,
-      verdict: 'HIRE',
-      technical: 85, technicalFeedback: 'Excellent Hash Map strategy with O(n) runtime and minimal space allocation.',
-      communication: 78, communicationFeedback: 'Explained intuition clearly. In future sessions, proactively clarify input bounds and constraints upfront.',
-      logical: 84, logicalFeedback: 'Accurately handled algorithm structure and identified time/space tradeoffs.',
-      problemSolving: 85, codingStyle: 80, optimization: 82, edgeCases: 76,
-      strengths: [
-        'Optimal lookup data structure identified immediately',
-        'Clean variable naming and linear loop construct',
-        'Accurately described O(n) time complexity',
-      ],
-      improvements: [
-        'Ask about edge cases like empty array or negative numbers earlier',
-        'State memory tradeoffs before writing code',
-      ],
-      edgeCases_table: [
-        { case: 'Empty array input', example: 'nums = []', handled: true },
-        { case: 'Single element input', example: 'nums = [5]', handled: true },
-        { case: 'Duplicate elements', example: 'nums = [3,3], target=6', handled: true },
-        { case: 'Negative integers', example: 'nums = [-1,2], target=1', handled: true },
-        { case: 'No solution matching pair', example: 'nums = [1,2], target=10', handled: true },
-      ]
-    })
+    setShowEndConfirm(false)
+    setFeedbackLoading(true)
+    setFeedbackError(null)
+    try {
+      const res = await api.post('/ai/feedback', {
+        conversation: history,
+        code,
+        language: lang,
+        problemTitle: problem?.title || 'DSA Problem',
+        problemDifficulty: problem?.difficulty || 'Medium',
+      })
+      if (res.data?.unavailable) {
+        setFeedbackError('AI evaluation service is temporarily unavailable. Please try again.')
+        setFeedbackLoading(false)
+        return
+      }
+      setFeedback(res.data)
+    } catch (err) {
+      setFeedbackError(
+        err.response?.data?.error ||
+        'Could not generate interview feedback. Please check your connection and try again.'
+      )
+    } finally {
+      setFeedbackLoading(false)
+    }
   }
+
+  if (feedbackLoading) return (
+    <div className="min-h-screen pt-16 flex flex-col items-center justify-center gap-6 bg-nq-bg text-nq-text">
+      <div className="w-12 h-12 border-4 border-[#22D3EE] border-t-transparent rounded-full animate-spin" />
+      <div className="text-center space-y-1">
+        <p className="font-bold text-lg">Generating your feedback report…</p>
+        <p className="text-sm text-slate-400">AI is evaluating your session. This takes 5–15 seconds.</p>
+      </div>
+    </div>
+  )
+
+  if (feedbackError) return (
+    <div className="min-h-screen pt-16 flex flex-col items-center justify-center gap-6 bg-nq-bg text-nq-text px-4">
+      <AlertTriangle className="w-14 h-14 text-amber-400" />
+      <div className="text-center space-y-2 max-w-md">
+        <p className="font-bold text-xl">Feedback Unavailable</p>
+        <p className="text-sm text-slate-400">{feedbackError}</p>
+      </div>
+      <div className="flex gap-3">
+        <button
+          onClick={() => { setFeedbackError(null); setStarted(false); setHistory([]) }}
+          className="px-6 py-2.5 rounded-xl bg-[#22D3EE] text-[#0B1017] font-bold text-sm"
+        >
+          Start New Session
+        </button>
+        <button
+          onClick={() => endInterview()}
+          className="px-6 py-2.5 rounded-xl border border-slate-700 text-slate-300 font-semibold text-sm hover:bg-slate-800"
+        >
+          Retry Evaluation
+        </button>
+      </div>
+    </div>
+  )
 
   if (feedback) return <FeedbackDashboard score={feedback} onRestart={() => { setFeedback(null); setStarted(false); setHistory([]) }} dark={dark} />
 
@@ -409,7 +449,7 @@ export default function Interview() {
                 onClick={() => { setShowEndConfirm(false); endInterview() }}
                 className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs hover:bg-rose-600 shadow-md shadow-rose-500/20"
               >
-                End & Report
+                End &amp; Get Report
               </button>
             </div>
           </div>

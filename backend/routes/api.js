@@ -177,7 +177,51 @@ router.get('/analytics', protect, async (req, res) => {
       statusBreakdown = Object.keys(statusMap).map(k => ({ name: k, value: statusMap[k] }));
     }
 
-    // Return empty arrays — frontend will show proper empty states instead of fake data
+    // ── Leaderboard rank: count users with MORE solved problems than this user ──
+    let leaderboardRank = null;
+    if (isDBConnected()) {
+      try {
+        const usersAhead = await UserData.countDocuments({
+          'solvedProblems.0': { $exists: true },  // at least 1 solved
+          $expr: { $gt: [{ $size: '$solvedProblems' }, totalSolved] },
+        });
+        // Rank = users ahead + 1. Only assign a rank if user has at least 1 solved problem.
+        if (totalSolved > 0) leaderboardRank = usersAhead + 1;
+      } catch (rankErr) {
+        console.warn('Rank computation error:', rankErr.message);
+      }
+    } else {
+      // Fallback store: count entries with more solved problems
+      const store = getFallbackStore();
+      const allUserData = Object.values(store.userData || {});
+      const ahead = allUserData.filter(u => (u.solvedProblems?.length || 0) > totalSolved).length;
+      if (totalSolved > 0) leaderboardRank = ahead + 1;
+    }
+
+    // ── Acceptance rate: Accepted / all judged submissions (excludes infra errors) ──
+    const JUDGED_STATUSES = ['Accepted', 'Wrong Answer', 'Time Limit Exceeded', 'Memory Limit Exceeded', 'Runtime Error', 'Compilation Error'];
+    let acceptedCount = 0;
+    let judgedCount = 0;
+    if (isDBConnected()) {
+      try {
+        const [accepted, judged] = await Promise.all([
+          Submission.countDocuments({ userId, status: 'Accepted' }),
+          Submission.countDocuments({ userId, status: { $in: JUDGED_STATUSES } }),
+        ]);
+        acceptedCount = accepted;
+        judgedCount = judged;
+      } catch (rateErr) {
+        console.warn('Acceptance rate computation error:', rateErr.message);
+      }
+    } else {
+      const store = getFallbackStore();
+      const userSubs = (store.submissions || []).filter(s => s.userId === userId);
+      acceptedCount = userSubs.filter(s => s.status === 'Accepted').length;
+      judgedCount   = userSubs.filter(s => JUDGED_STATUSES.includes(s.status)).length;
+    }
+    const accuracyRate = judgedCount > 0
+      ? `${Math.round((acceptedCount / judgedCount) * 100)}%`
+      : '—';
 
     res.json({
       totalSolved,
@@ -185,7 +229,8 @@ router.get('/analytics', protect, async (req, res) => {
       mediumCount,
       hardCount,
       streak,
-      accuracyRate: '82.5%',
+      accuracyRate,
+      leaderboardRank,
       dailyActivity,
       languageBreakdown,
       statusBreakdown,
