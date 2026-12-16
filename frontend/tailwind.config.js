@@ -5,43 +5,48 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        nq: {
+          bg: 'var(--nq-bg)',
+          card: 'var(--nq-card)',
+          'card-hover': 'var(--nq-card-hover)',
+          surface: 'var(--nq-surface)',
+          input: 'var(--nq-input)',
+          border: 'var(--nq-border)',
+          'border-strong': 'var(--nq-border-strong)',
+          text: 'var(--nq-text)',
+          muted: 'var(--nq-text-secondary)',
+          subtle: 'var(--nq-text-muted)',
+          accent: 'var(--nq-accent)',
+          'accent-text': 'var(--nq-accent-text)',
+        },
         dark: {
-          bg: '#090d16',
-          card: '#111726',
-          'card-hover': '#161f33',
-          border: '#1e293b',
-          input: '#0d1322',
+          bg: '#0B1017',
+          card: '#111923',
+          'card-hover': '#16202D',
+          border: '#263342',
+          input: '#0E151F',
         },
         light: {
-          bg: '#f8fafc',
-          card: '#ffffff',
-          'card-hover': '#f1f5f9',
-          border: '#e2e8f0',
-          input: '#f8fafc',
+          bg: '#F8FAFC',
+          card: '#FFFFFF',
+          'card-hover': '#F1F5F9',
+          border: '#E2E8F0',
+          input: '#F8FAFC',
         },
         brand: {
-          cyan: '#06b6d4',
-          blue: '#3b82f6',
-          purple: '#8b5cf6',
-          emerald: '#10b981',
-          amber: '#f59e0b',
-          rose: '#f43f5e',
+          cyan: '#22D3EE',
+          blue: '#3B82F6',
+          purple: '#8B5CF6',
+          emerald: '#10B981',
+          amber: '#F59E0B',
+          rose: '#F43F5E',
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
-      animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'float': 'float 6s ease-in-out infinite',
-      },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-8px)' },
-        }
-      }
     }
   },
   plugins: [],

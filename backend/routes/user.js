@@ -278,6 +278,7 @@ router.get('/stats', protect, async (req, res) => {
       const userData = await UserData.findOne({ userId });
       return res.json({
         solved: userData?.solvedProblems?.length || 0,
+        solvedProblems: (userData?.solvedProblems || []).map(id => id.toString()),
         streak: userData?.streak || 0,
         badges: userData?.badges || [],
         bookmarks: userData?.bookmarks?.length || 0,
@@ -290,6 +291,7 @@ router.get('/stats', protect, async (req, res) => {
     const uData = store.userData[userId] || {};
     res.json({
       solved: uData.solvedProblems?.length || 0,
+      solvedProblems: (uData.solvedProblems || []).map(id => id.toString()),
       streak: uData.streak || 0,
       badges: uData.badges || [],
       bookmarks: uData.bookmarks?.length || 0,

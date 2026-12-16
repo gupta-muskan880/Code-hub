@@ -1,23 +1,20 @@
+import { useId } from 'react'
+
 /**
  * NexQode Brand Logo Component
- * Icon badge (SVG) + "NexQode" wordmark (CSS gradient text).
- * Transparent background — works on any surface, no clipping.
+ * Geometric node-bracket emblem + crisp theme-aware wordmark.
  */
 export default function NexQodeLogo({ size = 'md', className = '' }) {
+  const gradId = useId()
   const sizes = {
-    sm: { icon: 26, text: '14px', gap: '6px' },
-    md: { icon: 34, text: '18px', gap: '8px' },
-    lg: { icon: 46, text: '24px', gap: '10px' },
+    sm: { icon: 28, text: 'text-[15px]', gap: 'gap-2' },
+    md: { icon: 34, text: 'text-[18px]', gap: 'gap-2.5' },
+    lg: { icon: 42, text: 'text-[22px]', gap: 'gap-3' },
   }
   const s = sizes[size] || sizes.md
 
   return (
-    <span
-      className={`inline-flex items-center select-none ${className}`}
-      style={{ gap: s.gap }}
-      aria-label="NexQode"
-    >
-      {/* </> icon badge — fixed 36×36 viewBox, scaled via width/height */}
+    <span className={`inline-flex items-center select-none ${s.gap} ${className}`}>
       <svg
         width={s.icon}
         height={s.icon}
@@ -25,55 +22,53 @@ export default function NexQodeLogo({ size = 'md', className = '' }) {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        style={{ flexShrink: 0 }}
+        className="shrink-0"
       >
         <defs>
-          <linearGradient id="nq-grad-a" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#00D9FF" />
-            <stop offset="100%" stopColor="#8B5CF6" />
+          <linearGradient id={gradId} x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="100%" stopColor="#38BDF8" />
           </linearGradient>
         </defs>
-        {/* Navy rounded square */}
-        <rect width="36" height="36" rx="9" fill="#090E19" />
-        {/* Orbital ring */}
-        <ellipse
-          cx="18" cy="18" rx="13" ry="6"
-          stroke="url(#nq-grad-a)" strokeWidth="1.6"
-          fill="none"
-          transform="rotate(-20 18 18)"
+        <rect
+          x="1"
+          y="1"
+          width="34"
+          height="34"
+          rx="9"
+          fill="#0B1017"
+          stroke="#263342"
+          strokeWidth="1.5"
         />
-        {/* Sparkle dot */}
-        <circle cx="27" cy="9" r="1.4" fill="#00D9FF" opacity="0.9" />
-        {/* </> symbol */}
-        <text
-          x="18" y="23"
-          textAnchor="middle"
-          fontFamily="'Courier New', Courier, monospace"
-          fontWeight="900"
-          fontSize="13"
-          fill="url(#nq-grad-a)"
-        >
-          &lt;/&gt;
-        </text>
+        {/* Subtle bracket-node geometry */}
+        <path
+          d="M13.5 12.5L8.5 18L13.5 23.5"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M22.5 12.5L27.5 18L22.5 23.5"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M19.8 11L16.2 25"
+          stroke="#F8FAFC"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity="0.9"
+        />
+        <circle cx="28" cy="8" r="2" fill="#22D3EE" />
       </svg>
 
-      {/* Wordmark: CSS gradient text — no SVG clipping risk */}
       <span
-        style={{
-          fontSize: s.text,
-          fontWeight: 900,
-          letterSpacing: '-0.4px',
-          fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif",
-          lineHeight: 1,
-          whiteSpace: 'nowrap',
-          background: 'linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 40%, #8B5CF6 42%, #00D9FF 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }}
+        className={`font-display font-extrabold tracking-tight leading-none whitespace-nowrap text-nq-text ${s.text}`}
       >
-        NexQode
+        Nex<span className="text-nq-accent-text">Qode</span>
       </span>
     </span>
   )

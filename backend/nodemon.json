@@ -1,0 +1,6 @@
+{
+  "watch": ["."],
+  "ext": "js,mjs,cjs,json",
+  "ignore": ["local_db.json", "node_modules"],
+  "delay": 500
+}

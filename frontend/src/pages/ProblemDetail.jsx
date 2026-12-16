@@ -355,20 +355,20 @@ export default function ProblemDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0d0f1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-blue-500" size={40} />
+      <div className="pt-16 min-h-screen bg-[#0B1017] flex items-center justify-center">
+        <Loader2 className="animate-spin text-[#22D3EE]" size={40} />
       </div>
     )
   }
 
   if (error || !problem) {
     return (
-      <div className="min-h-screen bg-[#0d0f1a] flex flex-col items-center justify-center gap-4 text-slate-400">
+      <div className="pt-16 min-h-screen bg-[#0B1017] flex flex-col items-center justify-center gap-4 text-slate-400">
         <XCircle size={48} className="text-rose-500" />
         <p className="text-lg">{error || 'Problem not found'}</p>
         <button
           onClick={() => navigate('/problems')}
-          className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] font-bold hover:bg-[#38BDF8] transition-colors"
         >
           Back to Problems
         </button>
@@ -383,10 +383,10 @@ export default function ProblemDetail() {
   const monacoLang = LANGUAGES.find(l => l.id === language)?.monacoLang || 'javascript'
 
   return (
-    <div className={`bg-[#0d0f1a] text-slate-200 flex flex-col ${fullscreen ? 'fixed inset-0 z-50' : 'min-h-screen'}`}>
+    <div className={`bg-[#0B1017] text-[#F8FAFC] flex flex-col ${fullscreen ? 'fixed inset-0 z-50' : 'pt-16 h-screen'}`}>
 
       {/* ── Top Bar ─────────────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-4 py-2.5 bg-[#12141f] border-b border-[#2a2d3a] shrink-0">
+      <header className="flex items-center justify-between px-4 py-2.5 bg-[#111923] border-b border-[#263342] shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/problems')}
@@ -412,7 +412,7 @@ export default function ProblemDetail() {
           <button
             onClick={handleSubmit}
             disabled={running || submitting}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-sm font-semibold transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#22D3EE] hover:bg-[#38BDF8] text-[#0B1017] text-sm font-bold transition-colors disabled:opacity-50"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             Submit
@@ -494,13 +494,24 @@ export default function ProblemDetail() {
                 <p className="text-slate-500 text-xs">Hints are revealed one at a time to guide you without spoiling the solution.</p>
                 {problem.hints?.length > 0
                   ? problem.hints.map((hint, i) => (
-                    <details key={i} className="rounded-lg border border-[#2a2d3a] overflow-hidden">
-                      <summary className="px-4 py-2.5 cursor-pointer text-amber-400 font-medium text-sm bg-[#1a1d2e]">
-                        💡 Hint {i + 1}
+                    <details key={i} className="rounded-lg border border-[#263342] overflow-hidden">
+                      <summary className="px-4 py-2.5 cursor-pointer text-amber-400 font-medium text-sm bg-[#111923] flex items-center gap-2">
+                        <Lightbulb size={14} aria-hidden="true" />
+                        <span>Hint {i + 1}</span>
                       </summary>
                       <p className="px-4 py-3 text-slate-300 text-sm">{hint}</p>
                     </details>
                   ))
+                  : problem.hint
+                  ? (
+                    <details open className="rounded-lg border border-[#263342] overflow-hidden">
+                      <summary className="px-4 py-2.5 cursor-pointer text-amber-400 font-medium text-sm bg-[#111923] flex items-center gap-2">
+                        <Lightbulb size={14} aria-hidden="true" />
+                        <span>Hint 1</span>
+                      </summary>
+                      <p className="px-4 py-3 text-slate-300 text-sm">{problem.hint}</p>
+                    </details>
+                  )
                   : <p className="text-slate-500">No hints available for this problem.</p>
                 }
               </div>
@@ -515,7 +526,7 @@ export default function ProblemDetail() {
                     <div className="text-center py-10 text-slate-500">
                       <Code2 size={36} className="mx-auto mb-3 opacity-40" />
                       <p>Editorial not yet available.</p>
-                      <p className="text-xs mt-1">Try solving it yourself first! 💪</p>
+                      <p className="text-xs mt-1">Try solving it yourself first.</p>
                     </div>
                   )
                 }

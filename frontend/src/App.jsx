@@ -3,11 +3,15 @@ import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
 import AIChatbot from './components/AIChatbot'
 import ProtectedRoute from './components/ProtectedRoute'
 import Home from './pages/Home'
 import Problems from './pages/Problems'
 import ProblemDetail from './pages/ProblemDetail'
+import Roadmaps from './pages/Roadmaps'
+import Contests from './pages/Contests'
+import InfoPage from './pages/InfoPage'
 import Dashboard from './pages/Dashboard'
 import Analytics from './pages/Analytics'
 import Badges from './pages/Badges'
@@ -19,39 +23,54 @@ import Signup from './pages/Signup'
 
 function AppContent() {
   const { pathname } = useLocation()
-  const hideNavbar = pathname === '/login' || pathname === '/signup'
+  const isAuthPage = pathname === '/login' || pathname === '/signup'
+  const isWorkspacePage = pathname === '/interview' || pathname.startsWith('/problems/')
 
   return (
     <>
-      {!hideNavbar && <Navbar />}
+      {!isAuthPage && (
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
+      )}
+      {!isAuthPage && <Navbar />}
       <Toaster
         position="top-right"
         toastOptions={{
           style: {
-            background: '#1e293b',
-            color: '#f1f5f9',
-            border: '1px solid #334155',
-            borderRadius: '12px',
+            background: '#111923',
+            color: '#F8FAFC',
+            border: '1px solid #263342',
+            borderRadius: '10px',
             fontSize: '13px',
           },
-          success: { iconTheme: { primary: '#34d399', secondary: '#1e293b' } },
-          error:   { iconTheme: { primary: '#f87171', secondary: '#1e293b' } },
+          success: { iconTheme: { primary: '#34d399', secondary: '#111923' } },
+          error: { iconTheme: { primary: '#f87171', secondary: '#111923' } },
         }}
       />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/problems" element={<Problems />} />
-        <Route path="/problems/:id" element={<ProblemDetail />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-        <Route path="/badges" element={<ProtectedRoute><Badges /></ProtectedRoute>} />
-        <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
-        <Route path="/interview" element={<Interview />} />
-        <Route path="/leaderboard" element={<Leaderboard />} />
-      </Routes>
-      {!hideNavbar && <AIChatbot />}
+      <main id="main-content" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/problems" element={<Problems />} />
+          <Route path="/problems/:id" element={<ProblemDetail />} />
+          <Route path="/roadmaps" element={<Roadmaps />} />
+          <Route path="/contests" element={<Contests />} />
+          <Route path="/about" element={<InfoPage page="about" />} />
+          <Route path="/contact" element={<InfoPage page="contact" />} />
+          <Route path="/privacy" element={<InfoPage page="privacy" />} />
+          <Route path="/terms" element={<InfoPage page="terms" />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+          <Route path="/badges" element={<ProtectedRoute><Badges /></ProtectedRoute>} />
+          <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
+          <Route path="/interview" element={<Interview />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
+        </Routes>
+      </main>
+      {!isAuthPage && !isWorkspacePage && <Footer />}
+      {!isAuthPage && <AIChatbot />}
     </>
   )
 }

@@ -1,28 +1,51 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const ThemeContext = createContext()
+const STORAGE_KEY = 'nexqode-theme'
+
+function applyDocumentTheme(isDark) {
+  const theme = isDark ? 'dark' : 'light'
+  const root = document.documentElement
+  root.classList.toggle('dark', isDark)
+  root.classList.toggle('light', !isDark)
+  const meta = document.querySelector('meta[name="color-scheme"]')
+  if (meta) {
+    meta.setAttribute('content', theme)
+  }
+}
 
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => {
-    // Read from localStorage before first render — no flicker
-    const saved = localStorage.getItem('nexqode-theme')
-    return saved ? saved === 'dark' : true // default dark
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      return saved ? saved === 'dark' : true
+    } catch {
+      return true
+    }
   })
 
   useEffect(() => {
-    const root = document.documentElement
-    if (dark) {
-      root.classList.add('dark')
-      root.classList.remove('light')
-    } else {
-      root.classList.add('light')
-      root.classList.remove('dark')
+    applyDocumentTheme(dark)
+    try {
+      localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light')
+    } catch {
+      // Ignore storage failures in restricted contexts
     }
-    localStorage.setItem('nexqode-theme', dark ? 'dark' : 'light')
   }, [dark])
 
+  // Keep multiple open tabs synchronized
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === STORAGE_KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
+        setDark(e.newValue === 'dark')
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d) }}>
       {children}
     </ThemeContext.Provider>
   )

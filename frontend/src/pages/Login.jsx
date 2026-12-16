@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
-import { Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react'
+import { Mail, Lock, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react'
 import NexQodeLogo from '../components/NexQodeLogo'
 
 export default function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
-  const { dark } = useTheme()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,78 +26,64 @@ export default function Login() {
   }
 
   return (
-    <div className={`min-h-screen flex items-center justify-center px-4 sm:px-6 py-12 transition-colors relative overflow-hidden ${
-      dark ? 'bg-[#0b0f19] text-white' : 'bg-slate-50 text-slate-900'
-    }`}>
-      {/* Subtle Background Glow Elements */}
-      <div className="absolute top-1/4 -left-20 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md relative z-10">
-        
-        {/* Brand Header */}
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 py-12 bg-nq-bg text-nq-text">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center mb-5 group">
-            <NexQodeLogo size="lg" className="group-hover:scale-105 transition-transform duration-300" />
+          <Link to="/" className="inline-flex items-center mb-5">
+            <NexQodeLogo size="lg" />
           </Link>
-          <h1 className="text-2xl font-black tracking-tight">Welcome Back</h1>
-          <p className={`text-xs mt-1.5 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-            Sign in to continue your algorithmic mastery track
+          <h1 className="text-2xl font-extrabold tracking-tight">Welcome Back</h1>
+          <p className="text-xs mt-1.5 text-nq-muted">
+            Sign in to continue your algorithmic practice and interview prep
           </p>
         </div>
 
-        {/* Card Container */}
-        <div className={`p-8 rounded-3xl border shadow-2xl backdrop-blur-xl ${
-          dark
-            ? 'bg-slate-900/80 border-slate-800/90 shadow-black/50'
-            : 'bg-white/90 border-slate-200 shadow-slate-200/50'
-        }`}>
+        <div className="p-7 sm:p-8 rounded-2xl border border-nq-border bg-nq-card shadow-xl">
           {error && (
-            <div className="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-start gap-2.5 animate-fadeIn">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-start gap-2.5"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className={`text-xs font-semibold mb-1.5 block ${dark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <label htmlFor="login-email" className="text-xs font-semibold mb-1.5 block text-nq-text">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${dark ? 'text-slate-500' : 'text-slate-400'}`} />
+                <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-nq-subtle" aria-hidden="true" />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
                   required
                   placeholder="you@example.com"
                   value={form.email}
-                  onChange={e => setForm({ ...form, email: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition ${
-                    dark
-                      ? 'bg-slate-950/60 border-slate-700/80 text-white placeholder-slate-600 focus:border-cyan-400'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-cyan-500'
-                  }`}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm border border-nq-border bg-nq-input text-nq-text placeholder-nq-subtle focus:outline-none focus:border-[#22D3EE]"
                 />
               </div>
             </div>
 
             <div>
-              <label className={`text-xs font-semibold mb-1.5 block ${dark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <label htmlFor="login-password" className="text-xs font-semibold mb-1.5 block text-nq-text">
                 Password
               </label>
               <div className="relative">
-                <Lock className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${dark ? 'text-slate-500' : 'text-slate-400'}`} />
+                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-nq-subtle" aria-hidden="true" />
                 <input
+                  id="login-password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   placeholder="••••••••"
                   value={form.password}
-                  onChange={e => setForm({ ...form, password: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition ${
-                    dark
-                      ? 'bg-slate-950/60 border-slate-700/80 text-white placeholder-slate-600 focus:border-cyan-400'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-cyan-500'
-                  }`}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm border border-nq-border bg-nq-input text-nq-text placeholder-nq-subtle focus:outline-none focus:border-[#22D3EE]"
                 />
               </div>
             </div>
@@ -107,37 +91,35 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 hover:opacity-95 hover:shadow-cyan-500/40 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] font-bold text-sm transition-colors disabled:opacity-50"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                <span className="w-5 h-5 border-2 border-[#0B1017] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
                   <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-800 text-center">
-            <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Don't have an account yet?{' '}
-              <Link to="/signup" className="text-cyan-400 hover:text-cyan-300 font-bold hover:underline">
+          <div className="mt-6 pt-5 border-t border-nq-border text-center">
+            <p className="text-xs text-nq-muted">
+              Don&apos;t have an account yet?{' '}
+              <Link to="/signup" className="text-nq-accent-text font-bold hover:underline">
                 Create account free
               </Link>
             </p>
           </div>
         </div>
 
-        {/* Security Badge */}
-        <div className="mt-6 text-center">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Sparkles className="w-3 h-3 text-cyan-400" />
-            <span>Encrypted credentials & secure JWT session</span>
+        <div className="mt-5 text-center">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-nq-subtle">
+            <ShieldCheck className="w-3.5 h-3.5 text-nq-accent-text" aria-hidden="true" />
+            <span>Encrypted credentials &amp; secure JWT session</span>
           </span>
         </div>
-
       </div>
     </div>
   )

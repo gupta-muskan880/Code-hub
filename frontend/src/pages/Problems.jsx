@@ -1,22 +1,19 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Search,
   Code2,
-  Sparkles,
-  Filter,
-  ArrowUpRight,
   CheckCircle2,
-  Clock,
-  Cpu,
   Mic,
   X,
-  Layers,
-  Flame,
-  Tag
+  Tag,
+  AlertCircle,
+  RefreshCw,
+  ExternalLink,
 } from 'lucide-react'
 import api from '../api'
-import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
+import { getExternalSourceLinks } from '../components/PopularProblemsSection'
 
 const diffStyle = {
   Easy: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
@@ -30,75 +27,148 @@ const diffDot = {
   Hard: 'bg-rose-400',
 }
 
-const sourceStyle = {
-  LeetCode: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  CSES: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-  AtCoder: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-  Codeforces: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
-  GFG: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  'Interview Pattern': 'text-purple-400 bg-purple-500/10 border-purple-500/20',
-}
+const CORE_TOPICS = [
+  'Array',
+  'String',
+  'Linked List',
+  'Stack',
+  'Queue',
+  'Tree',
+  'Graph',
+  'Dynamic Programming',
+  'Greedy',
+  'Backtracking',
+  'Binary Search',
+  'Heap',
+]
 
 const PAGE_SIZE = 24
 
 export default function Problems() {
-  const { dark } = useTheme()
+  const { token } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+
   const [problems, setProblems] = useState([])
-  const [filter, setFilter] = useState('All')
-  const [selectedTag, setSelectedTag] = useState('All')
-  const [selectedSource, setSelectedSource] = useState('All')
-  const [search, setSearch] = useState('')
+  const [solvedIds, setSolvedIds] = useState([])
+  const [filter, setFilter] = useState(() => searchParams.get('difficulty') || 'All')
+  const [selectedTag, setSelectedTag] = useState(() => searchParams.get('tag') || 'All')
+  const [selectedSource, setSelectedSource] = useState(() => searchParams.get('source') || 'All')
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    api.get('/problems?limit=1000')
-      .then(res => {
-        // Handle both paginated response { problems, total } and legacy array
-        const data = Array.isArray(res.data) ? res.data : (res.data.problems || [])
-        setProblems(data)
-      })
-      .catch(err => {
-        console.error('Fetch problems error:', err)
-        setProblems([])
-      })
-      .finally(() => setLoading(false))
+  const fetchProblems = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await api.get('/problems?limit=1000')
+      const data = Array.isArray(res.data) ? res.data : res.data.problems || []
+      setProblems(data)
+    } catch (err) {
+      console.error('Fetch problems error:', err)
+      setProblems([])
+      setError('Unable to load problems from the backend. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  // Reset to page 1 whenever filters change
   useEffect(() => {
-    setPage(1)
-  }, [filter, selectedTag, selectedSource, search])
+    fetchProblems()
+  }, [fetchProblems])
 
-  // Extract top tags across ALL problems sorted by frequency
+  useEffect(() => {
+    if (!token) {
+      setSolvedIds([])
+      return
+    }
+    api
+      .get('/user/stats')
+      .then((res) => setSolvedIds(res.data?.solvedProblems || []))
+      .catch(() => setSolvedIds([]))
+  }, [token])
+
+  // Sync URL query params -> local filter state on external navigation
+  useEffect(() => {
+    const urlTag = searchParams.get('tag') || 'All'
+    const urlDiff = searchParams.get('difficulty') || 'All'
+    const urlSource = searchParams.get('source') || 'All'
+    const urlQ = searchParams.get('q') || ''
+    setSelectedTag(urlTag)
+    setFilter(urlDiff)
+    setSelectedSource(urlSource)
+    setSearch(urlQ)
+  }, [searchParams])
+
+  const updateParams = (next) => {
+    const params = new URLSearchParams()
+    const nextDiff = next.difficulty ?? filter
+    const nextTag = next.tag ?? selectedTag
+    const nextSource = next.source ?? selectedSource
+    const nextQ = next.q ?? search
+
+    if (nextDiff && nextDiff !== 'All') params.set('difficulty', nextDiff)
+    if (nextTag && nextTag !== 'All') params.set('tag', nextTag)
+    if (nextSource && nextSource !== 'All') params.set('source', nextSource)
+    if (nextQ && nextQ.trim()) params.set('q', nextQ.trim())
+
+    setSearchParams(params, { replace: true })
+    setPage(1)
+  }
+
+  const resetFilters = () => {
+    setSearch('')
+    setFilter('All')
+    setSelectedTag('All')
+    setSelectedSource('All')
+    setPage(1)
+    setSearchParams({}, { replace: true })
+  }
+
   const allTags = useMemo(() => {
     const tagCounts = {}
-    problems.forEach(p => (p.tags || []).forEach(t => {
-      tagCounts[t] = (tagCounts[t] || 0) + 1
-    }))
-    const top = Object.entries(tagCounts)
+    problems.forEach((p) =>
+      (p.tags || []).forEach((t) => {
+        tagCounts[t] = (tagCounts[t] || 0) + 1
+      })
+    )
+    const merged = new Set(CORE_TOPICS)
+    Object.entries(tagCounts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 18)
-      .map(([tag]) => tag)
-    return ['All', ...top]
-  }, [problems])
+      .forEach(([tag]) => merged.add(tag))
+    if (selectedTag && selectedTag !== 'All') merged.add(selectedTag)
+    return ['All', ...Array.from(merged)]
+  }, [problems, selectedTag])
 
   const allSources = useMemo(() => {
-    const srcSet = new Set(problems.map(p => p.source).filter(Boolean))
+    const srcSet = new Set(problems.map((p) => p.source).filter(Boolean))
     return ['All', ...Array.from(srcSet)]
   }, [problems])
 
+  const solvedSet = useMemo(() => new Set(solvedIds.map(String)), [solvedIds])
+
   const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim()
     return problems
-      .filter(p => filter === 'All' || p.difficulty === filter)
-      .filter(p => selectedSource === 'All' || (p.source && p.source.toLowerCase() === selectedSource.toLowerCase()))
-      .filter(p => selectedTag === 'All' || (p.tags && p.tags.includes(selectedTag)))
-      .filter(p => {
-        const q = search.toLowerCase()
+      .filter((p) => filter === 'All' || p.difficulty === filter)
+      .filter(
+        (p) =>
+          selectedSource === 'All' ||
+          (p.source && p.source.toLowerCase() === selectedSource.toLowerCase())
+      )
+      .filter(
+        (p) =>
+          selectedTag === 'All' ||
+          (p.tags && p.tags.some((t) => t.toLowerCase() === selectedTag.toLowerCase()))
+      )
+      .filter((p) => {
+        if (!q) return true
         return (
-          p.title.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          (p.tags && p.tags.some(t => t.toLowerCase().includes(q)))
+          p.title?.toLowerCase().includes(q) ||
+          p.description?.toLowerCase().includes(q) ||
+          (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)))
         )
       })
   }, [problems, filter, selectedSource, selectedTag, search])
@@ -109,276 +179,341 @@ export default function Problems() {
     return filtered.slice(start, start + PAGE_SIZE)
   }, [filtered, page])
 
-  const counts = useMemo(() => ({
-    all: problems.length,
-    easy: problems.filter(p => p.difficulty === 'Easy').length,
-    medium: problems.filter(p => p.difficulty === 'Medium').length,
-    hard: problems.filter(p => p.difficulty === 'Hard').length,
-  }), [problems])
+  const counts = useMemo(
+    () => ({
+      all: problems.length,
+      easy: problems.filter((p) => p.difficulty === 'Easy').length,
+      medium: problems.filter((p) => p.difficulty === 'Medium').length,
+      hard: problems.filter((p) => p.difficulty === 'Hard').length,
+    }),
+    [problems]
+  )
 
   return (
-    <div className={`pt-16 min-h-screen transition-colors duration-200 ${
-      dark ? 'bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
-    }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+    <div className="pt-16 min-h-screen bg-nq-bg text-nq-text">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Curated Problem Repository</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
-              DSA <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500">Problem Hub</span>
+            <p className="text-xs font-bold uppercase tracking-wider text-nq-accent-text mb-1.5">
+              Practice Repository
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+              DSA Problem Hub
             </h1>
-            <p className={`text-sm mt-1 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Solve {problems.length} high-yield coding challenges with real-time test verification and AI guidance.
+            <p className="text-sm mt-1 text-nq-muted">
+              {loading
+                ? 'Loading indexed challenges...'
+                : `Browse ${problems.length} problems with multi-language execution and AI guidance.`}
             </p>
           </div>
 
-          {/* Quick Stats Badges */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs px-3 py-1.5 rounded-xl font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
               <span>{counts.easy} Easy</span>
             </span>
-            <span className="text-xs px-3 py-1.5 rounded-xl font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
               <span>{counts.medium} Medium</span>
             </span>
-            <span className="text-xs px-3 py-1.5 rounded-xl font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-400" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-rose-400" aria-hidden="true" />
               <span>{counts.hard} Hard</span>
             </span>
           </div>
         </div>
 
-        {/* Filters & Search Control Bar */}
-        <div className={`p-4 rounded-3xl border mb-8 backdrop-blur-xl shadow-lg transition-all ${
-          dark ? 'bg-slate-900/70 border-slate-800/80 shadow-black/20' : 'bg-white/90 border-slate-200/90 shadow-slate-200/50'
-        }`}>
+        {/* Filters & Search Bar */}
+        <div className="p-4 rounded-2xl border border-nq-border bg-nq-card mb-7">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            
             {/* Search Input */}
             <div className="md:col-span-5 relative">
-              <span className="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
-                <Search className="w-4 h-4" />
+              <label htmlFor="problems-search-input" className="sr-only">
+                Search problems
+              </label>
+              <span className="absolute inset-y-0 left-3.5 flex items-center text-nq-muted pointer-events-none">
+                <Search className="w-4 h-4" aria-hidden="true" />
               </span>
               <input
+                id="problems-search-input"
                 type="text"
-                placeholder="Search by title, concepts, or algorithms..."
+                placeholder="Search by title, concepts, or tags..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
-                className={`w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none transition-all ${
-                  dark
-                    ? 'bg-[#0d1322] border-slate-700/80 text-white placeholder-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400'
-                    : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600'
-                }`}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setSearch(v)
+                  updateParams({ q: v })
+                }}
+                className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-nq-border bg-nq-input text-nq-text placeholder-nq-subtle focus:outline-none focus:border-[#22D3EE]"
               />
               {search && (
                 <button
-                  onClick={() => setSearch('')}
-                  className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-white"
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch('')
+                    updateParams({ q: '' })
+                  }}
+                  className="absolute inset-y-0 right-3 flex items-center text-nq-muted hover:text-nq-text"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            {/* Difficulty Tabs */}
+            {/* Difficulty Filter */}
             <div className="md:col-span-4 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-              {['All', 'Easy', 'Medium', 'Hard'].map(f => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
-                    filter === f
-                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent shadow-md shadow-cyan-500/25'
-                      : dark
-                      ? 'bg-[#0d1322] text-slate-400 border-slate-700 hover:text-white hover:border-slate-500'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:text-slate-900'
-                  }`}
-                >
-                  {f}
-                </button>
-              ))}
+              {['All', 'Easy', 'Medium', 'Hard'].map((f) => {
+                const active = filter === f
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setFilter(f)
+                      updateParams({ difficulty: f })
+                    }}
+                    className={`px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors border ${
+                      active
+                        ? 'bg-[#22D3EE] text-[#0B1017] border-transparent'
+                        : 'bg-nq-surface text-nq-muted border-nq-border hover:text-nq-text'
+                    }`}
+                  >
+                    {f}
+                  </button>
+                )
+              })}
             </div>
 
-            {/* Source Dropdown */}
-            <div className="md:col-span-3 flex items-center gap-2">
+            {/* Source Filter */}
+            <div className="md:col-span-3">
+              <label htmlFor="problems-source-select" className="sr-only">
+                Filter by source
+              </label>
               <select
+                id="problems-source-select"
                 value={selectedSource}
-                onChange={e => setSelectedSource(e.target.value)}
-                className={`w-full py-2.5 px-3 text-xs rounded-xl border font-semibold focus:outline-none transition-all ${
-                  dark
-                    ? 'bg-[#0d1322] border-slate-700/80 text-slate-300 focus:border-cyan-400'
-                    : 'bg-slate-50 border-slate-300 text-slate-700 focus:border-cyan-600'
-                }`}
+                onChange={(e) => {
+                  setSelectedSource(e.target.value)
+                  updateParams({ source: e.target.value })
+                }}
+                className="w-full py-2.5 px-3 text-xs rounded-lg border border-nq-border bg-nq-input text-nq-text font-semibold focus:outline-none focus:border-[#22D3EE]"
               >
-                {allSources.map(s => (
-                  <option key={s} value={s}>Source: {s}</option>
+                {allSources.map((s) => (
+                  <option key={s} value={s}>
+                    Source: {s}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Tags row */}
+          {/* Topic Tags Row */}
           {allTags.length > 1 && (
-            <div className={`flex items-center gap-1.5 mt-3 pt-3 border-t overflow-x-auto pb-1 ${
-              dark ? 'border-slate-800' : 'border-slate-200'
-            }`}>
-              <span className="text-xs text-slate-400 mr-1 font-semibold whitespace-nowrap flex items-center gap-1">
-                <Tag className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-nq-border overflow-x-auto pb-1">
+              <span className="text-xs text-nq-muted mr-1 font-semibold whitespace-nowrap inline-flex items-center gap-1">
+                <Tag className="w-3 h-3" aria-hidden="true" />
                 <span>Topics:</span>
               </span>
-              {allTags.map(t => (
-                <button
-                  key={t}
-                  onClick={() => setSelectedTag(t)}
-                  className={`text-xs px-3 py-1 rounded-lg border whitespace-nowrap font-medium transition-all ${
-                    selectedTag === t
-                      ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/40 font-bold'
-                      : dark
-                      ? 'bg-[#0d1322] text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
+              {allTags.map((t) => {
+                const active = selectedTag.toLowerCase() === t.toLowerCase()
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedTag(t)
+                      updateParams({ tag: t })
+                    }}
+                    className={`text-xs px-3 py-1 rounded-md border whitespace-nowrap font-medium transition-colors ${
+                      active
+                        ? 'bg-[#22D3EE]/15 text-nq-accent-text border-[#22D3EE]/50 font-bold'
+                        : 'bg-nq-surface text-nq-muted border-nq-border hover:text-nq-text'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
 
+        {/* Error State */}
+        {!loading && error && (
+          <div className="rounded-2xl border border-nq-border bg-nq-card p-10 text-center space-y-4">
+            <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold text-nq-text">Failed to load problems</h2>
+              <p className="text-xs text-nq-muted mt-1">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchProblems}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
         {/* Loading Skeletons */}
         {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
             {[...Array(6)].map((_, i) => (
-              <div
-                key={i}
-                className={`border rounded-3xl p-6 animate-pulse ${
-                  dark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
-                }`}
-              >
+              <div key={i} className="border border-nq-border bg-nq-card rounded-2xl p-5 animate-pulse">
                 <div className="flex justify-between mb-4">
-                  <div className="h-5 bg-slate-700/50 rounded w-16" />
-                  <div className="h-5 bg-slate-700/50 rounded w-20" />
+                  <div className="h-5 bg-nq-surface rounded w-16" />
+                  <div className="h-5 bg-nq-surface rounded w-20" />
                 </div>
-                <div className="h-6 bg-slate-700/50 rounded w-3/4 mb-3" />
-                <div className="h-4 bg-slate-800/50 rounded w-full mb-2" />
-                <div className="h-4 bg-slate-800/50 rounded w-2/3 mb-5" />
-                <div className="h-10 bg-slate-800/50 rounded-xl" />
+                <div className="h-5 bg-nq-surface rounded w-3/4 mb-3" />
+                <div className="h-4 bg-nq-surface rounded w-full mb-2" />
+                <div className="h-4 bg-nq-surface rounded w-2/3 mb-5" />
+                <div className="h-9 bg-nq-surface rounded-lg" />
               </div>
             ))}
           </div>
         )}
 
-        {/* Problems Cards Grid */}
-        {!loading && (
+        {/* Problems Grid */}
+        {!loading && !error && (
           <>
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-4 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-nq-muted mb-4 px-0.5">
               <span>
-                Showing <strong className={dark ? 'text-white' : 'text-slate-900'}>
-                  {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}
-                </strong> of <strong className={dark ? 'text-white' : 'text-slate-900'}>{filtered.length}</strong> matching problems
+                Showing{' '}
+                <strong className="text-nq-text">
+                  {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–
+                  {Math.min(page * PAGE_SIZE, filtered.length)}
+                </strong>{' '}
+                of <strong className="text-nq-text">{filtered.length}</strong> matching problems
               </span>
-              <span>Page {page} of {totalPages}</span>
+              {(filter !== 'All' || selectedTag !== 'All' || selectedSource !== 'All' || search) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-nq-accent-text hover:underline"
+                >
+                  Clear active filters
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {paginated.map((p, i) => (
-                <div
-                  key={p._id}
-                  className={`border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group ${
-                    dark
-                      ? 'bg-slate-900/70 border-slate-800/80 hover:border-cyan-500/40 hover:shadow-cyan-500/5'
-                      : 'bg-white border-slate-200 hover:border-cyan-400 hover:shadow-slate-200'
-                  }`}
-                >
-                  <div>
-                    {/* Top Badge Row */}
-                    <div className="flex items-center justify-between mb-3.5">
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${diffStyle[p.difficulty] || diffStyle.Medium}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-400'}`} />
-                        <span>{p.difficulty}</span>
-                      </span>
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${sourceStyle[p.source] || 'text-slate-400 bg-slate-800 border-slate-700'}`}>
-                        {p.source || 'LeetCode'}
-                      </span>
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="text-base font-bold mb-2 group-hover:text-cyan-400 transition-colors line-clamp-1 flex items-center gap-1.5">
-                      <span className="text-slate-500 font-mono text-xs">#{(page - 1) * PAGE_SIZE + i + 1}</span>
-                      <span>{p.title}</span>
-                    </h3>
-
-                    {/* Description */}
-                    <p className={`text-xs line-clamp-2 leading-relaxed mb-4 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {p.description}
-                    </p>
-
-                    {/* Tags */}
-                    <div className="flex flex-wrap gap-1.5 mb-5">
-                      {p.tags?.slice(0, 3).map(t => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {paginated.map((p, i) => {
+                const isSolved = solvedSet.has(String(p._id))
+                const extLinks = getExternalSourceLinks(p)
+                return (
+                  <div
+                    key={p._id}
+                    className="border border-nq-border bg-nq-card hover:border-nq-border-strong rounded-2xl p-5 flex flex-col justify-between transition-colors group"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
                         <span
-                          key={t}
-                          className={`text-[11px] px-2.5 py-0.5 rounded-md border font-medium ${
-                            dark ? 'bg-[#0d1322] text-slate-400 border-slate-800' : 'bg-slate-100 text-slate-600 border-slate-200'
+                          className={`text-xs font-bold px-2.5 py-0.5 rounded-md border inline-flex items-center gap-1.5 ${
+                            diffStyle[p.difficulty] || diffStyle.Medium
                           }`}
                         >
-                          {t}
+                          <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-400'}`} aria-hidden="true" />
+                          <span>{p.difficulty}</span>
                         </span>
-                      ))}
-                      {p.timeComplexity && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">
-                          {p.timeComplexity}
+
+                        <div className="flex items-center gap-2">
+                          {isSolved && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Solved</span>
+                            </span>
+                          )}
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted">
+                            {p.source || 'LeetCode'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h2 className="text-base font-bold mb-2 text-nq-text group-hover:text-nq-accent-text transition-colors line-clamp-1 flex items-center gap-1.5">
+                        <span className="text-nq-subtle font-mono text-xs">
+                          #{(page - 1) * PAGE_SIZE + i + 1}
                         </span>
-                      )}
+                        <span className="truncate">{p.title}</span>
+                      </h2>
+
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {p.tags?.slice(0, 3).map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => {
+                              setSelectedTag(t)
+                              updateParams({ tag: t })
+                            }}
+                            className="text-[11px] px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted hover:text-nq-text font-medium"
+                          >
+                            {t}
+                          </button>
+                        ))}
+                        {p.timeComplexity && (
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-nq-surface border border-nq-border text-nq-accent-text font-mono">
+                            {p.timeComplexity}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* External reference links */}
+                      <div className="flex items-center gap-2 text-[11px] text-nq-subtle mb-4">
+                        <span>Ref:</span>
+                        {extLinks.map((refLink) => (
+                          <a
+                            key={refLink.label}
+                            href={refLink.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-nq-accent-text hover:underline"
+                          >
+                            <span>{refLink.label}</span>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-nq-border">
+                      <Link
+                        to={`/problems/${p._id}`}
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] px-3 py-2 rounded-lg transition-colors"
+                      >
+                        <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Solve</span>
+                      </Link>
+                      <Link
+                        to="/interview"
+                        state={{ problem: p }}
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong transition-colors"
+                      >
+                        <Mic className="w-3.5 h-3.5 text-nq-accent-text" aria-hidden="true" />
+                        <span>Mock AI</span>
+                      </Link>
                     </div>
                   </div>
-
-                  {/* Actions Footer */}
-                  <div className={`grid grid-cols-2 gap-2 pt-3 border-t ${
-                    dark ? 'border-slate-800/80' : 'border-slate-100'
-                  }`}>
-                    <Link
-                      to={`/problems/${p._id}`}
-                      className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 py-2.5 rounded-xl hover:shadow-md hover:shadow-cyan-500/25 active:scale-95 transition-all"
-                    >
-                      <Code2 className="w-3.5 h-3.5" />
-                      <span>Solve Problem</span>
-                    </Link>
-                    <Link
-                      to="/interview"
-                      state={{ problem: p }}
-                      className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2.5 rounded-xl border transition-all ${
-                        dark
-                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500 hover:text-white'
-                          : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-600 hover:text-white'
-                      }`}
-                    >
-                      <Mic className="w-3.5 h-3.5" />
-                      <span>Mock AI</span>
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
 
               {/* Empty State */}
               {filtered.length === 0 && (
-                <div className={`col-span-full text-center py-20 rounded-3xl border ${
-                  dark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
-                }`}>
-                  <Search className="w-12 h-12 mx-auto text-slate-500 mb-3" />
-                  <h3 className="text-lg font-bold">No Matching Problems Found</h3>
-                  <p className={`text-xs mt-1 ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    Try tweaking your search keywords, difficulty filter, or topic selections.
+                <div className="col-span-full text-center py-16 rounded-2xl border border-nq-border bg-nq-card">
+                  <Search className="w-10 h-10 mx-auto text-nq-muted mb-3" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-nq-text">No Matching Problems Found</h2>
+                  <p className="text-xs mt-1 text-nq-muted">
+                    Adjust your search keywords, difficulty filter, or topic selection.
                   </p>
                   <button
-                    onClick={() => { setSearch(''); setFilter('All'); setSelectedTag('All'); setSelectedSource('All'); }}
-                    className="mt-4 px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl shadow-md shadow-cyan-500/20 hover:opacity-95 transition"
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-4 px-5 py-2.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] rounded-lg hover:bg-[#38BDF8]"
                   >
                     Reset All Filters
                   </button>
@@ -386,52 +521,63 @@ export default function Problems() {
               )}
             </div>
 
-            {/* Pagination Bar */}
+            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 mt-10 flex-wrap">
+              <nav aria-label="Problem list pagination" className="flex items-center justify-center gap-2 mt-10 flex-wrap">
                 <button
+                  type="button"
                   disabled={page === 1}
-                  onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${
-                    dark ? 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-400' : 'bg-white border-slate-300 text-slate-700 hover:border-cyan-500'
-                  }`}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1))
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-nq-border bg-nq-card text-nq-text hover:border-nq-border-strong disabled:opacity-40"
                 >
-                  ← Prev
+                  Prev
                 </button>
                 {Array.from({ length: totalPages }, (_, idx) => idx + 1)
-                  .filter(pNum => pNum === 1 || pNum === totalPages || Math.abs(pNum - page) <= 2)
+                  .filter((pNum) => pNum === 1 || pNum === totalPages || Math.abs(pNum - page) <= 2)
                   .reduce((acc, pNum, idx, arr) => {
-                    if (idx > 0 && pNum - arr[idx - 1] > 1) acc.push('...');
-                    acc.push(pNum);
-                    return acc;
+                    if (idx > 0 && pNum - arr[idx - 1] > 1) acc.push('...')
+                    acc.push(pNum)
+                    return acc
                   }, [])
-                  .map((item, idx) => item === '...' ? (
-                    <span key={`dots-${idx}`} className="px-2 text-xs text-slate-500">...</span>
-                  ) : (
-                    <button
-                      key={item}
-                      onClick={() => { setPage(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                      className={`w-9 h-9 rounded-xl text-xs font-bold border transition ${
-                        page === item
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent shadow-md shadow-cyan-500/25'
-                          : dark
-                          ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-600'
-                          : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
+                  .map((item, idx) =>
+                    item === '...' ? (
+                      <span key={`dots-${idx}`} className="px-2 text-xs text-nq-subtle">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        aria-current={page === item ? 'page' : undefined}
+                        onClick={() => {
+                          setPage(item)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        className={`w-9 h-9 rounded-lg text-xs font-bold border transition-colors ${
+                          page === item
+                            ? 'bg-[#22D3EE] text-[#0B1017] border-transparent'
+                            : 'bg-nq-card border-nq-border text-nq-muted hover:text-nq-text'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
                 <button
+                  type="button"
                   disabled={page === totalPages}
-                  onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${
-                    dark ? 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-400' : 'bg-white border-slate-300 text-slate-700 hover:border-cyan-500'
-                  }`}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1))
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-nq-border bg-nq-card text-nq-text hover:border-nq-border-strong disabled:opacity-40"
                 >
-                  Next →
+                  Next
                 </button>
-              </div>
+              </nav>
             )}
           </>
         )}
@@ -439,4 +585,3 @@ export default function Problems() {
     </div>
   )
 }
-

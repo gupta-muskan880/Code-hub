@@ -51,9 +51,7 @@ function FeedbackDashboard({ score, onRestart, dark }) {
   ]
 
   return (
-    <div className={`min-h-screen pt-16 pb-12 transition-colors duration-200 ${
-      dark ? 'bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
-    }`}>
+    <div className={`min-h-screen pt-16 pb-12 transition-colors duration-200 bg-nq-bg text-nq-text`}>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         {/* Header */}
         <div className="text-center mb-10">
@@ -386,9 +384,7 @@ export default function Interview() {
   if (feedback) return <FeedbackDashboard score={feedback} onRestart={() => { setFeedback(null); setStarted(false); setHistory([]) }} dark={dark} />
 
   return (
-    <div className={`pt-16 h-screen flex flex-col overflow-hidden transition-colors duration-200 ${
-      dark ? 'bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
-    }`}>
+    <div className="pt-16 h-screen flex flex-col overflow-hidden transition-colors duration-200 bg-nq-bg text-nq-text">
       {/* End Modal */}
       {showEndConfirm && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">

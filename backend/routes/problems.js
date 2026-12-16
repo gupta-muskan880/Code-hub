@@ -42,6 +42,82 @@ router.get('/', async (req, res) => {
   }
 });
 
+router.get('/summary', async (req, res) => {
+  try {
+    let list = [];
+    if (isDBConnected()) {
+      list = await Problem.find({}, 'title difficulty tags source timeComplexity spaceComplexity')
+        .sort({ createdAt: 1 })
+        .lean();
+    } else {
+      const store = getFallbackStore();
+      list = (store.problems || []).map(p => ({
+        _id: p._id,
+        title: p.title,
+        difficulty: p.difficulty,
+        tags: p.tags || [],
+        source: p.source || 'LeetCode',
+        timeComplexity: p.timeComplexity || 'O(n)',
+        spaceComplexity: p.spaceComplexity || 'O(1)',
+      }));
+    }
+
+    const difficultyCounts = { Easy: 0, Medium: 0, Hard: 0 };
+    const tagCounts = {};
+    const sourceCounts = {};
+
+    for (const p of list) {
+      if (difficultyCounts[p.difficulty] !== undefined) {
+        difficultyCounts[p.difficulty]++;
+      }
+      for (const tag of p.tags || []) {
+        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+      }
+      const src = p.source || 'LeetCode';
+      sourceCounts[src] = (sourceCounts[src] || 0) + 1;
+    }
+
+    // Select a curated representative sample across difficulties & sources without descriptions
+    const preferredTitles = [
+      'Two Sum',
+      'Valid Anagram',
+      'Maximum Subarray',
+      'Group Anagrams',
+      'Binary Search',
+      'Merge Intervals',
+      'Course Schedule',
+      'Coin Change',
+    ];
+    const picked = [];
+    const pickedIds = new Set();
+
+    for (const title of preferredTitles) {
+      const match = list.find(p => p.title?.toLowerCase() === title.toLowerCase());
+      if (match && !pickedIds.has(String(match._id))) {
+        picked.push(match);
+        pickedIds.add(String(match._id));
+      }
+    }
+    for (const p of list) {
+      if (picked.length >= 8) break;
+      if (!pickedIds.has(String(p._id))) {
+        picked.push(p);
+        pickedIds.add(String(p._id));
+      }
+    }
+
+    res.json({
+      total: list.length,
+      difficultyCounts,
+      tagCounts,
+      sourceCounts,
+      popularProblems: picked,
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Error building problem summary', details: err.message });
+  }
+});
+
 router.get('/search', async (req, res) => {
   try {
     const { q = '', difficulty, tag, source } = req.query;

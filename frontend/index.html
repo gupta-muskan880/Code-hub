@@ -3,14 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="NexQode — Code Beyond Limits. Master DSA, ace technical interviews, and level up your coding skills." />
-    <title>NexQode — Code Beyond Limits.</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="NexQode — AI-powered DSA practice, adaptive code mentoring, and realistic mock technical interviews."
+    />
+    <title>NexQode — Think deeper. Code smarter. Get interview-ready.</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Anti-flicker: apply theme before React renders -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Anti-flicker: apply theme & color-scheme before React renders -->
     <script>
-      (function() {
-        const theme = localStorage.getItem('nexqode-theme') || 'dark';
-        document.documentElement.classList.add(theme);
+      (function () {
+        try {
+          var saved = localStorage.getItem('nexqode-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.add(theme);
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', theme);
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
       })();
     </script>
   </head>
