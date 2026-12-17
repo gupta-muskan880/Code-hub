@@ -1,214 +1,302 @@
 # NexQode — Technical Design
+> Post Phase-0 architecture. All new phases build on this foundation.
 
 ---
 
-## Architecture Overview
+## System Architecture
 
 ```
-Browser (React 19 + Vite)
+Browser (React 19 + Vite 8)
     │
-    │  HTTP (same-origin, JWT Bearer)
+    │  HTTP/same-origin proxy (Vite dev) or direct (prod)
+    │  Authorization: Bearer <JWT>
     ▼
 Express 5 Server (Node.js)
-    ├── Helmet + CORS + MongoSanitize + Rate Limiters
-    ├── routes/auth.js          — JWT auth
-    ├── routes/problems.js      — Problem CRUD
-    ├── routes/execute.js       — Code submission + judging
-    ├── routes/api.js           — Submissions, analytics, leaderboard, messages
-    ├── routes/ai.js            — AI chat, interview, analyze
-    ├── routes/user.js          — Bookmarks, notes, stats, badges
-    └── NEW routes (phased)
-         ├── routes/revision.js     — Spaced repetition
-         ├── routes/assessment.js   — Timed contests
-         └── routes/placement.js    — Placement readiness
+    ├── Helmet + CORS + MongoSanitize
+    ├── Rate limiters: auth(10/15m), ai(30/m), execute(20/m), general(200/15m)
+    ├── EXISTING routes:
+    │   ├── /auth (signup, login, logout, me)
+    │   ├── /problems (CRUD, summary, search)
+    │   ├── /execute (run, submit+judge)
+    │   ├── /api (submissions, analytics, leaderboard, messages)
+    │   ├── /ai (chat, interview, feedback, analyze)
+    │   └── /user (bookmarks, notes, solve, badges, stats)
     │
-    ├── MongoDB (Mongoose)
-    │    ├── User              — credentials, role
-    │    ├── Problem           — DSA problems + test cases (extended)
-    │    ├── Submission        — code runs + results
-    │    ├── UserData          — progress, bookmarks, badges, notes
-    │    ├── Message           — discussion
-    │    └── NEW models (phased)
-    │         ├── RevisionCard      — spaced repetition schedule
-    │         ├── Contest           — timed assessment sessions
-    │         └── MistakePattern    — AI mistake memory
+    ├── NEW routes (phased):
+    │   ├── /ai/dryrun          — Phase 1
+    │   ├── /ai/mistakes        — Phase 1
+    │   ├── /user/mistakes      — Phase 1
+    │   ├── /revision/*         — Phase 2
+    │   ├── /problems/companies — Phase 3
+    │   ├── /placement/*        — Phase 3
+    │   └── /contests/*         — Phase 4
+    │
+    ├── MongoDB (Mongoose 9)
+    │   ├── EXISTING: User, Problem (extended), Submission, UserData, Message
+    │   └── NEW (phased):
+    │       ├── RevisionCard    — Phase 2
+    │       ├── MistakePattern  — Phase 1
+    │       └── Contest         — Phase 4
     │
     └── External Services
-         ├── Piston API (code execution — primary)
-         ├── Judge0 / RapidAPI (code execution — fallback)
-         ├── Gemini 1.5 Flash (AI — primary)
-         └── Groq llama-3.3-70b (AI — fallback)
+        ├── Piston API (code execution — primary, free)
+        ├── Judge0/RapidAPI (code execution — optional fallback)
+        ├── Gemini 1.5 Flash (AI — primary)
+        └── Groq llama-3.3-70b (AI — fallback)
 ```
 
 ---
 
 ## New MongoDB Schemas
 
-### Problem (Extended)
-Add missing fields to existing schema:
+### MistakePattern (Phase 1)
 ```js
-testCases: [{
-  input: String,
-  expectedOutput: String,
-  isHidden: { type: Boolean, default: false }
-}]
-examples: [{
-  input: String,
-  output: String,
-  explanation: String
-}]
-constraints: [String]
-hints: [String]           // array replaces single 'hint' field
-editorial: String
-companies: [String]       // e.g. ['Google', 'Amazon', 'Meta']
-pattern: String           // e.g. 'Two Pointers', 'Sliding Window'
-similarProblems: [{ type: ObjectId, ref: 'Problem' }]
+{
+  userId:    String, required, indexed
+  pattern:   String, required        // "off-by-one", "null check missed", etc.
+  count:     Number, default 1
+  problems:  [{ problemId: ObjectId ref Problem, title: String, status: String }]
+  lastSeen:  Date
+  aiInsight: String                  // AI explanation of the pattern
+  timestamps
+}
 ```
 
-### RevisionCard (new)
+### RevisionCard (Phase 2) — SM-2 spaced repetition
 ```js
-userId: String, required, indexed
-problemId: ObjectId ref Problem, required
-easeFactor: Number, default 2.5         // SM-2 algorithm
-interval: Number, default 1             // days until next review
-repetitions: Number, default 0
-nextReviewDate: Date, required, indexed // query by date
-lastResult: String enum ['Again','Hard','Good','Easy']
-history: [{ date: Date, result: String, interval: Number }]
-timestamps
+{
+  userId:         String, required, indexed
+  problemId:      ObjectId ref Problem, required
+  problemTitle:   String
+  problemDifficulty: String
+  problemTags:    [String]
+  easeFactor:     Number, default 2.5    // SM-2 EF
+  interval:       Number, default 1      // days until next review
+  repetitions:    Number, default 0
+  nextReviewDate: Date, required, indexed
+  lastResult:     String enum ['Again','Hard','Good','Easy']
+  history: [{
+    date:     Date
+    result:   String
+    interval: Number
+  }]
+  timestamps
+}
 ```
 
-### MistakePattern (new)
+### Contest (Phase 4)
 ```js
-userId: String, required, indexed
-pattern: String, required              // e.g. 'off-by-one', 'null check'
-count: Number, default 1
-problemIds: [ObjectId ref Problem]     // which problems triggered this
-lastSeen: Date
-aiInsight: String                      // AI-generated explanation
-timestamps
+{
+  title:            String, required
+  description:      String, default ''
+  type:             String enum ['practice','weekly','battle'], default 'practice'
+  problems:         [ObjectId ref Problem]
+  durationMinutes:  Number, default 90
+  startTime:        Date
+  endTime:          Date
+  status:           String enum ['upcoming','active','ended'], default 'upcoming'
+  participants: [{
+    userId:     String
+    username:   String
+    score:      Number, default 0
+    solvedIds:  [String]
+    joinedAt:   Date
+    finishedAt: Date
+  }]
+  timestamps
+}
 ```
 
-### Contest (new)
+### Problem (Phase 3 — add fields)
 ```js
-title: String, required
-type: String enum ['weekly','practice','battle'], default 'practice'
-problems: [ObjectId ref Problem]
-startTime: Date
-endTime: Date
-durationMinutes: Number, default 90
-participants: [{ userId: String, score: Number, finishedAt: Date }]
-status: String enum ['upcoming','active','ended'], default 'upcoming'
-timestamps
+// Add to existing Problem schema:
+companies: [String]   // ['Google','Amazon','Meta','Microsoft','Apple','Adobe']
+pattern:   String     // 'Two Pointers', 'Sliding Window', 'BFS/DFS', etc.
 ```
 
-### UserData (Extended)
-Add to existing schema:
+### UserData (Phase 3 — add fields)
 ```js
-revisionQueue: [ObjectId ref RevisionCard]  // convenience index
-contestsEntered: [ObjectId ref Contest]
+// Add to existing UserData schema:
 placementScore: {
-  overall: Number,
-  byTopic: { type: Map, of: Number },
+  overall:     Number, default 0
+  byTopic:     Map<String, Number>
   lastUpdated: Date
 }
-mistakePatterns: [ObjectId ref MistakePattern]
 ```
 
 ---
 
-## New API Endpoints (phased)
+## New Frontend Routes (phased)
 
-### Phase 1 — Schema Fixes & Bug Fixes
-```
-(no new routes, all fixes to existing routes/schemas)
-```
+| Route | Page | Phase | Protected |
+|---|---|---|---|
+| `/visualize` | AlgorithmVisualizer | 1 | No |
+| `/revision` | SpacedRevision | 2 | Yes |
+| `/placement` | PlacementDashboard | 3 | Yes |
+| `/contests/:id` | ContestWorkspace | 4 | Yes |
+| `/cs-fundamentals` | CSFundamentals | 5 | No |
+| `/sql` | SQLPractice | 5 | No |
+| `/battle` | CodingBattle | 6 | Yes |
 
-### Phase 2 — AI Code Review & Dry Run
-```
-POST /ai/review          — AI code review (uses existing /ai/chat review mode)
-POST /ai/dryrun          — Step-by-step variable trace
-POST /ai/mistakes        — Analyze submission history for patterns
-GET  /user/mistakes      — Fetch user's mistake patterns
-```
+---
 
-### Phase 3 — Spaced Repetition
-```
-GET  /revision/due       — Problems due for review today
-POST /revision/rate      — Submit SM-2 rating (Again/Hard/Good/Easy)
-POST /revision/enqueue   — Add a problem to revision queue
-GET  /revision/stats     — Queue size, upcoming reviews
-```
+## New Backend API Endpoints (phased)
 
-### Phase 4 — Company + Placement
+### Phase 1 — AI Tools
 ```
-GET  /problems/companies     — List all unique company tags
-GET  /problems?company=X     — Filter problems by company
-GET  /placement/score        — Compute placement readiness score
-GET  /placement/gaps         — Topic areas below threshold
-```
+POST /ai/dryrun
+  Body: { code, language, input?, problemTitle? }
+  Returns: { steps: [{line, code, variables, note}], finalOutput, summary }
+  Auth: optional (aiLimiter)
 
-### Phase 5 — Contests
-```
-GET  /contests               — List contests (upcoming / active / ended)
-GET  /contests/:id           — Contest details + problems
-POST /contests/:id/join      — Join a contest
-POST /contests/:id/submit    — Submit during contest (timed window enforcement)
-GET  /contests/:id/leaderboard — Live contest standings
+POST /ai/mistakes
+  Body: { userId } — derived from JWT
+  Fetches last 50 submissions, sends to AI for pattern analysis
+  Returns: { patterns: [{ pattern, count, problems[], insight }] }
+  Auth: required (protect)
+
+GET /user/mistakes
+  Returns: saved MistakePattern[] for user
+  Auth: required (protect)
 ```
 
-### Phase 6 — Algorithm Visualization
+### Phase 2 — Spaced Repetition
 ```
-GET  /api/visualize/algorithms   — List visualizable algorithms
-(visualization is entirely frontend — no new backend routes needed)
+GET  /revision/due
+  Returns: RevisionCard[] with populated problem details where nextReviewDate <= today
+  Auth: required (protect)
+
+POST /revision/rate
+  Body: { cardId, result: 'Again'|'Hard'|'Good'|'Easy' }
+  Applies SM-2 algorithm, updates nextReviewDate
+  Auth: required (protect)
+
+POST /revision/enqueue
+  Body: { problemId }
+  Creates RevisionCard for user. Idempotent (no duplicate cards).
+  Auth: required (protect)
+
+GET  /revision/stats
+  Returns: { due, upcoming7days, totalCards, dueToday }
+  Auth: required (protect)
+```
+
+### Phase 3 — Company + Placement
+```
+GET /problems/companies
+  Returns: sorted unique company name array
+  Auth: none
+
+GET /problems?company=X
+  Adds company filter to existing paginated endpoint
+  Auth: none
+
+GET /placement/score
+  Computes 0-100 readiness from: solved%, difficulty distribution,
+  topic coverage (12 core topics), streak consistency
+  Returns: { overall, byTopic, gaps, recommendations }
+  Auth: required (protect)
+```
+
+### Phase 4 — Contests
+```
+GET  /contests
+  Returns all contests with status (upcoming/active/ended)
+  Auth: none
+
+GET  /contests/:id
+  Returns contest + problems (description only shown after joining)
+  Auth: none
+
+POST /contests/:id/join
+  Adds user to participants. Returns contest + problems.
+  Auth: required (protect)
+
+POST /contests/:id/submit
+  Validates now <= endTime (server-side). Runs judge. Awards score.
+  Auth: required (protect)
+
+GET  /contests/:id/leaderboard
+  Returns live standings sorted by score then finishedAt
+  Auth: none
 ```
 
 ---
 
-## Frontend New Routes (phased)
+## AI Design Principles (enforced across all phases)
+
+1. **All AI calls via backend** — no API key in frontend
+2. **Structured output** — `/ai/dryrun` and `/ai/mistakes` return validated JSON
+3. **Prompt injection guard** — 6-pattern blocklist on all `/ai/*` routes
+4. **Rate limiting** — existing aiLimiter (30/min) covers all new `/ai/*` routes
+5. **Fallback chain** — Gemini → Groq → static error; never fails silently with fake data
+6. **Context limits** — code truncated to 3KB for review/debug, 10KB for complexity
+7. **No fake data** — if AI returns unparseable JSON, return 422 with `unavailable: true`
+
+---
+
+## SM-2 Algorithm (Phase 2)
+
+Standard SM-2 implementation:
+```
+Again: interval = 1,     EF unchanged
+Hard:  interval = max(1, interval * 1.2), EF = max(1.3, EF - 0.15)
+Good:  interval = interval * EF,          EF unchanged
+Easy:  interval = interval * EF * 1.3,    EF = EF + 0.1
+
+New card: interval=1, EF=2.5, repetitions=0
+nextReviewDate = today + interval (days)
+```
+
+---
+
+## Visualization Engine Design (Phase 1)
+
+Pure frontend — no new backend routes needed.
 
 ```
-/revision              → SpacedRevision page (Phase 3)
-/placement             → PlacementDashboard page (Phase 4)
-/contests/:id          → ContestWorkspace page (Phase 5)
-/visualize             → AlgorithmVisualizer page (Phase 6)
-/cs-fundamentals       → CSFundamentals page (Phase 7)
-/sql                   → SQLPractice page (Phase 7)
+useVisualizer(algorithm, input) hook
+  → generateFrames(algorithm, input): Frame[]
+  → { frames, currentFrame, step, play, pause, prev, next, speed, reset }
+
+Frame: { step: number, description: string, state: AlgorithmState }
+
+AlgorithmState variants:
+  ArrayState:  { array: [{value, state: 'default'|'comparing'|'pivot'|'sorted'|'found'}], pointers: {name:idx} }
+  TreeState:   { nodes: [{id,value,left,right,state}] }
+  GraphState:  { nodes: [{id,state}], edges: [{from,to,state}], visited: Set }
+
+Supported algorithms (Phase 1):
+  Searching: LinearSearch, BinarySearch
+  Sorting:   BubbleSort, SelectionSort, MergeSort, QuickSort
+  Patterns:  TwoPointers, SlidingWindow
+  Graph:     BFS, DFS
 ```
 
 ---
 
-## AI Design Principles
+## Placement Score Formula (Phase 3)
 
-1. **All AI calls go through backend** — never expose keys to browser
-2. **Structured output via JSON mode** — `/ai/analyze` already returns JSON; dry run and mistake analysis will also return structured JSON
-3. **Prompt injection protection** — existing 6-pattern blocklist, extend for new endpoints
-4. **Rate limiting** — existing `aiLimiter` (30/min) applies to all `/ai/*` routes
-5. **Fallback chain** — Gemini → Groq → static error message; always degrades gracefully
-6. **Context size management** — truncate code to 3KB for review/debug, 10KB for complexity; truncate conversation history to last 12 turns for interview
+```
+score = (
+  solvedRatio * 25           // solved / total problems, max 25 pts
+  + difficultyScore * 30     // easy=1, medium=2, hard=3 weighted avg, normalized, max 30 pts
+  + topicCoverage * 25       // topics with ≥1 solve / 12 core topics, max 25 pts
+  + streakScore * 10         // min(streak/30, 1) * 10, max 10 pts
+  + consistencyScore * 10    // submissions in last 30 days / 30, max 10 pts
+)
 
----
-
-## Security Constraints (non-negotiable)
-
-1. User code is NEVER evaluated with `eval()`, `new Function()`, `vm.runInThisContext()`, or any server-side Node.js execution
-2. All code execution routes through Piston or Judge0 (external sandboxed runners)
-3. Code submissions are size-limited (50KB), language-whitelisted, and rate-limited
-4. Contest submissions enforce server-side time window validation — client-side timer is display-only
-5. Company tags on problems come only from seed data maintained by admins — no user-submitted company associations
-6. Placement scores are computed from real user submission data only — no interpolation or estimation
+Output: 0-100 integer, never interpolated, always from real submission data
+```
 
 ---
 
-## Design System Constraints
+## Security Constraints (non-negotiable across all phases)
 
-All new UI components must use:
-- Background: `#0B1017` (`var(--nq-bg)`)
-- Card background: `#111923` (`var(--nq-card)`)
-- Primary accent: `#22D3EE`
-- Text colors: `var(--nq-text)`, `var(--nq-text-secondary)`, `var(--nq-text-muted)`
-- Border: `var(--nq-border)` = `#263342`
-- Font families: Inter / Plus Jakarta Sans (UI), JetBrains Mono (code)
-- Lucide React icons only (no emojis in UI)
-- Support both dark and light themes via CSS custom properties
-- Tailwind classes via the existing `nq-*` color aliases
+1. User code NEVER evaluated with eval(), new Function(), vm.runInThisContext(), or any Node.js exec
+2. All execution through Piston or Judge0 (external sandboxed runners)
+3. Contest submissions enforce server-side `now <= endTime` validation
+4. Company tags assigned by admin-seeded data only — no user-submitted company associations
+5. Placement scores from real submission data only — no interpolation
+6. Hidden test cases never sent to client (sanitizeProblem enforces this)
+7. Reference solutions never sent to client (sanitizeProblem enforces this)

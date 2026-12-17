@@ -1,364 +1,389 @@
-# NexQode — Phased Implementation Plan
+# NexQode — Phased Implementation Tasks
+> Phase 0 is COMPLETE (commit f78aa7d). Phases 1–6 pending approval.
 
 ---
 
-## Phase 0 — Critical Bug Fixes & Schema Completion
-**Goal:** Fix known bugs and gaps before building anything new.  
-**Complexity:** Low  
-**Requires Approval Before:** Phase 1  
-**Estimated effort:** 2–3 hours
-
-### Tasks
-
-#### 0.1 Extend Problem schema (Backend)
-- Add `testCases[]`, `examples[]`, `constraints[]`, `hints[]`, `editorial`, `companies[]`, `pattern`, `similarProblems[]` fields to `models/Problem.js`
-- Migrate seed data to formal schema fields
-- **Acceptance:** `GET /api/problems/:id` returns populated `testCases`, `examples`, `constraints` for seeded problems
-
-#### 0.2 Fix interview feedback — replace hardcoded scores (Frontend + Backend)
-- Add `POST /ai/feedback` endpoint that takes `{ conversation: [], code, language, problemTitle }` and returns structured scores via AI
-- Replace static score object in `Interview.jsx` `endInterview()` with API call to `/ai/feedback`
-- **Acceptance:** Ending an interview session triggers a real AI call and returns a score object where values vary based on the actual conversation
-
-#### 0.3 Fix leaderboard rank in analytics (Backend)
-- In `GET /api/analytics`, compute `leaderboardRank` by counting users with more solved problems than the current user
-- **Acceptance:** Analytics KPI "Leaderboard Rank" shows an actual number, not `—`
-
-#### 0.4 Fix acceptance rate — replace hardcoded 82.5% (Backend)
-- Compute `accuracyRate` from `Submission.countDocuments({ userId, status: 'Accepted' }) / total submissions`
-- **Acceptance:** `GET /api/analytics` returns a computed percentage, not `'82.5%'`
-
-#### 0.5 Wire Discussion component into ProblemDetail (Frontend)
-- Import `Discussion.jsx` in `ProblemDetail.jsx`
-- Replace the "coming soon" placeholder in the Discussion tab with `<Discussion problemId={id} />`
-- **Acceptance:** Users can post and see messages on any problem page
-
-#### 0.6 Add mode selector to AIChatbot (Frontend)
-- Add a compact mode pill row in AIChatbot (Hint / Review / Debug / Complexity)
-- Send selected `mode` and `userCode` (from localStorage key) to `/ai/chat`
-- **Acceptance:** Selecting "Review" in the chatbot sends current editor code with `mode: 'review'`
-
-#### 0.7 Add "AI Review" button to ProblemDetail toolbar (Frontend)
-- Add a button in the editor toolbar that calls `/ai/chat` with `mode: 'review'` and the current code
-- Display result in a panel below the editor
-- **Acceptance:** Clicking "AI Review" returns code feedback without leaving the problem page
-
-#### 0.8 Fix JWT expiry to respect env var (Backend)
-- In `auth.js` `generateToken()`, use `process.env.JWT_EXPIRES_IN || '24h'`
-- **Acceptance:** Setting `JWT_EXPIRES_IN=7d` in `.env` changes token expiry
+## Status Legend
+- ✅ Done
+- 🔄 In Progress  
+- ⏳ Pending Approval
+- ❌ Not Started
 
 ---
 
-## Phase 1 — AI Code Review, Debugger & Dry Run
-**Goal:** Complete the partially-implemented AI code tools and add step-by-step dry run.  
-**Dependencies:** Phase 0 complete  
+## ✅ Phase 0 — Critical Bug Fixes (COMPLETE)
+
+All 7 bugs fixed and verified with 12/12 automated tests passing.
+
+| Task | Status | Commit |
+|---|---|---|
+| Extend Problem schema (testCases, examples, constraints, hints[], editorial) | ✅ | f78aa7d |
+| Fix hardcoded interview feedback scores | ✅ | f78aa7d |
+| Fix leaderboard rank always showing `—` | ✅ | f78aa7d |
+| Fix hardcoded 82.5% acceptance rate | ✅ | f78aa7d |
+| Wire Discussion component into ProblemDetail | ✅ | f78aa7d |
+| AIChatbot mode selector (4 modes) | ✅ | f78aa7d |
+| JWT expiry reads JWT_EXPIRES_IN env var | ✅ | f78aa7d |
+
+---
+
+## ⏳ Phase 1 — AI Code Tools + Algorithm Visualizer
+
+**Goal:** Complete the AI tooling (Dry Run, Mistake Memory, dedicated Review button) and add the algorithm visualizer page.  
+**Dependencies:** Phase 0 complete ✅  
 **Complexity:** Medium  
-**APIs needed:** Existing `/ai/chat` (extend modes), new `POST /ai/dryrun`
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 1.1 Add Dry Run AI endpoint (Backend)
-- `POST /ai/dryrun` — takes `{ code, language, input, problemTitle }`, returns structured JSON:
-  ```json
-  {
-    "steps": [
-      { "line": 3, "code": "const seen = new Map()", "variables": {"seen": "{}"}, "note": "Initialize hash map" },
-      ...
-    ],
-    "finalOutput": "[0, 1]",
-    "summary": "O(n) pass through array..."
-  }
-  ```
-- Use Gemini with `response_mime_type: application/json` where available
-- Max 100 steps to prevent runaway output
-- **Acceptance:** `POST /ai/dryrun` with a valid Two Sum solution returns a steps array
+#### 1.1 — `POST /ai/dryrun` endpoint
+- Body: `{ code, language, input?, problemTitle? }`
+- Sends code to AI with structured prompt requesting line-by-line trace
+- Returns validated JSON: `{ steps: [{line, code, variables: {}, note}], finalOutput, summary }`
+- Max 100 steps, max 3KB code, aiLimiter rate limited
+- Returns 422 if JSON parse fails (no fake data)
+- **Acceptance:** Calling with a Two Sum JavaScript solution returns ≥3 steps with variable state
 
-#### 1.2 Dry Run panel in ProblemDetail (Frontend)
-- New "Dry Run" tab in the bottom panel alongside Test Cases, Custom Input, Output
-- Shows step-through table: Line | Code | Variables | Note
-- Step forward/back controls (prev/next)
-- Variable state shown as formatted JSON
-- **Acceptance:** Clicking "Dry Run" steps through a submitted JavaScript solution line by line
+#### 1.2 — `POST /ai/mistakes` endpoint + MistakePattern model
+- Create `models/MistakePattern.js` with schema defined in design.md
+- Fetches last 50 Submission records for the authenticated user
+- Sends statuses and problem titles to AI for pattern analysis
+- Saves/updates MistakePattern documents
+- Returns `{ patterns: [{ pattern, count, problems[], insight }] }`
+- Requires protect middleware
+- **Acceptance:** User with ≥5 Wrong Answer submissions gets ≥1 pattern returned
 
-#### 1.3 AI Mistake Memory — backend (Backend)
-- `POST /ai/mistakes` — takes `{ userId }`, queries last 50 `Submission` records for the user, sends to AI for pattern analysis
-- Returns `{ patterns: [{ pattern: string, count: number, problemIds: [], insight: string }] }`
-- Saves to `MistakePattern` collection
-- `GET /user/mistakes` — returns saved mistake patterns for user
-- **Acceptance:** After 5+ submissions with Wrong Answer, calling `/ai/mistakes` returns at least one identified pattern
+#### 1.3 — `GET /user/mistakes` endpoint
+- Returns saved MistakePattern[] for authenticated user, sorted by count desc
+- **Acceptance:** Returns empty array for new user; returns saved patterns after /ai/mistakes called
 
-#### 1.4 Mistake Memory display (Frontend)
-- New "Mistake Patterns" card in Dashboard
-- Shows top 3 recurring mistake patterns with AI insight
-- Links to relevant problems for targeted practice
-- **Acceptance:** Dashboard shows a "Recurring Mistakes" section when the user has ≥5 submissions
+### Frontend Tasks
+
+#### 1.4 — Dry Run panel in ProblemDetail
+- New "Dry Run" tab in the bottom panel (alongside Test Cases, Custom Input, Output)
+- Calls `POST /ai/dryrun` with current editor code and language
+- Step table: Line | Code Snippet | Variables | Note
+- Prev / Next / Play (auto-step 1s delay) / Pause / Reset controls
+- Variable state rendered as pretty JSON
+- Loading skeleton, error state
+- **Acceptance:** Clicking Dry Run for a JavaScript solution shows ≥3 steps
+
+#### 1.5 — AI Review button in ProblemDetail toolbar
+- Add "Review" button to editor toolbar (next to Run, Submit)
+- Calls `POST /ai/chat` with `mode: 'review'` and current code
+- Shows result in a slide-up panel below the editor
+- Dismiss button to close the panel
+- **Acceptance:** Clicking Review returns code feedback without leaving the problem page
+
+#### 1.6 — Mistake Patterns card in Dashboard
+- New card below the stats cards
+- Fetches `GET /user/mistakes`
+- Shows top 3 patterns with count, AI insight, link to practice
+- Empty state: "Submit more problems to discover patterns"
+- Loading skeleton
+- **Acceptance:** Card renders without error; shows empty state for new user
+
+#### 1.7 — Algorithm Visualizer page
+- New route `/visualize`
+- Pure frontend — no new backend routes
+- `useVisualizer(algorithm, input)` custom hook generating animation frames
+- Algorithms to implement (Phase 1):
+  - Binary Search, Linear Search
+  - Bubble Sort, Selection Sort, Merge Sort, Quick Sort
+  - Two Pointers (example: Two Sum), Sliding Window (example: Max Subarray)
+- `ArrayVisualizer` component: colored bars, pointer labels, state highlighting
+- Controls: Prev / Next / Play / Pause / Speed slider (0.5x – 3x) / Reset
+- Input panel: custom array, target value where applicable
+- Step description text below visualizer
+- Algorithm selector grouped by category
+- Link from TopicExplorer cards to relevant visualization
+- **Acceptance:** QuickSort on [5,2,8,1,9] shows correct pivot selection and partition steps
+
+#### 1.8 — Register new routes in App.jsx
+- Add `/visualize` → `<AlgorithmVisualizer />`
+- Add `/visualize` to Footer and Navbar links under "Tools"
+
+### Tests (Phase 1)
+- `POST /ai/dryrun` returns 400 on empty code
+- `POST /ai/dryrun` returns 422 on AI parse failure (mock)
+- `POST /ai/mistakes` returns 400 without JWT
+- `GET /user/mistakes` returns 401 without JWT
+- `GET /user/mistakes` returns `[]` for new user
+- Vite production build passes
 
 ---
 
-## Phase 2 — Spaced Repetition Revision System
-**Goal:** Build a personalized SM-2 spaced-repetition queue.  
-**Dependencies:** Phase 0 complete  
+## ⏳ Phase 2 — Spaced Repetition Revision System
+
+**Goal:** SM-2 based revision scheduler.  
+**Dependencies:** Phase 1 complete  
 **Complexity:** Medium  
-**New model:** `RevisionCard`
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 2.1 RevisionCard model (Backend)
-- Create `models/RevisionCard.js` with SM-2 fields: `userId`, `problemId`, `easeFactor`, `interval`, `repetitions`, `nextReviewDate`, `lastResult`, `history[]`
+#### 2.1 — RevisionCard model
+- Create `models/RevisionCard.js` per design.md schema
 - **Acceptance:** Model validates and saves correctly
 
-#### 2.2 Revision API endpoints (Backend)
-- `GET /revision/due` — returns problems where `nextReviewDate <= today` for the user (populated with problem title/difficulty/tags)
-- `POST /revision/rate` — takes `{ cardId, result: 'Again'|'Hard'|'Good'|'Easy' }`, applies SM-2 algorithm, updates `nextReviewDate` and `easeFactor`
-- `POST /revision/enqueue` — takes `{ problemId }`, creates a RevisionCard for the user
-- `GET /revision/stats` — returns `{ due: n, upcoming7days: n, totalCards: n }`
-- Auto-enqueue: when a submission is `Wrong Answer` or `Time Limit Exceeded`, auto-add to revision queue
-- **Acceptance:** Rating a card "Again" keeps interval at 1 day; "Easy" doubles the interval
+#### 2.2 — Revision API endpoints
+- `GET /revision/due` — cards where `nextReviewDate <= today`, populated with problem title/difficulty/tags
+- `POST /revision/rate` — SM-2 update per design.md formula
+- `POST /revision/enqueue` — idempotent, creates card if not already in queue
+- `GET /revision/stats` — `{ due, upcoming7days, totalCards }`
+- Mount at `/revision` in index.js with protect middleware
 
-#### 2.3 Revision page (Frontend)
-- New route `/revision`
-- Shows today's review queue with problem cards
-- Rating buttons: Again (red) / Hard (orange) / Good (teal) / Easy (green)
-- Progress bar showing cards remaining today
-- Empty state: "You're all caught up for today!"
-- **Acceptance:** Completing all due cards shows the empty state
+#### 2.3 — Auto-enqueue on Wrong Answer
+- In `execute.js` submit handler: if `finalStatus !== 'Accepted'`, call `POST /revision/enqueue` internally
+- **Acceptance:** A wrong answer submission creates a RevisionCard with interval=1
 
-#### 2.4 Revision entry points (Frontend)
-- After submitting a Wrong Answer: show "Added to revision queue" toast
-- Dashboard: "Due for Review" count badge on a new card linking to `/revision`
-- Problems page: bookmark icon shows a "review scheduled" indicator if problem is in queue
-- **Acceptance:** A wrong answer submission adds the card and shows a toast
+### Frontend Tasks
+
+#### 2.4 — Spaced Revision page
+- Route `/revision` (ProtectedRoute)
+- Fetches `GET /revision/due` on mount
+- Problem cards showing: title, difficulty, tags, days since last attempt
+- Rating row: Again (red) / Hard (orange) / Good (teal) / Easy (green) buttons
+- Progress: "X of Y done today" progress bar
+- Empty state: "All caught up! Check back tomorrow." with due count badge
+- **Acceptance:** Rating last card shows empty state
+
+#### 2.5 — Dashboard "Due for Review" badge
+- New stat card in Dashboard: "Due for Review" count from `GET /revision/stats`
+- Clicking navigates to `/revision`
+- **Acceptance:** Shows accurate count after a wrong answer submission
+
+#### 2.6 — Wrong Answer toast integration
+- After WA submission in ProblemDetail: show toast "Added to revision queue" with link to `/revision`
+- **Acceptance:** WA submission shows the toast within 1s
+
+### Tests (Phase 2)
+- SM-2 algorithm unit tests (Again → interval=1, Easy → interval increases, EF bounded)
+- `POST /revision/rate` returns 400 without cardId
+- `POST /revision/enqueue` is idempotent (second call returns same card, no duplicate)
+- `GET /revision/due` returns 401 without JWT
+- Build passes
 
 ---
 
-## Phase 3 — Company-Wise Prep & Placement Dashboard
+## ⏳ Phase 3 — Company-Wise Prep + Placement Dashboard
+
 **Goal:** Company-tagged problems and a placement readiness score.  
-**Dependencies:** Phase 0 (Problem schema extension)  
-**Complexity:** Medium
+**Dependencies:** Phase 0 (Problem schema has companies[] field ready to add)  
+**Complexity:** Medium  
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 3.1 Seed company tags into problems (Backend)
-- Add `companies[]` field data to seed problems (based on publicly known interview problem categories, not scraped/unauthorized content)
+#### 3.1 — Add companies[] and pattern to Problem schema
+- Extend Problem.js: `companies: [String]`, `pattern: String`
+
+#### 3.2 — Seed company tags
+- Add company assignments to seed problems based on well-known public domain knowledge (not scraped from paid sources)
 - Companies: Google, Amazon, Microsoft, Meta, Apple, Adobe, Flipkart, Infosys, TCS, Wipro
-- Source: Assign companies based on problem category and difficulty patterns from public domain knowledge — not copied from LeetCode premium or any paid source
-- **Acceptance:** `GET /problems?company=Google` returns problems tagged with Google
 
-#### 3.2 Company filter in Problems page (Frontend)
-- Add "Company" filter row in Problems.jsx (similar to existing topic tag row)
-- `GET /problems/companies` to fetch unique company list
+#### 3.3 — `GET /problems/companies` endpoint
+- Returns sorted unique array of company names from all problems
+- **Acceptance:** Returns at least 5 company names after seeding
+
+#### 3.4 — Add company filter to `GET /problems`
+- Add `?company=X` filter to paginated endpoint
+- **Acceptance:** `?company=Google` returns only Google-tagged problems
+
+#### 3.5 — `GET /placement/score` endpoint
+- Computes 0-100 score per formula in design.md
+- Returns `{ overall, byTopic: {tag: score}, gaps: [tag], recommendations: [string] }`
+- Requires protect middleware
+- **Acceptance:** User with 0 solves returns 0; user with 50+ medium/hard across 10 topics returns >70
+
+#### 3.6 — Extend UserData schema (placementScore field)
+
+### Frontend Tasks
+
+#### 3.7 — Company filter in Problems page
+- Add "Company" filter row below existing tag filters
+- Fetches `GET /problems/companies`
 - URL-synced: `?company=Amazon`
-- **Acceptance:** Selecting a company filter reduces the problem list correctly
+- **Acceptance:** Selecting a company updates URL and filters problems
 
-#### 3.3 Company prep page (Frontend)
-- New section in Roadmaps or standalone route `/roadmaps?tab=companies`
-- Grid of company cards (logo-less — just name + color initial, no unauthorized brand assets)
-- Each card shows: problem count, difficulty breakdown, avg solved %
-- **Acceptance:** Clicking a company card navigates to filtered problem list
+#### 3.8 — Company prep section in Roadmaps
+- New "By Company" tab in Roadmaps page
+- Grid of company cards (name, problem count, difficulty breakdown)
+- Clicking navigates to `/problems?company=X`
+- **Acceptance:** Each company card shows accurate count
 
-#### 3.4 Placement readiness score (Backend)
-- `GET /placement/score` — computes a placement readiness score (0–100) based on:
-  - Total solved % of repository
-  - Difficulty distribution (more Hard = higher score)
-  - Topic coverage (solved at least 1 problem in each of 12 core topics)
-  - Streak consistency
-  - No fake company match — just overall readiness metric
-- `GET /placement/gaps` — returns topics where user has solved 0 problems
-- **Acceptance:** A user who has solved 0 problems gets score 0; a user who has solved 50+ medium/hard problems covering 10+ topics scores above 70
+#### 3.9 — Placement Dashboard page
+- Route `/placement` (ProtectedRoute)
+- Circular progress meter (0–100)
+- 12-topic coverage bar chart: solved/total per topic
+- Gap analysis list: topics with 0 solved, links to filtered problems
+- Recommendations list from API
+- **Acceptance:** Page loads and shows 0 score for new user
 
-#### 3.5 Placement Dashboard page (Frontend)
-- New route `/placement`
-- Circular progress meter (0–100 readiness score)
-- Topic coverage heatmap: 12 topics × solved/total bar
-- "Gap Analysis" list: topics with 0 solved, links to filtered problems
-- **Acceptance:** Page loads and shows a 0 score for a new user
+### Tests (Phase 3)
+- `GET /problems/companies` returns array
+- `GET /problems?company=Google` returns problems with Google tag
+- `GET /placement/score` returns 401 without JWT
+- `GET /placement/score` returns `{ overall: 0 }` for new user
+- Build passes
 
 ---
 
-## Phase 4 — Timed Assessment Simulator
-**Goal:** Functional timed coding contests.  
-**Dependencies:** Phases 0, 3  
+## ⏳ Phase 4 — Timed Assessment Simulator
+
+**Goal:** Functional practice contests with server-enforced timer.  
+**Dependencies:** Phase 0  
 **Complexity:** High  
-**New model:** `Contest`
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 4.1 Contest model (Backend)
-- `models/Contest.js` with `title`, `type`, `problems[]`, `startTime`, `endTime`, `durationMinutes`, `participants[]`, `status`
-- **Acceptance:** Model saves and queries correctly
+#### 4.1 — Contest model
+- Create `models/Contest.js` per design.md schema
 
-#### 4.2 Contest seed data (Backend)
-- Add 3 practice contests to seed: "Arrays Blitz" (3 easy/medium problems, 60 min), "Graph Sprint" (3 medium/hard, 90 min), "DP Challenge" (3 hard, 120 min)
-- **Acceptance:** `GET /contests` returns 3 practice contests
+#### 4.2 — Seed practice contests
+- 3 seeded contests: "Arrays Blitz" (60min, 3 problems), "Graph Sprint" (90min, 3 problems), "DP Challenge" (120min, 3 problems)
+- Status: 'active' so they can be joined immediately for practice
 
-#### 4.3 Contest API (Backend)
-- `GET /contests` — list all with status
-- `GET /contests/:id` — contest + problems (descriptions only shown after joining)
-- `POST /contests/:id/join` — adds user to participants, records `joinedAt`
-- `POST /contests/:id/submit` — validates that `now <= endTime`; runs judge; awards partial score per problem
-- `GET /contests/:id/leaderboard` — returns live standings sorted by score, then finishedAt
-- **Acceptance:** Submitting after `endTime` returns HTTP 403
+#### 4.3 — Contest API
+- `GET /contests` — list with status
+- `GET /contests/:id` — contest details (problems shown only after join)
+- `POST /contests/:id/join` — adds participant, returns problems
+- `POST /contests/:id/submit` — validates `now <= endTime`; runs judge via `runCode`; updates participant score
+- `GET /contests/:id/leaderboard` — sorted by score then finishedAt
+- Mount at `/contests` in index.js
 
-#### 4.4 Contest list page (Frontend)
-- Replace static Contests.jsx with real data from `GET /contests`
-- Status badges: Upcoming / Active / Ended
-- Each contest card: title, duration, problem count, difficulty range, participant count
+#### 4.4 — Replace Contests.jsx placeholder
+- Fetches `GET /contests` on mount
+- Contest cards: title, type badge, duration, problem count, participant count, status badge
 - **Acceptance:** 3 practice contests display correctly
 
-#### 4.5 Contest workspace (Frontend)
-- Route `/contests/:id`
-- Server-synced countdown timer (derives remaining time from `endTime - now`, not client-managed)
-- Problem switcher (numbered tabs like A, B, C)
+#### 4.5 — Contest workspace page
+- Route `/contests/:id` (ProtectedRoute)
+- Server-synced countdown timer (`endTime - Date.now()`)
+- Problem switcher (tabs A, B, C)
 - Monaco editor with language selector
-- Submit locked after `endTime` (server enforces independently)
-- Live leaderboard sidebar (polls `GET /contests/:id/leaderboard` every 30s)
-- **Acceptance:** Timer reaches 0 and disables the Submit button
+- Run (uses existing `/api/execute`) and Submit buttons
+- Submit disabled when `timeRemaining <= 0` (client) + server enforces independently
+- Leaderboard sidebar polling every 30s
+- **Acceptance:** Timer shows countdown; Submit blocked after expiry
+
+### Tests (Phase 4)
+- `POST /contests/:id/submit` returns 403 after endTime
+- `POST /contests/:id/join` returns 401 without JWT
+- `GET /contests` returns 3 practice contests after seed
+- Build passes
 
 ---
 
-## Phase 5 — Algorithm Visualization
-**Goal:** Visual, step-by-step algorithm animations.  
-**Dependencies:** None (pure frontend)  
-**Complexity:** High  
-**No new backend routes needed**
+## ⏳ Phase 5 — CS Fundamentals + SQL Practice
 
-### Tasks
-
-#### 5.1 Visualizer engine (Frontend)
-- Build a generic `useVisualizer(algorithm, input)` hook that generates animation frames
-- Each frame: `{ step: number, description: string, state: object }`
-- Support algorithms:
-  - Linear Search, Binary Search
-  - Bubble Sort, Selection Sort, Merge Sort, Quick Sort
-  - BFS, DFS (on adjacency list graph)
-  - Two Pointers, Sliding Window
-- **Acceptance:** Binary Search on `[1,3,5,7,9]` with target `7` generates correct frames
-
-#### 5.2 Array visualizer component (Frontend)
-- `ArrayVisualizer` component: renders colored bars/cells
-- Cell states: default, comparing (amber), pivot (purple), sorted (emerald)
-- Prev / Next / Play / Pause / Speed controls
-- Input: custom array and target value
-- **Acceptance:** Merge Sort visualization shows correct merge steps
-
-#### 5.3 Tree visualizer component (Frontend)
-- `TreeVisualizer` component: SVG-based binary tree
-- Node states: default, visiting (amber), found (emerald), visited (slate)
-- **Acceptance:** BFS traversal highlights nodes in correct order
-
-#### 5.4 Visualizer page (Frontend)
-- Route `/visualize`
-- Algorithm selector (grouped: Searching, Sorting, Graph, Patterns)
-- Input panel with custom data
-- Visualization canvas
-- Step description text
-- Link from TopicExplorer cards to relevant algorithm visualizations
-- **Acceptance:** Page is accessible and renders without errors on all screen sizes
-
----
-
-## Phase 6 — CS Fundamentals & SQL Practice
 **Goal:** Broaden beyond DSA into full placement preparation.  
 **Dependencies:** Phase 0  
-**Complexity:** High
+**Complexity:** High  
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 6.1 CS Fundamentals data (Backend)
-- Add `type: 'cs-theory'` to Problem model (or separate `CSQuestion` model)
-- Seed 30+ questions across: Operating Systems (10), Computer Networks (10), DBMS (10), System Design concepts (5)
-- Questions are original content — no reproduction of copyrighted material
-- Format: title, question text, options (MCQ), correctAnswer, explanation, topic
-- **Acceptance:** `GET /problems?type=cs-theory&topic=OS` returns OS questions
+#### 5.1 — CS Theory question type in Problem schema
+- Add `type: { type: String, enum: ['dsa','cs-theory','sql'], default: 'dsa' }` to Problem model
+- Add `options: [String]`, `correctAnswer: String` for MCQ support
 
-#### 6.2 SQL runner (Backend)
-- `POST /api/sql/run` — takes `{ query, problemId }`, runs against in-memory SQLite (via `better-sqlite3`)
-- SQL problems have an embedded schema definition (CREATE TABLE statements) that runs first
-- Output: `{ columns: [], rows: [], error: null }`
-- Security: allowlist of SQL commands (SELECT only for most problems; no DROP/CREATE/INSERT in user queries)
-- **Acceptance:** A SELECT query on a seeded table returns correct rows
+#### 5.2 — Seed CS theory questions
+- 30+ original MCQ questions: OS (10), Networks (10), DBMS (10), System Design (5)
+- Original content — no reproduction of copyrighted material
 
-#### 6.3 CS Fundamentals page (Frontend)
+#### 5.3 — `POST /api/sql/run` endpoint
+- Takes `{ query, schemaSQL }`, runs against in-memory SQLite (`better-sqlite3`)
+- Security: allowlist of commands (SELECT only); no DROP/CREATE/INSERT in user query
+- Returns `{ columns, rows, error }`
+
+#### 5.4 — Seed SQL problems with embedded schema definitions
+
+### Frontend Tasks
+
+#### 5.5 — CS Fundamentals page
 - Route `/cs-fundamentals`
 - Tab navigation: OS / Networks / DBMS / System Design / Behavioral
-- MCQ card UI with submit + explanation reveal
-- Progress: X of Y questions answered correctly per topic
+- MCQ card: question, 4 options, submit → reveal correct answer + explanation
+- Topic progress: X/Y correct per section
 - **Acceptance:** Answering an MCQ shows the correct answer and explanation
 
-#### 6.4 SQL Practice page (Frontend)
+#### 5.6 — SQL Practice page
 - Route `/sql`
-- Split view: problem description (left) + SQL editor (right, Monaco with SQL syntax)
-- Run query button → renders result table
+- Split view: problem description (left) + Monaco SQL editor (right)
+- Run query → renders result table or error
 - Expected output comparison
-- **Acceptance:** Correct SQL query shows "Accepted" state
+- **Acceptance:** A correct SELECT query shows "Accepted"
+
+### Tests (Phase 5)
+- `POST /api/sql/run` with DROP TABLE returns 400
+- `POST /api/sql/run` with valid SELECT returns columns + rows
+- CS theory questions fetchable with `?type=cs-theory`
+- Build passes
 
 ---
 
-## Phase 7 — Real-Time Coding Battle
+## ⏳ Phase 6 — Real-Time Coding Battles
+
 **Goal:** Head-to-head real-time problem solving.  
 **Dependencies:** Phases 0, 4  
-**Complexity:** Very High  
-**Requires:** WebSocket (Socket.io)
+**Complexity:** Very High — requires WebSocket (Socket.io)  
+**Requires approval before starting**
 
-### Tasks
+### Backend Tasks
 
-#### 7.1 WebSocket server (Backend)
+#### 6.1 — Socket.io integration
 - Add `socket.io` to Express server
-- Events: `battle:create`, `battle:join`, `battle:start`, `battle:submit`, `battle:end`
-- Room-based: each battle is a room with 2 participants
-- Server-authoritative timer and score
-- **Acceptance:** Two clients in the same room see each other's status updates in <1s
+- Events: `battle:create`, `battle:join`, `battle:start`, `battle:submit`, `battle:end`, `battle:status`
+- Room-based: 2 participants per room
+- Server-authoritative timer
 
-#### 7.2 Battle API (Backend)
-- `POST /battles/create` — creates a battle room with a random Medium problem
-- `POST /battles/join/:code` — joins with invite code
-- `POST /battles/submit` — judged submission, emits result to both participants
+#### 6.2 — Battle API
+- `POST /battles/create` — creates room with random Medium problem, returns invite code
+- `POST /battles/join/:code` — joins room
+- `POST /battles/submit` — judged submission, emits result to both participants via socket
 - `GET /battles/history` — user's past battles
-- **Acceptance:** A battle ends correctly when one user submits an Accepted solution
 
-#### 7.3 Battle UI (Frontend)
-- Route `/battle`
-- Lobby: Create Battle / Join with code
-- Battle workspace: dual-pane showing your editor and opponent's status (typing indicator, test results)
-- Real-time opponent progress (number of tests passing)
-- **Acceptance:** When one player submits AC, both players see the "Winner" announcement
+### Frontend Tasks
 
----
+#### 6.3 — Battle lobby page (`/battle`)
+- Create Battle / Join with code
+- Shows opponent connection status
 
-## Implementation Priority (Recommended order)
+#### 6.4 — Battle workspace
+- Dual-pane: your Monaco editor + opponent progress panel
+- Real-time opponent status (typing indicator, test cases passing count via socket)
+- Winner announcement when one player gets AC
 
-```
-Phase 0  → Fix bugs first          (prerequisites for everything)
-Phase 1  → AI Review + Dry Run     (high value, low risk)
-Phase 2  → Spaced Repetition       (high retention value, self-contained)
-Phase 3  → Company + Placement     (placement-prep positioning)
-Phase 4  → Timed Contests          (engagement + retention)
-Phase 5  → Algorithm Visualization (learning depth)
-Phase 6  → CS Fundamentals + SQL   (placement completeness)
-Phase 7  → Real-time Battle        (viral / social, complex)
-```
+### Tests (Phase 6)
+- Socket connection established
+- Two clients in same room see status updates
+- Build passes
 
 ---
 
-## Acceptance Criteria Summary
+## Implementation Order
 
-Each phase is considered complete when:
-1. All listed tasks are implemented
-2. The backend compiles and starts without errors (`npm run dev`)
-3. The frontend builds without errors (`npm run build`)
-4. Each acceptance criterion listed per task passes manually
-5. No existing features are broken (run smoke tests: login, solve a problem, view dashboard)
+```
+Phase 0  ✅ Complete
+Phase 1  ⏳ AI Dry Run + Mistake Memory + Visualizer (approve first)
+Phase 2  ⏳ Spaced Repetition (approve after Phase 1 verified)
+Phase 3  ⏳ Company Prep + Placement Dashboard (approve after Phase 2)
+Phase 4  ⏳ Timed Contests (approve after Phase 3)
+Phase 5  ⏳ CS Fundamentals + SQL (approve after Phase 4)
+Phase 6  ⏳ Real-Time Battles (approve after Phase 5)
+```
 
 ---
 
 ## What Will NOT Be Built
 
-| Excluded Feature | Reason |
+| Excluded | Reason |
 |---|---|
 | Scraping LeetCode/GFG problem content | Unauthorized reproduction |
-| Company interview statistics | No verified data source |
+| Actual company hiring data or statistics | No verified source |
 | AI-generated "sample company questions" | Cannot verify accuracy |
-| Browser-based code execution (eval/Function) | Security risk |
-| User-uploaded problem test cases visible to others | Privacy/data quality |
-| Social features (follow, friend) | Out of scope |
+| Browser-side eval/Function code execution | Security risk |
 | Payment / premium tier | Out of scope |
+| Social follow/friend features | Out of scope |
