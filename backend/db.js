@@ -121,6 +121,16 @@ function loadFallbackFile() {
     try {
       const data = JSON.parse(fs.readFileSync(fallbackFilePath, 'utf8'));
       fallbackStore = { ...fallbackStore, ...data };
+      // Normalize collections so any writer (server or test runner) sees and
+      // persists a complete store shape — partial files must never drop data.
+      if (!Array.isArray(fallbackStore.users)) fallbackStore.users = [];
+      if (!Array.isArray(fallbackStore.submissions)) fallbackStore.submissions = [];
+      if (!Array.isArray(fallbackStore.messages)) fallbackStore.messages = [];
+      if (!Array.isArray(fallbackStore.codingProfiles)) fallbackStore.codingProfiles = [];
+      if (!Array.isArray(fallbackStore.codingSnapshots)) fallbackStore.codingSnapshots = [];
+      if (!fallbackStore.userData || typeof fallbackStore.userData !== 'object') {
+        fallbackStore.userData = {};
+      }
       if (!fallbackStore.problems || fallbackStore.problems.length === 0) {
         fallbackStore.problems = seedData.map((p, idx) => ({ ...p, _id: 'prob_' + (idx + 1) }));
       } else if (fallbackStore.problems.length < seedData.length) {
@@ -137,6 +147,12 @@ function loadFallbackFile() {
     }
   }
 }
+
+// Always hydrate from disk at module load — including when the app is required
+// by the test runner (where initDB()/initFallbackData() are intentionally
+// skipped). This prevents any process from saving a store that was never
+// loaded, which previously clobbered persisted users and messages.
+loadFallbackFile();
 
 function saveFallbackFile() {
   try {
