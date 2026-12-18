@@ -15,6 +15,11 @@ import {
   Crown,
   Award,
   Mic,
+  Brain,
+  AlertCircle,
+  RefreshCw,
+  TrendingDown,
+  ChevronRight,
 } from 'lucide-react'
 import api from '../api'
 import { useAuth } from '../context/AuthContext'
@@ -52,6 +57,12 @@ export default function Dashboard() {
   const [recentSubs, setRecentSubs] = useState([])
   const [loading, setLoading] = useState(true)
 
+  // AI Mistake Memory
+  const [mistakes, setMistakes] = useState([])
+  const [mistakesLoading, setMistakesLoading] = useState(false)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [mistakesError, setMistakesError] = useState(null)
+
   useEffect(() => {
     api
       .get('/daily-challenge')
@@ -80,10 +91,40 @@ export default function Dashboard() {
         })
         .catch((err) => console.error('Dashboard data fetch error:', err))
         .finally(() => setLoading(false))
+
+      // Load saved mistake patterns (empty until /ai/mistakes has been run)
+      setMistakesLoading(true)
+      api.get('/user/mistakes')
+        .then((r) => setMistakes(r.data?.patterns || []))
+        .catch(() => setMistakes([]))
+        .finally(() => setMistakesLoading(false))
     } else {
       setLoading(false)
     }
   }, [token])
+
+  // Trigger AI analysis of submission history, then refresh saved patterns
+  const analyzeMistakes = async () => {
+    if (analyzing) return
+    setAnalyzing(true)
+    setMistakesError(null)
+    try {
+      const res = await api.post('/ai/mistakes', {})
+      if (res.data?.unavailable) {
+        setMistakesError(res.data.error || 'AI analysis unavailable right now.')
+      }
+      const fresh = await api.get('/user/mistakes')
+      setMistakes(fresh.data?.patterns || [])
+    } catch (err) {
+      setMistakesError(
+        err.response?.data?.error ||
+        err.response?.data?.message ||
+        'Could not analyze mistakes. Try again shortly.'
+      )
+    } finally {
+      setAnalyzing(false)
+    }
+  }
 
   useEffect(() => {
     const tick = () => {
@@ -280,6 +321,76 @@ export default function Dashboard() {
               </Link>
             </div>
           </div>
+        </div>
+
+        {/* AI Mistake Memory */}
+        <div className="p-6 rounded-2xl border border-nq-border bg-nq-card mb-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <Brain className="w-4 h-4 text-rose-400" aria-hidden="true" />
+              <span>Recurring Mistake Patterns</span>
+            </h2>
+            <button
+              onClick={analyzeMistakes}
+              disabled={analyzing}
+              className="px-3.5 py-2 text-[11px] font-bold rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+            >
+              {analyzing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{mistakes.length > 0 ? 'Re-analyze History' : 'Analyze My Mistakes'}</span>
+            </button>
+          </div>
+
+          {mistakesLoading ? (
+            <div className="animate-pulse space-y-3">
+              <div className="h-16 bg-nq-surface rounded-xl" />
+              <div className="h-16 bg-nq-surface rounded-xl" />
+            </div>
+          ) : mistakesError ? (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-900/20 p-4 text-xs text-rose-300">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{mistakesError}</span>
+            </div>
+          ) : mistakes.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {mistakes.slice(0, 3).map((m) => (
+                <div key={m._id || m.pattern} className="p-4 rounded-xl border border-nq-border bg-nq-surface flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-rose-300 leading-snug">{m.pattern}</p>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 shrink-0">
+                      ×{m.count}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-nq-muted leading-relaxed line-clamp-4">
+                    {m.aiInsight || 'No insight recorded for this pattern yet.'}
+                  </p>
+                  {m.problems?.length > 0 && (
+                    <div className="mt-auto pt-2 flex flex-wrap gap-1.5">
+                      {m.problems.slice(0, 3).map((pr, i) => (
+                        <Link
+                          key={i}
+                          to="/problems"
+                          className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-nq-border bg-nq-card text-nq-muted hover:text-nq-accent-text hover:border-nq-accent-text/40 truncate max-w-[140px]"
+                          title={pr.title}
+                        >
+                          {pr.title || 'Problem'}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <Brain className="w-9 h-9 mx-auto text-nq-subtle mb-2" aria-hidden="true" />
+              <p className="text-xs text-nq-muted font-semibold">No mistake patterns detected yet.</p>
+              <p className="text-[11px] text-nq-subtle mt-1">
+                {recentSubs.length >= 3
+                  ? 'Click "Analyze My Mistakes" to scan your submission history with AI.'
+                  : 'Submit at least 3 solutions (accepted or not) to unlock pattern analysis.'}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Recent Submissions */}

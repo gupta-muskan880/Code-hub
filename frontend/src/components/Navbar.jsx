@@ -4,6 +4,7 @@ import {
   Code2,
   Map,
   Mic,
+  Network,
   Trophy,
   Sun,
   Moon,
@@ -25,6 +26,7 @@ import NexQodeLogo from './NexQodeLogo'
 const primaryLinks = [
   { to: '/problems', label: 'Practice', icon: Code2 },
   { to: '/roadmaps', label: 'DSA Roadmaps', icon: Map },
+  { to: '/visualize', label: 'Visualizer', icon: Network },
   { to: '/interview', label: 'AI Interview', icon: Mic },
   { to: '/contests', label: 'Contests', icon: Trophy, status: 'Soon' },
 ]

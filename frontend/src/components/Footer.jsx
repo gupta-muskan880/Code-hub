@@ -13,6 +13,7 @@ function GitHubIcon({ className = 'w-4 h-4' }) {
 const productLinks = [
   { label: 'Practice Problems', to: '/problems' },
   { label: 'DSA Roadmaps', to: '/roadmaps' },
+  { label: 'Algorithm Visualizer', to: '/visualize' },
   { label: 'AI Mock Interview', to: '/interview' },
   { label: 'Contests (Coming Soon)', to: '/contests' },
 ]

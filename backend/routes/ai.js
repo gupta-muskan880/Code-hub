@@ -3,6 +3,10 @@ const router = express.Router();
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const Groq = require('groq-sdk');
 const { aiLimiter } = require('../middleware/rateLimiter');
+const { protect } = require('./auth');
+const Submission = require('../models/Submission');
+const MistakePattern = require('../models/MistakePattern');
+const { isDBConnected, getFallbackStore } = require('../db');
 
 let geminiClient = null;
 let groqClient = null;
@@ -286,6 +290,98 @@ Return exactly this JSON structure:
   } catch (err) { next(err); }
 });
 
+// /ai/dryrun — step-by-step variable trace for a code snippet
+router.post('/dryrun', aiLimiter, async (req, res, next) => {
+  try {
+    const { code, language = 'JavaScript', input = '', problemTitle = '' } = req.body;
+
+    if (!code?.trim()) return res.status(400).json({ error: 'Code is required' });
+    if (code.length > 10000) return res.status(400).json({ error: 'Code too long (max 10KB)' });
+
+    const context = problemTitle ? `Problem: "${problemTitle}"\n` : '';
+    const inputLine = input?.trim() ? `Sample input: ${input.trim().slice(0, 200)}\n` : '';
+
+    const systemPrompt = `You are a CS professor performing a dry run (manual execution trace) of code.
+${context}${inputLine}
+RULES:
+1. Trace the code line by line, tracking all variable states.
+2. Skip blank lines and pure comment lines.
+3. Use the sample input if provided; otherwise use a simple illustrative input.
+4. Keep each step's note to one clear sentence.
+5. Cap at 30 steps maximum.
+6. ONLY return valid JSON — no markdown fences, no extra text.
+
+Return exactly this structure:
+{
+  "steps": [
+    {
+      "line": <1-based line number>,
+      "code": "<the actual code on that line, trimmed>",
+      "variables": { "<varName>": "<current value as string>" },
+      "note": "<one sentence explaining what happens>"
+    }
+  ],
+  "finalOutput": "<what the program prints or returns>",
+  "summary": "<2-3 sentence explanation of the algorithm's approach and complexity>"
+}`;
+
+    const userMessage = `Trace this ${language} code:\n\`\`\`${language.toLowerCase()}\n${code.slice(0, 3000)}\n\`\`\``;
+
+    // Prefer Groq (faster) for structured output; fall back to Gemini
+    let rawReply = null;
+    if (groqClient) {
+      try {
+        const response = await groqClient.chat.completions.create({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMessage },
+          ],
+          max_tokens: 2000,
+          temperature: 0.1, // very low for deterministic trace
+        });
+        rawReply = response.choices[0]?.message?.content;
+      } catch (e) {
+        console.warn('Groq dryrun failed, trying Gemini:', e.message);
+      }
+    }
+    if (!rawReply) {
+      rawReply = await callAI(systemPrompt, userMessage);
+    }
+
+    // Parse and validate the JSON response
+    try {
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON in response');
+      const result = JSON.parse(jsonMatch[0]);
+
+      // Validate and normalize steps array
+      if (!Array.isArray(result.steps) || result.steps.length === 0) {
+        throw new Error('No steps in result');
+      }
+
+      // Clamp to 30 steps, ensure each step has required fields
+      result.steps = result.steps.slice(0, 30).map((s, i) => ({
+        line:      typeof s.line === 'number' ? s.line : i + 1,
+        code:      typeof s.code === 'string' ? s.code.trim() : '',
+        variables: s.variables && typeof s.variables === 'object' ? s.variables : {},
+        note:      typeof s.note === 'string' ? s.note : '',
+      }));
+
+      result.finalOutput = result.finalOutput ?? '';
+      result.summary     = result.summary ?? '';
+
+      return res.json(result);
+    } catch (parseErr) {
+      console.warn('Dry run parse failed:', parseErr.message, '\nRaw:', rawReply?.slice(0, 300));
+      return res.status(422).json({
+        error: 'AI could not generate a trace for this code. Try simplifying the snippet.',
+        unavailable: true,
+      });
+    }
+  } catch (err) { next(err); }
+});
+
 // /ai/analyze — complexity analysis returning structured JSON
 router.post('/analyze', aiLimiter, async (req, res, next) => {
   try {
@@ -308,6 +404,143 @@ router.post('/analyze', aiLimiter, async (req, res, next) => {
         optimizations: []
       });
     }
+  } catch (err) { next(err); }
+});
+
+// /ai/mistakes — analyse submission history for recurring error patterns
+// Requires auth so we know whose submissions to fetch.
+router.post('/mistakes', aiLimiter, protect, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    // ── Gather last 50 non-accepted submissions ──────────────────────────────
+    const NON_ACCEPTED = [
+      'Wrong Answer', 'Time Limit Exceeded', 'Memory Limit Exceeded',
+      'Runtime Error', 'Compilation Error',
+    ];
+
+    let recentSubs = [];
+    if (isDBConnected()) {
+      recentSubs = await Submission
+        .find({ userId, status: { $in: NON_ACCEPTED } })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .select('problemTitle status language code createdAt')
+        .lean();
+    } else {
+      const store = getFallbackStore();
+      recentSubs = (store.submissions || [])
+        .filter(s => s.userId === userId && NON_ACCEPTED.includes(s.status))
+        .slice(0, 50);
+    }
+
+    if (recentSubs.length < 3) {
+      return res.json({
+        patterns: [],
+        message: 'Submit at least 3 non-accepted solutions to unlock mistake analysis.',
+      });
+    }
+
+    // ── Build a compact summary for the AI (no raw code — just metadata) ─────
+    const submissionSummary = recentSubs.map(s => ({
+      title:    s.problemTitle || 'Unknown',
+      status:   s.status,
+      language: s.language,
+      // Send only the first 400 chars of code — enough for pattern detection
+      codeSnippet: (s.code || '').slice(0, 400),
+    }));
+
+    const systemPrompt = `You are an expert CS tutor analyzing a student's coding mistakes.
+
+RULES:
+1. Identify 2-5 distinct recurring error PATTERNS from these submissions.
+2. Each pattern must be backed by evidence in the data — no fabrication.
+3. Focus on algorithmic/logic errors, not language syntax trivia.
+4. Keep each aiInsight to 2-3 actionable sentences.
+5. ONLY return valid JSON — no markdown, no extra text.
+
+Return exactly this structure:
+{
+  "patterns": [
+    {
+      "pattern": "<short label, e.g. 'Off-by-one in loop bounds'>",
+      "count": <number of submissions that show this pattern>,
+      "problems": [
+        { "title": "<problem title>", "status": "<status>" }
+      ],
+      "aiInsight": "<2-3 sentences: what causes this, how to fix it>"
+    }
+  ]
+}`;
+
+    const userMessage = `Submission history (${recentSubs.length} non-accepted submissions):\n${JSON.stringify(submissionSummary, null, 2)}`;
+
+    // Prefer Groq; fall back to Gemini
+    let rawReply = null;
+    if (groqClient) {
+      try {
+        const response = await groqClient.chat.completions.create({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user',   content: userMessage  },
+          ],
+          max_tokens: 1200,
+          temperature: 0.2,
+        });
+        rawReply = response.choices[0]?.message?.content;
+      } catch (e) {
+        console.warn('Groq mistakes failed, trying Gemini:', e.message);
+      }
+    }
+    if (!rawReply) rawReply = await callAI(systemPrompt, userMessage);
+
+    // ── Parse AI response ────────────────────────────────────────────────────
+    let parsed;
+    try {
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON in response');
+      parsed = JSON.parse(jsonMatch[0]);
+      if (!Array.isArray(parsed.patterns)) throw new Error('No patterns array');
+    } catch (parseErr) {
+      console.warn('Mistakes parse failed:', parseErr.message);
+      return res.status(422).json({
+        error: 'AI could not parse mistake patterns. Try again after more submissions.',
+        unavailable: true,
+      });
+    }
+
+    // ── Persist / upsert patterns in MongoDB (or fallback store) ────────────
+    const savedPatterns = [];
+    for (const p of parsed.patterns.slice(0, 5)) {
+      if (!p.pattern?.trim()) continue;
+      const doc = {
+        userId,
+        pattern:   p.pattern.trim(),
+        count:     Math.max(1, Number(p.count) || 1),
+        problems:  (p.problems || []).slice(0, 10).map(pr => ({
+          title:  pr.title  || '',
+          status: pr.status || 'Wrong Answer',
+        })),
+        lastSeen:  new Date(),
+        aiInsight: p.aiInsight || '',
+      };
+
+      if (isDBConnected()) {
+        // Upsert by userId + pattern label
+        const saved = await MistakePattern.findOneAndUpdate(
+          { userId, pattern: doc.pattern },
+          { $set: doc },
+          { upsert: true, new: true }
+        );
+        savedPatterns.push(saved);
+      } else {
+        // Fallback: store in memory (not persisted across restarts)
+        savedPatterns.push({ _id: 'mp_' + Date.now() + Math.random(), ...doc });
+      }
+    }
+
+    res.json({ patterns: savedPatterns });
   } catch (err) { next(err); }
 });
 

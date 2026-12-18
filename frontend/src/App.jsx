@@ -11,6 +11,7 @@ import Problems from './pages/Problems'
 import ProblemDetail from './pages/ProblemDetail'
 import Roadmaps from './pages/Roadmaps'
 import Contests from './pages/Contests'
+import AlgorithmVisualizer from './pages/AlgorithmVisualizer'
 import InfoPage from './pages/InfoPage'
 import Dashboard from './pages/Dashboard'
 import Analytics from './pages/Analytics'
@@ -54,6 +55,7 @@ function AppContent() {
           <Route path="/problems" element={<Problems />} />
           <Route path="/problems/:id" element={<ProblemDetail />} />
           <Route path="/roadmaps" element={<Roadmaps />} />
+          <Route path="/visualize" element={<AlgorithmVisualizer />} />
           <Route path="/contests" element={<Contests />} />
           <Route path="/about" element={<InfoPage page="about" />} />
           <Route path="/contact" element={<InfoPage page="contact" />} />

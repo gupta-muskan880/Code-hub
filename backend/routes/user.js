@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Problem = require('../models/Problem');
 const UserData = require('../models/UserData');
+const MistakePattern = require('../models/MistakePattern');
 const { isDBConnected, getFallbackStore, saveFallbackStore } = require('../db');
 const { protect } = require('./auth');
 
@@ -299,6 +300,26 @@ router.get('/stats', protect, async (req, res) => {
       mediumCount: uData.mediumCount || 0,
       hardCount: uData.hardCount || 0,
     });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Mistake Patterns ──────────────────────────────────────────────────────────
+// GET /user/mistakes — returns saved patterns sorted by count desc
+router.get('/mistakes', protect, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    if (isDBConnected()) {
+      const patterns = await MistakePattern
+        .find({ userId })
+        .sort({ count: -1, lastSeen: -1 })
+        .limit(10)
+        .lean();
+      return res.json({ patterns });
+    }
+    // Fallback: nothing persisted in memory across restarts — return empty
+    res.json({ patterns: [] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -27,7 +27,7 @@ All 7 bugs fixed and verified with 12/12 automated tests passing.
 
 ---
 
-## ⏳ Phase 1 — AI Code Tools + Algorithm Visualizer
+## ✅ Phase 1 — AI Code Tools + Algorithm Visualizer (COMPLETE — verified via API smoke tests + production build; AI-dependent outputs additionally require valid GEMINI/GROQ keys)
 
 **Goal:** Complete the AI tooling (Dry Run, Mistake Memory, dedicated Review button) and add the algorithm visualizer page.  
 **Dependencies:** Phase 0 complete ✅  
@@ -367,7 +367,7 @@ All 7 bugs fixed and verified with 12/12 automated tests passing.
 
 ```
 Phase 0  ✅ Complete
-Phase 1  ⏳ AI Dry Run + Mistake Memory + Visualizer (approve first)
+Phase 1  ✅ Complete (AI content generation requires valid provider keys)
 Phase 2  ⏳ Spaced Repetition (approve after Phase 1 verified)
 Phase 3  ⏳ Company Prep + Placement Dashboard (approve after Phase 2)
 Phase 4  ⏳ Timed Contests (approve after Phase 3)
