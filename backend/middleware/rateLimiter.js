@@ -36,4 +36,13 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { authLimiter, aiLimiter, executeLimiter, generalLimiter };
+// 10 requests per minute — for external provider sync endpoints (/api/coding-profiles/:id/sync)
+const providerLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: { success: false, message: 'Too many synchronization requests, please try again shortly.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { authLimiter, aiLimiter, executeLimiter, generalLimiter, providerLimiter };

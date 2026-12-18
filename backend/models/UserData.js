@@ -20,7 +20,10 @@ const userDataSchema = new mongoose.Schema({
     earnedAt: { type: Date, default: Date.now }
   }],
   streak: { type: Number, default: 0 },
-  lastSolvedDate: { type: Date }
+  lastSolvedDate: { type: Date },
+  // Universal Coding Profile — consent-gated public sharing (Phase 1, additive)
+  publicProfileEnabled: { type: Boolean, default: false },
+  publicHandle: { type: String, default: null }
 }, { timestamps: true });
 
 module.exports = mongoose.model("UserData", userDataSchema);

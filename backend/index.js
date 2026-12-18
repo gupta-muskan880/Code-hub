@@ -79,6 +79,7 @@ const userRouter = require('./routes/user');
 const apiRouter = require('./routes/api');
 const aiRouter = require('./routes/ai');
 const executeRouter = require('./routes/execute');
+const codingProfilesRouter = require('./routes/codingProfiles');
 
 // Auth-specific rate limiters applied to individual endpoints
 app.use('/login', authLimiter);
@@ -96,6 +97,7 @@ app.use('/user', userRouter);
 app.use('/api', apiRouter);
 app.use('/ai', aiRouter);
 app.use('/execute', executeRouter);
+app.use('/api/coding-profiles', codingProfilesRouter);
 
 // Daily Challenge Route
 app.get('/daily-challenge', async (req, res) => {
@@ -138,6 +140,13 @@ app.get('/', (req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 CodeHub API running on port ${PORT}`);
-});
+
+// Export the app for integration tests (supertest); bind the port only when
+// executed directly (dev/prod), never when required by the test runner.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 CodeHub API running on port ${PORT}`);
+  });
+}
+
+module.exports = { app };
