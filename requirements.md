@@ -1,165 +1,126 @@
-# NexQode — Platform Requirements
-> Generated after full post-Phase-0 codebase audit. Every claim maps to actual code.
-> Last updated: Phase 0 complete (f78aa7d)
+# NexQode — Requirements Specification
+> Phase 0 output. Every statement below was verified against the repository at commit `9062c4f`
+> (working tree clean, baseline tests green on 2026-12-15). Nothing here is assumed.
 
 ---
 
-## Current Technology Stack
+## 1. Verified Technology Stack
 
-| Layer | Technology |
+| Layer | Verified technology |
 |---|---|
-| Frontend | React 19, Vite 8, Tailwind 3, Monaco Editor, Recharts, React Router 7, Lucide React |
-| Backend | Node.js, Express 5, MongoDB + Mongoose 9, JWT, Zod, bcryptjs |
-| AI | Gemini 1.5 Flash (primary) → Groq llama-3.3-70b (fallback) |
-| Execution | Piston API (primary) → Judge0 via RapidAPI (optional fallback) |
-| Auth | bcrypt (salt 12), JWT (env-configurable expiry, default 24h), role: user/admin |
-| State | React Context (AuthContext, ThemeContext), localStorage (code autosave, theme) |
-| Styling | Tailwind + CSS custom properties (dark/light theme via nq-* tokens) |
+| Frontend runtime | React 19.2.5, Vite 8.0.8 (`@vitejs/plugin-react` 6) |
+| Styling | Tailwind CSS 3.4.19 with `nq-*` token aliases + CSS custom properties (dark/light) |
+| Editor | `@monaco-editor/react` 4.7.0 |
+| Charts | Recharts 3.8.1 |
+| Routing | react-router-dom 7.14.1 |
+| UI extras | lucide-react 1.46, react-hot-toast, react-markdown, react-resizable-panels, axios |
+| Auth client | JWT via AuthContext (`@clerk/clerk-react` is installed but NOT wired — no Clerk usage in src) |
+| Backend runtime | Node.js (CommonJS), Express 5.2.1 |
+| Database | MongoDB via Mongoose 9.4.1 with `local_db.json` resilient fallback store |
+| Auth server | jsonwebtoken 9 + bcryptjs 3, Zod 4.6.7 request validation |
+| AI providers | `@google/generative-ai` 0.24.1 (Gemini 1.5 Flash, primary) + `groq-sdk` 1.1.2 (llama-3.3-70b, fallback) |
+| Code execution | Piston public API (primary) → Judge0 via RapidAPI (optional fallback) — external sandboxes only |
+| Security middleware | helmet 8.3 (CSP disabled), CORS allow-list from `ALLOWED_ORIGINS`, express-mongo-sanitize, express-rate-limit (4 tiers) |
 
----
+## 2. Verified Existing Database Models (backend/models)
 
-## Existing Routes (App.jsx)
+| Model | Key fields (verified) |
+|---|---|
+| `User` | username, email (unique), bcrypt password, role `user/admin` |
+| `Problem` | title, difficulty enum, description, tags[], source, complexities, hint + hints[], approach, editorial, solution/solutions{js,py,cpp,java}, starterCode{...}, examples[], constraints[], testCases[{input,expectedOutput,isHidden}] |
+| `Submission` | userId, problemId, problemTitle, code, language, status enum (7 values), runtime, memory, testsPassed/totalTests — indexed on userId/problemId |
+| `UserData` | userId (unique), bookmarks[], notes[], solvedProblems[], easy/medium/hard counts, badges[], streak, lastSolvedDate |
+| `Message` | userId, username, problemId, text, likes |
+| `MistakePattern` | userId, pattern label, count, problems[{title,status}], lastSeen, aiInsight |
 
-| Path | Component | Protected |
+## 3. Verified Existing API Surface
+
+**Auth (`/`)**: `POST /signup`, `POST /login`, `POST /logout`, `GET /me` (auth), `GET /admin/users` (auth+admin).
+**Problems (`/problems`, `/api/problems`)**: `GET /` (paginated; difficulty/tag/source/search filters), `GET /summary`, `GET /search`, `GET /:id` (solutions + hidden test cases stripped), `POST /` (admin).
+**Execution**: `POST /api/execute` (run, optional auth, executeLimiter), `POST /execute/submit` (auth; judges against non-hidden test cases, saves Submission, awards streak/badges).
+**AI (`/ai`)**: `POST /chat` (6 modes), `POST /interview` (multi-turn), `POST /feedback` (real AI-evaluated interview scores, 422 unavailable path), `POST /dryrun` (line-by-line trace), `POST /analyze` (complexity JSON), `POST /mistakes` (auth; pattern analysis).
+**User (`/user`)**: bookmark toggle, bookmarks list, note CRUD, solve+streak, badges, stats, `GET /mistakes` (auth).
+**API (`/api`)**: submissions CRUD/me/per-problem, `GET /analytics` (computed accuracyRate + leaderboardRank), `GET /leaderboard`, discussion messages (create/list/delete).
+**Standalone**: `GET /daily-challenge`, `GET /health`, `GET /`.
+
+## 4. Verified Existing Frontend Routes & Navigation
+
+Routes: `/`, `/problems`, `/problems/:id`, `/roadmaps`, `/visualize`, `/contests` (static placeholder), `/interview`, `/leaderboard`, info pages (`/about|/contact|/privacy|/terms`), auth pages, protected `/dashboard`, `/analytics`, `/badges`, `/bookmarks`.
+Navbar primary nav: Practice, DSA Roadmaps, Visualizer, AI Interview, Contests(Soon). User menu: Dashboard/Analytics/Leaderboard/Bookmarks/Badges.
+Components present: AIChatbot (4-mode selector), Discussion (wired), Visualizers (Array+Graph renderers), ProtectedRoute, Navbar/Footer, TopicExplorer, BentoFeatures, HeroCodePreview, PopularProblemsSection.
+Hooks present: `useVisualizer` (deterministic frame generators for Linear/Binary Search, Bubble/Selection/Merge/Quick Sort, Two Pointers, Sliding Window, BFS, DFS + playback controls).
+
+## 5. Feature Classification (new spec vs. current state)
+
+### Feature 1 — Universal Coding Profile: **MISSING**
+No ConnectedProfile/CodingStatsSnapshot models, no provider services, no profile pages. Only per-platform external reference links exist in PopularProblemsSection.
+
+### Feature 2 — SQL Playground: **MISSING**
+No SQL models/routes/UI. (Earlier plan-phase existed on paper only.) No SQLite dependency installed.
+
+### Feature 3 — Interactive Code Visualizer: **PARTIAL**
+Existing: `/visualize` page, deterministic trace engine, 10 algorithms, play/pause/step/speed/reset, custom array/target/window inputs, complexity labels.
+Missing per new spec: Insertion Sort; Stack/Queue; Linked List; BST; Heap; Dijkstra; Topological Sort; Recursion (call-stack frames); DP table visualization incl. 0/1 Knapsack and LCS; current code-line highlighting; variable tracking panel; comparison/operation counters; `VisualizerProgress`/`SavedVisualization` persistence.
+
+### Feature 4 — Adaptive AI Interview: **PARTIAL**
+Existing: multi-turn AI interviewer (Groq primary/Gemini fallback), voice I/O via Web Speech API, Monaco editor + submit-gating, real AI feedback endpoint with validated structured scores + practice-assessment disclaimer, per-problem flow.
+Missing per new spec: topic/category selection (10 categories), difficulty/role/duration selection, interview timer, interview history persistence (InterviewSession/Message/Evaluation), adaptive follow-up/difficulty escalation logic, performance report page, category-scoped evaluation dimensions.
+
+### Feature 5 — AI Mistake Memory: **PARTIAL**
+Existing: MistakePattern model, `POST /ai/mistakes` (history analysis, unlock gate ≥3 non-accepted), `GET /user/mistakes`, Dashboard patterns card with analyze action; AI-dry-run and review modes in editor + chatbot.
+Missing per new spec: deterministic mistake classification pipeline on every submission (15 spec categories with evidence + confidence), MistakeRecord/MistakeSummary/RevisionTask models, dedup keys, async AI enrichment decoupled from submission flow, mistake notebook UI with dispute/delete, frequency charts, topic weaknesses, revision scheduler with 1/3/7/15/30-day intervals, improvement history, spaced-repetition Revision Center page.
+
+### Feature 6 — Internship & Application Tracker: **MISSING**
+No career models/routes/UI anywhere.
+
+## 6. External API Availability Findings (Phase 0 research)
+
+| Integration | Status | Decision |
 |---|---|---|
-| `/` | Home | No |
-| `/problems` | Problems | No |
-| `/problems/:id` | ProblemDetail | No |
-| `/roadmaps` | Roadmaps | No |
-| `/contests` | Contests (placeholder) | No |
-| `/interview` | Interview | No |
-| `/leaderboard` | Leaderboard | No |
-| `/dashboard` | Dashboard | Yes |
-| `/analytics` | Analytics | Yes |
-| `/badges` | Badges | Yes |
-| `/bookmarks` | Bookmarks | Yes |
-| `/login` | Login | No |
-| `/signup` | Signup | No |
-| `/about`, `/contact`, `/privacy`, `/terms` | InfoPage | No |
+| GitHub REST API | Public, documented; unauthenticated 60 req/h per IP, authenticated 5,000 req/h | Use unauthenticated first; optional `GITHUB_API_TOKEN` env for higher limits (free) |
+| Codeforces API | Official public HTTP API (`user.info`, `user.rating`, `contest.standings`), no key required | Integrate live stats + rating history |
+| LeetCode | No official public REST API; GraphQL endpoint is undocumented/unauthorized for third-party aggregation | Profile URL link + clearly-labeled manual stats entry only — no scraping |
+| GeeksforGeeks | No public API | Profile link + manual stats only |
+| HackerRank | No public stats API | Profile link + manual stats only |
+| CodeChef | No public API | Profile link + manual stats only |
+| Internship listings | No authorized free aggregate API; official portals (company career pages, government/research programs) publish listings individually | Admin-curated `Internship` documents with source URL + lastVerified; users may add private manual entries; no scraping |
+| Gemini / Groq | Already integrated server-side | Reuse; keys stay in backend `.env` |
+| Piston / Judge0 | Already integrated | Reuse for SQL-free code execution paths |
+| better-sqlite3 | Free OSS, in-process SQLite | SQL sandbox (in-memory DB per request) — requires native build step |
+| Web Speech API | Browser-native (already used) | Reuse for voice interview |
+| Google Calendar | OAuth scope required | Deferred — optional Phase 7 item, explicit user authorization only |
+| Redis + BullMQ | Free OSS but adds infrastructure | Deferred — use an in-process async queue (post-response `setImmediate` + TTL cache) in Phase 5; swap-in path documented |
 
----
+No paid services are proposed. Any future paid integration will be requested for approval first.
 
-## Existing Backend API Endpoints
+## 7. Non-Functional & Security Requirements (with current-state audit)
 
-### Auth (`/`)
-- `POST /signup` — Zod-validated, bcrypt hashed
-- `POST /login` — returns JWT
-- `POST /logout` — stateless
-- `GET /me` — requires protect middleware
-- `GET /admin/users` — requires protect + adminOnly
-
-### Problems (`/problems`, `/api/problems`)
-- `GET /` — paginated, filtered (difficulty, tag, source, search), solutions stripped
-- `GET /summary` — counts, tagCounts, sourceCounts, popularProblems (no solutions)
-- `GET /search` — query params: q, difficulty, tag, source
-- `GET /:id` — single problem, solutions stripped, hidden testCases removed
-- `POST /` — admin only create
-
-### Execute (`/execute`, `/api/execute`)
-- `POST /api/execute` — run code (Piston/Judge0), language whitelisted, 50KB cap
-- `POST /execute/submit` — judge against testCases, save Submission, award streak/badges
-
-### AI (`/ai`)
-- `POST /ai/chat` — modes: hint, review, complexity, debug, explain, general
-- `POST /ai/interview` — multi-turn with Groq (Gemini fallback)
-- `POST /ai/feedback` — real AI-generated structured interview scores (Phase 0 fix)
-- `POST /ai/analyze` — returns JSON {timeComplexity, spaceComplexity, explanation, optimizations[]}
-
-### User (`/user`)
-- `POST /bookmark/:problemId` — toggle bookmark, award badges
-- `GET /bookmarks` — populated list
-- `POST /note/:problemId` — save note
-- `GET /note/:problemId` — get note
-- `POST /solve/:problemId` — record solve, update streak/badges
-- `GET /badges` — earned + all badges catalog
-- `GET /stats` — solved count, solvedProblems[], streak, badges, bookmarks count
-
-### API (`/api`)
-- `POST /execute` — code run (duplicate mount)
-- `POST /submission` — save submission record
-- `GET /submissions/me` — last 20 submissions (populated)
-- `GET /submissions/problem/:problemId` — last 10 for problem+user
-- `GET /analytics` — totalSolved, easyCount, mediumCount, hardCount, streak, accuracyRate (computed), leaderboardRank (computed), dailyActivity, languageBreakdown, statusBreakdown
-- `GET /leaderboard` — top 10 by solved count with static fallback
-- `POST /message` — create discussion message
-- `GET /message/:problemId` — messages for problem
-- `DELETE /message/:messageId` — delete message
-
-### Standalone
-- `GET /daily-challenge` — deterministic by date
-- `GET /health` — {status, db, timestamp}
-
----
-
-## Feature Classification (Post Phase 0)
-
-### ✅ FULLY IMPLEMENTED
-
-| Feature | Evidence |
-|---|---|
-| Multi-language code execution (JS, Python, C++, Java) | Piston + Judge0, sandboxed, rate-limited, 10s timeout |
-| Submit & judge against test cases | Exact stdout match, saves Submission, awards streak/badges |
-| Problem browsing with filters | Difficulty, tag, source, search, URL-synced pagination |
-| Monaco editor with 4 languages | localStorage autosave, font controls, fullscreen |
-| Bookmarks | Toggle endpoint, badge check |
-| Notes per problem | CRUD in UserData.notes[] |
-| Solving streaks | Computed on every Accepted submission |
-| Badges / achievements | 13 badges, checked on solve + bookmark milestones |
-| Dashboard (stats, daily challenge, recent submissions) | Live data from backend |
-| Analytics charts | Recharts area/pie/bar, real data |
-| Global leaderboard | Ranked by solved count, rank returned in analytics |
-| AI chat mentor (6 modes) | hint, review, complexity, debug, explain, general |
-| AI complexity analysis | Structured JSON |
-| AI mock interview (real feedback) | Multi-turn Groq, AI-generated scores (Phase 0) |
-| Theme toggle (dark/light) | CSS custom properties, persisted, cross-tab sync |
-| External source reference links | LeetCode, GFG, HackerRank, CSES, AtCoder, Codeforces |
-| DSA roadmaps (3 phases, 12 topics) | Live problem counts |
-| Discussion per problem | Message model, routes, Discussion.jsx wired (Phase 0) |
-| Leaderboard rank in analytics | Computed server-side (Phase 0) |
-| Computed acceptance rate | From real submission data (Phase 0) |
-| JWT expiry from env | Reads JWT_EXPIRES_IN (Phase 0) |
-| Solutions stripped from public GET | sanitizeProblem() helper (Phase 0) |
-| Extended Problem schema | testCases, examples, constraints, hints[], editorial (Phase 0) |
-| AIChatbot mode selector | 4 modes with auto code context (Phase 0) |
-
-### ⚠️ PARTIALLY IMPLEMENTED
-
-| Feature | What Works | What's Missing |
+| Requirement | Current state | Required action |
 |---|---|---|
-| Multi-platform problem hub | source field, source filter, slug-based LeetCode deep links | GFG/HackerRank links are search/category pages not exact problem URLs; no company tags on problems |
-| Pattern-based roadmaps | 3-phase roadmap, 12 topics, live counts, links to filtered problems | No progress tracking per node, no "mark complete", no pattern descriptions |
-| AI Dry Run | `/ai/analyze` returns complexity JSON | No step-by-step variable trace; no line-by-line execution trace UI |
-| AI Code Review in ProblemDetail | Backend review mode exists, AIChatbot sends review mode | No dedicated "Review Code" button in ProblemDetail toolbar |
-| Contests page | Route exists | Entirely static "coming soon" placeholder — no backend, no timer |
+| Secure auth, role-based access | JWT + protect/adminOnly verified | Keep; extend protect to all new write routes |
+| userId never trusted from client | Analytics/execute use `req.user.id` | Enforce on every new route; fix `/api/message` create/delete which currently accept client `userId` (ownership gap) |
+| Hidden test cases never exposed | Stripped via projection on problems routes | Replicate projection pattern for SQLProblem hidden cases |
+| NoSQL injection prevention | express-mongo-sanitize wired | Keep |
+| XSS protection | React escaping + chatbot HTML formatter escapes `& < >` | Keep; never `dangerouslySetInnerHTML` on raw user content |
+| Security headers | helmet present but CSP disabled for Monaco CDN | Phase 7: CSP with explicit Monaco CDN allowlist |
+| CORS | Env-driven allow-list | Keep; document prod origins |
+| Rate limiting | 4 verified tiers | Add `providerLimiter` (external sync) and `sqlLimiter`; keep ai/execute limits |
+| Request timeouts & resource caps | Execution timeouts via AbortController; body cap 50 KB | Add SQL sandbox timeout/row caps; provider fetch timeouts |
+| SSRF protection | N/A today | New provider service: allow-listed https hosts only, no redirects to private IPs, fixed URL construction |
+| Secrets on backend only | Verified — frontend reads only `VITE_API_URL` | Keep; extend `.env.example` with every new variable |
+| User data deletion/privacy | Missing | Phase 7: account deletion endpoint cascading user-owned documents |
+| Never execute untrusted code on app server | Verified (external sandboxes only) | SQL sandbox must remain read-only, in-memory, per-request |
+| No fake stats | Verified computed analytics | All new dashboards render only persisted/queried data; AI outputs labeled as practice assessments |
 
-### ❌ NOT IMPLEMENTED
+## 8. Testing Baseline (recorded this phase)
 
-| Feature | Complexity |
+| Baseline check | Result |
 |---|---|
-| AI Dry Run (step-by-step variable trace with line tracking) | Medium |
-| AI Mistake Memory (recurring error patterns from submission history) | Medium |
-| Personalized spaced-repetition revision scheduler (SM-2) | Medium |
-| Company-wise interview prep (problem sets tagged by company) | Medium |
-| Interactive algorithm visualization (array/tree/graph animations) | High |
-| Timed online assessment simulator (contests with server enforcement) | High |
-| CS fundamentals / SQL practice modules | High |
-| Placement readiness dashboard (skill gap + overall score) | Medium |
-| Real-time coding battles (WebSocket head-to-head) | Very High |
+| `GET /health` | ok (db=false — resilient fallback on this machine) |
+| `GET /problems?limit=1` | total = 871 |
+| `GET /api/analytics` without JWT | 401 |
+| `GET /api/analytics` with JWT | computed solved/rate/rank fields present |
+| `POST /ai/dryrun` empty body | 400 |
+| Frontend production build | Success (1.09 MB bundle; pre-existing Monaco chunk-size warning only) |
 
----
-
-## Non-Functional Requirements (all phases)
-
-| Requirement | Status |
-|---|---|
-| User code never executed on app server | ✅ All execution via Piston/Judge0 |
-| No third-party problem content reproduction | ✅ External links to source sites |
-| No fake statistics | ✅ All numbers from real DB (Phase 0 fixed hardcoded values) |
-| API keys on backend only | ✅ No secrets in frontend |
-| Input validation | ✅ Zod on auth, length checks on code/AI payloads |
-| Rate limiting | ✅ 4-tier rate limiter stack |
-| Auth on all write operations | ✅ protect middleware |
-| Error handling | ✅ Global errorHandler, stack trace dev-only |
-| Responsive design | ✅ Tailwind breakpoints, mobile drawer |
-| Accessibility | ✅ aria-*, skip link, focus-visible, reduced-motion |
-| Hidden test cases never exposed | ✅ sanitizeProblem() strips them (Phase 0) |
+Known environment limitation carried over: current `.env` Groq key returns 401 and Gemini key is blank — AI content generation endpoints return their designed 422/unavailable states until valid keys are supplied. This does not block Phase 0.

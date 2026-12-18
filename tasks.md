@@ -1,389 +1,152 @@
 # NexQode — Phased Implementation Tasks
-> Phase 0 is COMPLETE (commit f78aa7d). Phases 1–6 pending approval.
+> Phase 0 complete (this document set). One phase at a time; each phase ends with a Git checkpoint,
+> regression run, and a phase report. No phase starts without explicit approval.
+
+Status legend: ✅ done · ⏳ awaiting approval · □ task
 
 ---
 
-## Status Legend
-- ✅ Done
-- 🔄 In Progress  
-- ⏳ Pending Approval
-- ❌ Not Started
+## ✅ Phase 0 — Inspection & Specifications (COMPLETE)
+□ Verified stack, all route/controller endpoints, models, frontend routes, nav — done (requirements.md §1–4)
+□ Classified Features 1–6 implemented/partial/missing — done (§5)
+□ External API availability research + no-scraping decisions — done (§6)
+□ Security audit incl. `/api/message` ownership gap — done (§7)
+□ Baseline tests recorded: health ok, 871 problems, auth guards 401, analytics computed,
+  dry-run guard 400, production build success — done (§8)
+□ requirements.md / design.md / tasks.md written — done
+□ Git checkpoint + push of docs — done this phase
 
 ---
 
-## ✅ Phase 0 — Critical Bug Fixes (COMPLETE)
+## ⏳ Phase 1 — Universal Coding Profile
+Dependencies: none. Complexity: Medium-High (2 live providers + manual-mode platform matrix).
 
-All 7 bugs fixed and verified with 12/12 automated tests passing.
+Backend
+□ `models/ConnectedProfile.js`, `models/CodingStatsSnapshot.js` (schemas §2.1) + UserData optional publicProfile fields
+□ `providers/githubProvider.js` (REST users/{handle}: repos, followers) + `providers/codeforcesProvider.js` (user.info: rating/rank/solved-count proxy, user.rating history)
+□ `services/cache.js` TTL in-process cache; `services/platformRegistry.js` with apiEnabled flags (leetcode/gfg/hackerrank/codechef → manual mode only)
+□ `routes/profile.js` + controllers + validators (Zod: platform enum, handle regex, https URL) mounting §3.1 contract
+□ `providerLimiter` (10/min) added to rateLimiter.js and index.js; snapshot writes carry source api|manual
+Frontend
+□ `/profile` Universal Coding Profile page: connection cards per 6 platforms, connect/disconnect dialogs, manual-stats form (clearly labeled), last sync status, refresh button
+□ Analytics tab: cross-platform totals, per-platform breakdown (provenance badges), contest ratings, activity heatmap (SVG, from Submission+snapshot dates), GitHub repos/contributions cards
+□ Public share toggle + `/profile/public/:handle` read view (consent-gated)
+Tests & acceptance
+□ Unit: provider response mapping (mocked fetch), cache TTL, registry gating
+□ API: connect→sync→snapshots→disconnect lifecycle; unauthorized access to another user's connections returns 404/403; manual stats upsert provenance='manual'
+□ Regression: existing auth/problems/analytics smoke still green; build passes
+□ Verify: connecting invalid handle formats → 400; unsupported platform sync → status 'unsupported' (never fabricated numbers)
 
-| Task | Status | Commit |
-|---|---|---|
-| Extend Problem schema (testCases, examples, constraints, hints[], editorial) | ✅ | f78aa7d |
-| Fix hardcoded interview feedback scores | ✅ | f78aa7d |
-| Fix leaderboard rank always showing `—` | ✅ | f78aa7d |
-| Fix hardcoded 82.5% acceptance rate | ✅ | f78aa7d |
-| Wire Discussion component into ProblemDetail | ✅ | f78aa7d |
-| AIChatbot mode selector (4 modes) | ✅ | f78aa7d |
-| JWT expiry reads JWT_EXPIRES_IN env var | ✅ | f78aa7d |
+## ⏳ Phase 2 — Internship Hub & Application Tracker
+Dependencies: Phase 1 (nav scaffolding reused). Complexity: Medium.
 
----
+Backend
+□ Models: Internship, Application, ApplicationReminder (schemas §2.6) with indexes
+□ `routes/career.js` + controllers + validators implementing §3.6 (public listing filters/sort/pagination; admin-public vs user-private creation; stage enum; history append; reminders)
+□ `jobs/reminderSweep.js` in-process sweep marking due reminders delivered (no external cron)
+□ Seed: curated public listing documents sourced only from official portal URLs (sourceUrl mandatory, lastVerifiedAt set) — no scraping, no fabricated stipends (empty string when unknown)
+Frontend
+□ `/career/internships` hub: category chips (11 categories), search, filters (mode, stipend presence), sort (deadline, recently verified), expired badges, bookmark toggles, official-link emphasis
+□ `/career/tracker` Kanban: 8 stage columns, @dnd-kit drag/drop, add-application modal, notes editor, deadline field, per-card history drawer, stage analytics header
+□ Reminder toasts driven by reminderSweep state; calendar integration deferred (Phase 7 optional)
+Tests & acceptance
+□ API: CRUD lifecycle incl. stage transitions appending history; cross-user access denial; pagination caps
+□ Component: Kanban drag transitions stage via PATCH and rolls back on failure
+□ Verify: user-private internship visible only to owner; admin-only public creation enforced (403 otherwise)
 
-## ✅ Phase 1 — AI Code Tools + Algorithm Visualizer (COMPLETE — verified via API smoke tests + production build; AI-dependent outputs additionally require valid GEMINI/GROQ keys)
+## ⏳ Phase 3 — Interactive Code Visualizer (expansion)
+Dependencies: none (frontend-heavy). Complexity: High.
 
-**Goal:** Complete the AI tooling (Dry Run, Mistake Memory, dedicated Review button) and add the algorithm visualizer page.  
-**Dependencies:** Phase 0 complete ✅  
-**Complexity:** Medium  
-**Requires approval before starting**
+Engine (`hooks/useVisualizer.js` extension — deterministic traces, no user code execution)
+□ Extend frame schema: { codeLine, variables, comparisons, operations, callStack, dpTable, adjacency rendering } keeping existing fields backward-compatible
+□ New generators: Insertion Sort; Stack; Queue; Linked List (insert/search/delete); BST (insert/search); Heap (insert/extract on array-backed tree); Dijkstra; Topological Sort; Recursion (factorial/fib with call-stack frames); DP grid + 0/1 Knapsack table; LCS table with traceback
+□ Counters: comparisons/operations per frame; complexity explanation constants per algorithm
+UI (`pages/AlgorithmVisualizer.jsx` + `components/Visualizers.jsx` extension)
+□ Algorithm catalog grouped: Sorting/Searching/Patterns/Graphs/Recursion/DP/Data Structures
+□ New renderers: CodePane (line highlight), VariablesPanel, CallStackPanel, DPTableGrid, LinkedListView, TreeView (SVG), HeapTreeView — reusing existing cell-state color mapping
+□ Save/load: persist input+algorithm via `/visualizer/saved`; progress badges via `/visualizer/progress`
+Backend
+□ `models/VisualizerProgress.js`, `models/SavedVisualization.js` + `routes/visualizer.js` (§3.3) with ownership scoping
+Tests & acceptance
+□ Engine correctness tests (Vitest): Binary Search indices, Quick Sort final array + pivot placements, Dijkstra distances, Knapsack optimal value, LCS length for known fixtures
+□ UI: controls (play/pause/prev/next/reset/speed) functioning per algorithm; save→reload restores exact input
+□ Regression: existing `/visualize` behavior unchanged for the 10 shipped algorithms
 
-### Backend Tasks
+## ⏳ Phase 4 — SQL Playground
+Dependencies: backend sandbox security first. Complexity: High (50 authored problems).
 
-#### 1.1 — `POST /ai/dryrun` endpoint
-- Body: `{ code, language, input?, problemTitle? }`
-- Sends code to AI with structured prompt requesting line-by-line trace
-- Returns validated JSON: `{ steps: [{line, code, variables: {}, note}], finalOutput, summary }`
-- Max 100 steps, max 3KB code, aiLimiter rate limited
-- Returns 422 if JSON parse fails (no fake data)
-- **Acceptance:** Calling with a Two Sum JavaScript solution returns ≥3 steps with variable state
+Backend
+□ Install `better-sqlite3`; implement `services/sqlSandbox.js` exactly per design §4.2 (single-statement SELECT/WITH allow-list, pragma query_only, 5 s/500 rows/20 KB caps, per-request in-memory DB, finally-close)
+□ Models: SQLProblem (embedded testCases incl. hidden expected outputs), SQLSubmission (schemas §2.2)
+□ Author 50 original problems across the 9 spec topics (≥5 per topic) with schemaSQL datasets, verified solutionSQL, explanation, starter, constraints, public+hidden cases — stored via idempotent seed script (runs only if collection empty; never overwrites)
+□ `routes/sql.js` + controllers + validators (§3.2) incl. `sqlLimiter`; projection strips solutionSQL and hidden case expectations on every read path
+□ AI hint endpoint reusing Gemini/Groq with graded reveal (never full solution)
+Frontend
+□ `/sql` library page: topic/difficulty filters, progress badges; `/sql/:id` workspace: schema explorer (tables/columns/sample rows), Monaco SQL editor, Run vs Submit split results, execution time chip, expected-vs-actual diff table, submission history tab
+Tests & acceptance
+□ Sandbox security tests (node:test): blocked statements (INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH/multi-statement), timeout on infinite CTE, row cap enforcement, filesystem/extension access absent
+□ Judging tests: correct/incorrect/error/timeout submission statuses persisted with execMs
+□ Hidden-case leak tests: GET problem never includes solutionSQL or hidden expectations
+□ Regression: build + auth smoke green
 
-#### 1.2 — `POST /ai/mistakes` endpoint + MistakePattern model
-- Create `models/MistakePattern.js` with schema defined in design.md
-- Fetches last 50 Submission records for the authenticated user
-- Sends statuses and problem titles to AI for pattern analysis
-- Saves/updates MistakePattern documents
-- Returns `{ patterns: [{ pattern, count, problems[], insight }] }`
-- Requires protect middleware
-- **Acceptance:** User with ≥5 Wrong Answer submissions gets ≥1 pattern returned
+## ⏳ Phase 5 — AI Mistake Memory & Revision Center
+Dependencies: Phases 4 build queue utilities. Complexity: High.
 
-#### 1.3 — `GET /user/mistakes` endpoint
-- Returns saved MistakePattern[] for authenticated user, sorted by count desc
-- **Acceptance:** Returns empty array for new user; returns saved patterns after /ai/mistakes called
+Backend
+□ Models: MistakeRecord (unique {userId,submissionId}), MistakeSummary, RevisionTask (§2.5)
+□ `services/mistakeClassifier.js`: deterministic category mapping (15 spec codes incl. overflow/base-case/binary-search-bound/DP-transition/graph-traversal heuristics recorded as low-confidence candidates only), async AI enrichment via `services/asyncQueue.js` (AI failure ⇒ pending-ai, submission never blocked), evidence + confidence storage
+□ Hook classification into `/execute/submit` post-save path; RevisionTask auto-creation on first occurrence of a category (interval ladder 1/3/7/15/30)
+□ `routes/mistakes.js` + `routes/revision.js` implementing §3.5 incl. dispute/delete (own-only) and review advancement
+□ `jobs/` sweeps: summary trend recompute; due-revision notifications payload
+Frontend
+□ `/mistakes` dashboard: analyzed totals, category frequency charts (Recharts), topic weaknesses, recent records with code excerpt + highlighted error line + AI explanation + confidence chip, suggested practice links, improvement trend chart
+□ Personal notebook: dispute action, delete action, filters by category/source
+□ `/revision` center: due queue cards, review pass/fail flow advancing interval, upcoming schedule strip
+□ ProblemDetail toast: wrong-answer submit → revision task created (real confirmation from API, not assumption)
+Tests & acceptance
+□ Classifier unit tests: status→category deterministic mapping; dedupe (double-submit same submissionId creates one record)
+□ Async queue failure test: AI unavailable ⇒ record remains pending-ai, HTTP submit latency unaffected
+□ Revision ladder test: failed review resets stage; passed advances 1→3→7→15→30
+□ Ownership tests: another user's records/tasks return 404/403
 
-### Frontend Tasks
+## ⏳ Phase 6 — Adaptive AI Interview
+Dependencies: Phase 5 queue infra for evaluation jobs. Complexity: High (AI statefulness).
 
-#### 1.4 — Dry Run panel in ProblemDetail
-- New "Dry Run" tab in the bottom panel (alongside Test Cases, Custom Input, Output)
-- Calls `POST /ai/dryrun` with current editor code and language
-- Step table: Line | Code Snippet | Variables | Note
-- Prev / Next / Play (auto-step 1s delay) / Pause / Reset controls
-- Variable state rendered as pretty JSON
-- Loading skeleton, error state
-- **Acceptance:** Clicking Dry Run for a JavaScript solution shows ≥3 steps
+Backend
+□ Models: InterviewSession (bounded transcript), InterviewEvaluation (§2.4)
+□ `services/interviewEngine.js`: adaptive rules (depthSignal escalation/de-escalation, no topic repeats, mandatory complexity/edge-case probes), strict Zod-validated JSON turns, bounded 12-turn context
+□ `routes/interview.js` session lifecycle endpoints (§3.4) reusing Gemini→Groq chain; 202 + polling for evaluation; evaluation marked unavailable on provider failure (never fabricated)
+□ Keep `/ai/interview` + `/ai/feedback` untouched for compatibility
+Frontend
+□ Interview setup screen: category (10), difficulty, target role, duration, voice toggle + transcript-privacy consent
+□ Session workspace: timer (server endsAt authoritative), single-question-at-a-time chat pane, adaptive difficulty indicator, optional voice I/O with recording state, Monaco pane for DSA/SQL categories
+□ `/interview/history` sessions list + `/interview/reports/:id` evaluation report (7 dimension radar + strengths/improvements + follow-up topics), labeled "Practice assessment — not a hiring prediction"
+Tests & acceptance
+□ Engine tests: schema rejection of malformed AI JSON (fallback/retry path), escalation/de-escalation transitions, topic-repeat prevention
+□ API: session create→message→complete→evaluation read lifecycle with ownership scoping
+□ Voice degradation: unsupported browser → text-only mode with notice
 
-#### 1.5 — AI Review button in ProblemDetail toolbar
-- Add "Review" button to editor toolbar (next to Run, Submit)
-- Calls `POST /ai/chat` with `mode: 'review'` and current code
-- Shows result in a slide-up panel below the editor
-- Dismiss button to close the panel
-- **Acceptance:** Clicking Review returns code feedback without leaving the problem page
+## ⏳ Phase 7 — Integration, Hardening, Regression, Deployment Prep
+Dependencies: Phases 1–6. Complexity: Medium.
 
-#### 1.6 — Mistake Patterns card in Dashboard
-- New card below the stats cards
-- Fetches `GET /user/mistakes`
-- Shows top 3 patterns with count, AI insight, link to practice
-- Empty state: "Submit more problems to discover patterns"
-- Loading skeleton
-- **Acceptance:** Card renders without error; shows empty state for new user
-
-#### 1.7 — Algorithm Visualizer page
-- New route `/visualize`
-- Pure frontend — no new backend routes
-- `useVisualizer(algorithm, input)` custom hook generating animation frames
-- Algorithms to implement (Phase 1):
-  - Binary Search, Linear Search
-  - Bubble Sort, Selection Sort, Merge Sort, Quick Sort
-  - Two Pointers (example: Two Sum), Sliding Window (example: Max Subarray)
-- `ArrayVisualizer` component: colored bars, pointer labels, state highlighting
-- Controls: Prev / Next / Play / Pause / Speed slider (0.5x – 3x) / Reset
-- Input panel: custom array, target value where applicable
-- Step description text below visualizer
-- Algorithm selector grouped by category
-- Link from TopicExplorer cards to relevant visualization
-- **Acceptance:** QuickSort on [5,2,8,1,9] shows correct pivot selection and partition steps
-
-#### 1.8 — Register new routes in App.jsx
-- Add `/visualize` → `<AlgorithmVisualizer />`
-- Add `/visualize` to Footer and Navbar links under "Tools"
-
-### Tests (Phase 1)
-- `POST /ai/dryrun` returns 400 on empty code
-- `POST /ai/dryrun` returns 422 on AI parse failure (mock)
-- `POST /ai/mistakes` returns 400 without JWT
-- `GET /user/mistakes` returns 401 without JWT
-- `GET /user/mistakes` returns `[]` for new user
-- Vite production build passes
-
----
-
-## ⏳ Phase 2 — Spaced Repetition Revision System
-
-**Goal:** SM-2 based revision scheduler.  
-**Dependencies:** Phase 1 complete  
-**Complexity:** Medium  
-**Requires approval before starting**
-
-### Backend Tasks
-
-#### 2.1 — RevisionCard model
-- Create `models/RevisionCard.js` per design.md schema
-- **Acceptance:** Model validates and saves correctly
-
-#### 2.2 — Revision API endpoints
-- `GET /revision/due` — cards where `nextReviewDate <= today`, populated with problem title/difficulty/tags
-- `POST /revision/rate` — SM-2 update per design.md formula
-- `POST /revision/enqueue` — idempotent, creates card if not already in queue
-- `GET /revision/stats` — `{ due, upcoming7days, totalCards }`
-- Mount at `/revision` in index.js with protect middleware
-
-#### 2.3 — Auto-enqueue on Wrong Answer
-- In `execute.js` submit handler: if `finalStatus !== 'Accepted'`, call `POST /revision/enqueue` internally
-- **Acceptance:** A wrong answer submission creates a RevisionCard with interval=1
-
-### Frontend Tasks
-
-#### 2.4 — Spaced Revision page
-- Route `/revision` (ProtectedRoute)
-- Fetches `GET /revision/due` on mount
-- Problem cards showing: title, difficulty, tags, days since last attempt
-- Rating row: Again (red) / Hard (orange) / Good (teal) / Easy (green) buttons
-- Progress: "X of Y done today" progress bar
-- Empty state: "All caught up! Check back tomorrow." with due count badge
-- **Acceptance:** Rating last card shows empty state
-
-#### 2.5 — Dashboard "Due for Review" badge
-- New stat card in Dashboard: "Due for Review" count from `GET /revision/stats`
-- Clicking navigates to `/revision`
-- **Acceptance:** Shows accurate count after a wrong answer submission
-
-#### 2.6 — Wrong Answer toast integration
-- After WA submission in ProblemDetail: show toast "Added to revision queue" with link to `/revision`
-- **Acceptance:** WA submission shows the toast within 1s
-
-### Tests (Phase 2)
-- SM-2 algorithm unit tests (Again → interval=1, Easy → interval increases, EF bounded)
-- `POST /revision/rate` returns 400 without cardId
-- `POST /revision/enqueue` is idempotent (second call returns same card, no duplicate)
-- `GET /revision/due` returns 401 without JWT
-- Build passes
+□ Ownership fix: `/api/message` create/delete switch to req.user.id (+ tests)
+□ CSP enablement with Monaco CDN allowlist; helmet re-verified
+□ Account/data deletion endpoint cascading every user-owned collection (profile snapshots, sessions, mistakes, revisions, career apps/reminders, submissions, userData)
+□ Pagination/index audit across all new collections; TTL snapshot pruning (retain ≤90 days)
+□ Performance: route-level lazy imports for heavy pages; bundle size re-baseline vs Phase 0
+□ Optional (approval-gated): Google Calendar OAuth for reminders; Redis+BullMQ swap at asyncQueue boundary
+□ Full regression matrix executed: auth, problems browsing/detail sanitization, execution run/submit, AI chat modes, dry-run guard, analytics computed fields, leaderboard, discussion, visualizer save/load, SQL sandbox security set, mistake pipeline, revision ladder, interview lifecycle, career CRUD, public prod build both apps
+□ `.env.example` final pass + README run/test instructions
 
 ---
 
-## ⏳ Phase 3 — Company-Wise Prep + Placement Dashboard
+## Reporting Template (filled per phase before approval of the next)
+Completed features · Files created · Files modified · Dependencies installed · Database changes ·
+API endpoints added · Tests passed/failed · Known limitations · Required manual configuration · Remaining tasks.
 
-**Goal:** Company-tagged problems and a placement readiness score.  
-**Dependencies:** Phase 0 (Problem schema has companies[] field ready to add)  
-**Complexity:** Medium  
-**Requires approval before starting**
-
-### Backend Tasks
-
-#### 3.1 — Add companies[] and pattern to Problem schema
-- Extend Problem.js: `companies: [String]`, `pattern: String`
-
-#### 3.2 — Seed company tags
-- Add company assignments to seed problems based on well-known public domain knowledge (not scraped from paid sources)
-- Companies: Google, Amazon, Microsoft, Meta, Apple, Adobe, Flipkart, Infosys, TCS, Wipro
-
-#### 3.3 — `GET /problems/companies` endpoint
-- Returns sorted unique array of company names from all problems
-- **Acceptance:** Returns at least 5 company names after seeding
-
-#### 3.4 — Add company filter to `GET /problems`
-- Add `?company=X` filter to paginated endpoint
-- **Acceptance:** `?company=Google` returns only Google-tagged problems
-
-#### 3.5 — `GET /placement/score` endpoint
-- Computes 0-100 score per formula in design.md
-- Returns `{ overall, byTopic: {tag: score}, gaps: [tag], recommendations: [string] }`
-- Requires protect middleware
-- **Acceptance:** User with 0 solves returns 0; user with 50+ medium/hard across 10 topics returns >70
-
-#### 3.6 — Extend UserData schema (placementScore field)
-
-### Frontend Tasks
-
-#### 3.7 — Company filter in Problems page
-- Add "Company" filter row below existing tag filters
-- Fetches `GET /problems/companies`
-- URL-synced: `?company=Amazon`
-- **Acceptance:** Selecting a company updates URL and filters problems
-
-#### 3.8 — Company prep section in Roadmaps
-- New "By Company" tab in Roadmaps page
-- Grid of company cards (name, problem count, difficulty breakdown)
-- Clicking navigates to `/problems?company=X`
-- **Acceptance:** Each company card shows accurate count
-
-#### 3.9 — Placement Dashboard page
-- Route `/placement` (ProtectedRoute)
-- Circular progress meter (0–100)
-- 12-topic coverage bar chart: solved/total per topic
-- Gap analysis list: topics with 0 solved, links to filtered problems
-- Recommendations list from API
-- **Acceptance:** Page loads and shows 0 score for new user
-
-### Tests (Phase 3)
-- `GET /problems/companies` returns array
-- `GET /problems?company=Google` returns problems with Google tag
-- `GET /placement/score` returns 401 without JWT
-- `GET /placement/score` returns `{ overall: 0 }` for new user
-- Build passes
-
----
-
-## ⏳ Phase 4 — Timed Assessment Simulator
-
-**Goal:** Functional practice contests with server-enforced timer.  
-**Dependencies:** Phase 0  
-**Complexity:** High  
-**Requires approval before starting**
-
-### Backend Tasks
-
-#### 4.1 — Contest model
-- Create `models/Contest.js` per design.md schema
-
-#### 4.2 — Seed practice contests
-- 3 seeded contests: "Arrays Blitz" (60min, 3 problems), "Graph Sprint" (90min, 3 problems), "DP Challenge" (120min, 3 problems)
-- Status: 'active' so they can be joined immediately for practice
-
-#### 4.3 — Contest API
-- `GET /contests` — list with status
-- `GET /contests/:id` — contest details (problems shown only after join)
-- `POST /contests/:id/join` — adds participant, returns problems
-- `POST /contests/:id/submit` — validates `now <= endTime`; runs judge via `runCode`; updates participant score
-- `GET /contests/:id/leaderboard` — sorted by score then finishedAt
-- Mount at `/contests` in index.js
-
-#### 4.4 — Replace Contests.jsx placeholder
-- Fetches `GET /contests` on mount
-- Contest cards: title, type badge, duration, problem count, participant count, status badge
-- **Acceptance:** 3 practice contests display correctly
-
-#### 4.5 — Contest workspace page
-- Route `/contests/:id` (ProtectedRoute)
-- Server-synced countdown timer (`endTime - Date.now()`)
-- Problem switcher (tabs A, B, C)
-- Monaco editor with language selector
-- Run (uses existing `/api/execute`) and Submit buttons
-- Submit disabled when `timeRemaining <= 0` (client) + server enforces independently
-- Leaderboard sidebar polling every 30s
-- **Acceptance:** Timer shows countdown; Submit blocked after expiry
-
-### Tests (Phase 4)
-- `POST /contests/:id/submit` returns 403 after endTime
-- `POST /contests/:id/join` returns 401 without JWT
-- `GET /contests` returns 3 practice contests after seed
-- Build passes
-
----
-
-## ⏳ Phase 5 — CS Fundamentals + SQL Practice
-
-**Goal:** Broaden beyond DSA into full placement preparation.  
-**Dependencies:** Phase 0  
-**Complexity:** High  
-**Requires approval before starting**
-
-### Backend Tasks
-
-#### 5.1 — CS Theory question type in Problem schema
-- Add `type: { type: String, enum: ['dsa','cs-theory','sql'], default: 'dsa' }` to Problem model
-- Add `options: [String]`, `correctAnswer: String` for MCQ support
-
-#### 5.2 — Seed CS theory questions
-- 30+ original MCQ questions: OS (10), Networks (10), DBMS (10), System Design (5)
-- Original content — no reproduction of copyrighted material
-
-#### 5.3 — `POST /api/sql/run` endpoint
-- Takes `{ query, schemaSQL }`, runs against in-memory SQLite (`better-sqlite3`)
-- Security: allowlist of commands (SELECT only); no DROP/CREATE/INSERT in user query
-- Returns `{ columns, rows, error }`
-
-#### 5.4 — Seed SQL problems with embedded schema definitions
-
-### Frontend Tasks
-
-#### 5.5 — CS Fundamentals page
-- Route `/cs-fundamentals`
-- Tab navigation: OS / Networks / DBMS / System Design / Behavioral
-- MCQ card: question, 4 options, submit → reveal correct answer + explanation
-- Topic progress: X/Y correct per section
-- **Acceptance:** Answering an MCQ shows the correct answer and explanation
-
-#### 5.6 — SQL Practice page
-- Route `/sql`
-- Split view: problem description (left) + Monaco SQL editor (right)
-- Run query → renders result table or error
-- Expected output comparison
-- **Acceptance:** A correct SELECT query shows "Accepted"
-
-### Tests (Phase 5)
-- `POST /api/sql/run` with DROP TABLE returns 400
-- `POST /api/sql/run` with valid SELECT returns columns + rows
-- CS theory questions fetchable with `?type=cs-theory`
-- Build passes
-
----
-
-## ⏳ Phase 6 — Real-Time Coding Battles
-
-**Goal:** Head-to-head real-time problem solving.  
-**Dependencies:** Phases 0, 4  
-**Complexity:** Very High — requires WebSocket (Socket.io)  
-**Requires approval before starting**
-
-### Backend Tasks
-
-#### 6.1 — Socket.io integration
-- Add `socket.io` to Express server
-- Events: `battle:create`, `battle:join`, `battle:start`, `battle:submit`, `battle:end`, `battle:status`
-- Room-based: 2 participants per room
-- Server-authoritative timer
-
-#### 6.2 — Battle API
-- `POST /battles/create` — creates room with random Medium problem, returns invite code
-- `POST /battles/join/:code` — joins room
-- `POST /battles/submit` — judged submission, emits result to both participants via socket
-- `GET /battles/history` — user's past battles
-
-### Frontend Tasks
-
-#### 6.3 — Battle lobby page (`/battle`)
-- Create Battle / Join with code
-- Shows opponent connection status
-
-#### 6.4 — Battle workspace
-- Dual-pane: your Monaco editor + opponent progress panel
-- Real-time opponent status (typing indicator, test cases passing count via socket)
-- Winner announcement when one player gets AC
-
-### Tests (Phase 6)
-- Socket connection established
-- Two clients in same room see status updates
-- Build passes
-
----
-
-## Implementation Order
-
-```
-Phase 0  ✅ Complete
-Phase 1  ✅ Complete (AI content generation requires valid provider keys)
-Phase 2  ⏳ Spaced Repetition (approve after Phase 1 verified)
-Phase 3  ⏳ Company Prep + Placement Dashboard (approve after Phase 2)
-Phase 4  ⏳ Timed Contests (approve after Phase 3)
-Phase 5  ⏳ CS Fundamentals + SQL (approve after Phase 4)
-Phase 6  ⏳ Real-Time Battles (approve after Phase 5)
-```
-
----
-
-## What Will NOT Be Built
-
-| Excluded | Reason |
-|---|---|
-| Scraping LeetCode/GFG problem content | Unauthorized reproduction |
-| Actual company hiring data or statistics | No verified source |
-| AI-generated "sample company questions" | Cannot verify accuracy |
-| Browser-side eval/Function code execution | Security risk |
-| Payment / premium tier | Out of scope |
-| Social follow/friend features | Out of scope |
+## Explicitly Deferred / Out of Scope (per verified constraints)
+- LeetCode/GFG/HackerRank/CodeChef live stat aggregation (no authorized APIs) — manual + links only
+- Any scraping of restricted portals
+- Weekly contests & real-time battles (earlier roadmap item) — superseded by this spec; revisit after Phase 7
+- Clerk authentication activation (installed but unwired) — JWT remains authoritative
+- Redis/BullMQ and Google Calendar unless separately approved
