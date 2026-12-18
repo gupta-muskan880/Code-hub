@@ -19,6 +19,7 @@ import Badges from './pages/Badges'
 import Bookmarks from './pages/Bookmarks'
 import Interview from './pages/Interview'
 import Leaderboard from './pages/Leaderboard'
+import CodingProfile, { PublicCodingProfile } from './pages/CodingProfile'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 
@@ -64,6 +65,8 @@ function AppContent() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><CodingProfile /></ProtectedRoute>} />
+          <Route path="/profile/public/:handle" element={<PublicCodingProfile />} />
           <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
           <Route path="/badges" element={<ProtectedRoute><Badges /></ProtectedRoute>} />
           <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />

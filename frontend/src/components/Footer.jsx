@@ -20,6 +20,7 @@ const productLinks = [
 
 const resourceLinks = [
   { label: 'Leaderboard', to: '/leaderboard' },
+  { label: 'Universal Coding Profile', to: '/profile' },
   { label: 'Progress Analytics', to: '/analytics' },
   { label: 'Developer Dashboard', to: '/dashboard' },
   { label: 'Saved Bookmarks', to: '/bookmarks' },

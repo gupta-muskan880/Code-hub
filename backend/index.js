@@ -69,8 +69,11 @@ app.use((req, res, next) => {
 // Global rate limiter (before routes)
 app.use(generalLimiter);
 
-// Resilient DB initialization with auto-seeding
-initDB();
+// Resilient DB initialization with auto-seeding — bound to direct execution so
+// the test runner can require the app without attempting Mongo connections.
+if (require.main === module) {
+  initDB();
+}
 
 // Mount Modular Routes — apply specific limiters before routers
 const { router: authRouter } = require('./routes/auth');
