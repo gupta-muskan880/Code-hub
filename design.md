@@ -279,19 +279,34 @@ platformRegistry = {
 - SSRF posture: hosts are compile-time constants; no user-supplied URLs are ever fetched by the server (profileUrl is stored for display and client-side navigation only).
 - Provenance: every persisted number carries `source: 'api' | 'manual'`; UI renders a "Manual (user-entered)" badge for manual values. No scraping anywhere.
 
-### 4.2 SQL sandbox (`services/sqlSandbox.js`)
-- `better-sqlite3` in-memory database created per request; seeded from `schemaSQL`; DB handle closed in `finally`.
-- Read-only enforcement in depth:
-  1. Reject multi-statement input (`sqlite3_prepare` single-statement use).
-  2. Token-level allow-list: statement must start with `SELECT` or `WITH` (CTE) → then `WITH ... SELECT` path; blocklist regexes for `INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|ATTACH|DETACH|PRAGMA|VACUUM|REPLACE|TRIGGER|INDEX`.
-  3. Sandbox pragmas before run: `PRAGMA query_only = ON` (belt), and extension loading disabled by keeping default `allowExtension false`.
-  4. Limits: 5 s wall clock (worker timeout guard), row cap 500, column name cap 64, query length cap 20 KB, result JSON cap 512 KB.
-- Comparison: serialize actual columns+rows (order-insensitive for rows, order-sensitive for column set) against stored expected JSON from hidden/public test cases.
-- The sandbox never touches MongoDB connection strings or production DB — it is a separate in-memory SQLite instance with no filesystem path.
+### 4.2 SQL sandbox (`services/sqlSandbox.js`) — corrected per approved review
+**Isolation model (authoritative):** every user query executes in a **separate
+isolated worker process** (`child_process.spawn` of a dedicated runner script, or
+`worker_threads` with a resource-capped worker). The Express request handler:
+- spawns the runner with the seeded in-memory schema for that request only,
+- enforces a **hard wall-clock timeout by terminating the worker** (default
+  `SQL_TIMEOUT_MS`, 5 s) — timeouts are real kills, not cooperative checks,
+- streams back at most `SQL_MAX_ROWS` (500) rows and truncates oversized
+  serialized results with a `result_truncated` flag,
+- caps query length (`SQL_MAX_QUERY_BYTES`, 20 KB) before spawning,
+- rejects multi-statement input host-side before any worker exists.
+Inside the worker: a fresh in-memory `better-sqlite3` database per request,
+`PRAGMA query_only = ON` as defense-in-depth, extension loading disabled, no
+filesystem paths attached, and no network capability is provided to the worker.
+The SELECT/WITH token allow-list remains as an additional host-side filter — it
+is never the only control. The sandbox never touches MongoDB or any persistent
+database.
 
 ### 4.3 Mistake classification pipeline (`services/mistakeClassifier.js`)
 1. Deterministic pass on every `/execute/submit` result (sync, cheap): map status + stderr/compile diagnostics to spec categories — Compilation Error→`syntax_error`; Runtime Error→`runtime_error`; TLE→`time_limit_exceeded` (+ `wrong_algorithm_selection` heuristic when status TLE and submitted complexity > problem target); Wrong Answer with testsPassed===totalTests-1 patterns→ candidate `off_by_one`/`loop_condition` (recorded as low-confidence deterministic candidates, never asserted).
-2. Async AI enrichment (`jobs/` in-process queue, `setImmediate` + retry/backoff; AI failure ⇒ record stays `pending-ai`, submission response never blocked): sends code excerpt (≤2 KB), problem title, status, diagnostics → returns categories+confidence+evidence; unparseable ⇒ skipped, no fabricated classification (records keep deterministic sources only).
+2. AI enrichment runs through a **database-persisted job queue** (not an
+   in-memory queue): each pending analysis is stored as a durable job record
+   keyed idempotently (`{ submissionId }` unique) with status
+   `pending|running|done|failed` and attempt counters. A startup + interval
+   sweep re-claims stale `running` jobs after restarts and retries with
+   backoff; duplicate dispatch is impossible by the unique key. Submission
+   responses never await AI work — enqueue is a synchronous, cheap insert, so
+   provider outages can never block or fail a DSA submission.
 3. Dedupe: unique {userId, submissionId}; categories merged not duplicated.
 4. Revision scheduling: first-time category occurrence creates RevisionTask(reason=`mistake:<code>`) with interval ladder [1,3,7,15,30].
 5. Summary recomputation is incremental (atomic $inc per category/topic) plus nightly trend recompute in `jobs/`.
@@ -349,7 +364,7 @@ PROFILE_CACHE_TTL_MS=600000
 `.env` files remain git-ignored (verified).
 
 ## 8. Security Hardening Backlog (Phase 7)
-1. Ownership fix for `/api/message` create/delete (client-supplied userId → req.user.id).
+1. ~~Ownership fix for `/api/message`~~ — ✅ completed before Phase 1 (commit 500cb5f): identity derives from JWT, ownership enforced on create/delete, cross-user regression tests added.
 2. CSP with Monaco CDN allowlist; re-enable `helmet.contentSecurityPolicy`.
 3. Account deletion endpoint cascading all user-owned collections.
 4. Audit all new routes for: Zod validation, ownership scoping, pagination caps, hidden-data projection.

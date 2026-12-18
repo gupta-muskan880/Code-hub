@@ -18,13 +18,18 @@ Status legend: ✅ done · ⏳ awaiting approval · □ task
 
 ---
 
-## ⏳ Phase 1 — Universal Coding Profile
+## ⏳ Phase 1 — Universal Coding Profile — ✅ COMPLETE (branch `feature/universal-coding-profile`)
+Verified live against real GitHub (octocat: repos=8) and Codeforces (tourist: rating=3408,
+rank=legendary grandmaster) APIs; 15/15 backend tests + 10/10 frontend util tests + production
+build + regression smoke green. Manual platforms enforce provenance; aggregates carry the
+explicit not-deduplicated flag; consent-gated public profile omits private fields; production
+returns 503 instead of silently using the fallback store.
 Dependencies: none. Complexity: Medium-High (2 live providers + manual-mode platform matrix).
 
 Backend
 □ `models/ConnectedProfile.js`, `models/CodingStatsSnapshot.js` (schemas §2.1) + UserData optional publicProfile fields
-□ `providers/githubProvider.js` (REST users/{handle}: repos, followers) + `providers/codeforcesProvider.js` (user.info: rating/rank/solved-count proxy, user.rating history)
-□ `services/cache.js` TTL in-process cache; `services/platformRegistry.js` with apiEnabled flags (leetcode/gfg/hackerrank/codechef → manual mode only)
+□ `providers/githubProvider.js` (REST users/{handle}: repos, followers) + `providers/codeforcesProvider.js` (user.info: rating/rank/solved-count proxy, user.rating history) — done
+□ `services/cache.js` TTL in-process cache; `services/platformRegistry.js` with apiEnabled flags (leetcode/gfg/hackerrank/codechef → manual mode only) — done (registry at providers/index.js; shared client at services/httpClient.js)
 □ `routes/profile.js` + controllers + validators (Zod: platform enum, handle regex, https URL) mounting §3.1 contract
 □ `providerLimiter` (10/min) added to rateLimiter.js and index.js; snapshot writes carry source api|manual
 Frontend

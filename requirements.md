@@ -98,7 +98,7 @@ No paid services are proposed. Any future paid integration will be requested for
 | Requirement | Current state | Required action |
 |---|---|---|
 | Secure auth, role-based access | JWT + protect/adminOnly verified | Keep; extend protect to all new write routes |
-| userId never trusted from client | Analytics/execute use `req.user.id` | Enforce on every new route; fix `/api/message` create/delete which currently accept client `userId` (ownership gap) |
+| userId never trusted from client | Analytics/execute use `req.user.id`; `/api/message` create/delete now derive identity from JWT with ownership enforced (commit 500cb5f) | Enforce on every new route; regression tests cover cross-user deletion |
 | Hidden test cases never exposed | Stripped via projection on problems routes | Replicate projection pattern for SQLProblem hidden cases |
 | NoSQL injection prevention | express-mongo-sanitize wired | Keep |
 | XSS protection | React escaping + chatbot HTML formatter escapes `& < >` | Keep; never `dangerouslySetInnerHTML` on raw user content |
