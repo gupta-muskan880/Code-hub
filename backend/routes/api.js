@@ -293,10 +293,18 @@ router.get('/leaderboard', async (req, res) => {
 });
 
 // Messages (Discussion)
-router.post('/message', async (req, res) => {
+// SECURITY: identity is derived from the verified JWT only — any client-supplied
+// userId/username is ignored. Creation and deletion require authentication and
+// enforce resource ownership.
+router.post('/message', protect, async (req, res) => {
   try {
-    const { userId, username, problemId, text } = req.body;
+    const { problemId, text } = req.body;
     if (!text?.trim()) return res.status(400).json({ message: 'Message cannot be empty' });
+    if (!problemId) return res.status(400).json({ message: 'problemId is required' });
+    if (text.length > 2000) return res.status(400).json({ message: 'Message too long (max 2000 chars)' });
+
+    const userId = req.user.id;                       // never trust body userId
+    const username = req.user.username || 'Member';   // never trust body username
 
     if (isDBConnected()) {
       const message = await Message.create({ userId, username, problemId, text: text.trim() });
@@ -305,8 +313,8 @@ router.post('/message', async (req, res) => {
     const store = getFallbackStore();
     const newMsg = {
       _id: 'msg_' + Date.now(),
-      userId: userId || 'guest',
-      username: username || 'Anonymous',
+      userId,
+      username,
       problemId,
       text: text.trim(),
       likes: 0,
@@ -335,14 +343,30 @@ router.get('/message/:problemId', async (req, res) => {
   }
 });
 
-router.delete('/message/:messageId', async (req, res) => {
+router.delete('/message/:messageId', protect, async (req, res) => {
   try {
     const { messageId } = req.params;
-    if (isDBConnected() && mongoose.Types.ObjectId.isValid(messageId)) {
+    const userId = req.user.id;
+    const isOwner = (msg) => String(msg.userId) === String(userId);
+
+    if (isDBConnected()) {
+      if (!mongoose.Types.ObjectId.isValid(messageId)) {
+        return res.status(404).json({ message: 'Message not found' });
+      }
+      const message = await Message.findById(messageId);
+      if (!message) return res.status(404).json({ message: 'Message not found' });
+      if (!isOwner(message) && req.user.role !== 'admin') {
+        return res.status(403).json({ message: 'You can only delete your own messages' });
+      }
       await Message.findByIdAndDelete(messageId);
       return res.json({ success: true });
     }
     const store = getFallbackStore();
+    const msg = (store.messages || []).find(m => m._id === messageId);
+    if (!msg) return res.status(404).json({ message: 'Message not found' });
+    if (!isOwner(msg) && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only delete your own messages' });
+    }
     store.messages = (store.messages || []).filter(m => m._id !== messageId);
     saveFallbackStore();
     res.json({ success: true });
