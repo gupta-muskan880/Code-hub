@@ -58,7 +58,8 @@ async function seedProblemsIfEmpty() {
   }
 }
 
-const fallbackFilePath = path.join(__dirname, 'local_db.json');
+// LOCAL_DB_PATH lets automated tests use an isolated temp file instead of the real dev store.
+const fallbackFilePath = process.env.LOCAL_DB_PATH || path.join(__dirname, 'local_db.json');
 let fallbackStore = {
   users: [
     {
