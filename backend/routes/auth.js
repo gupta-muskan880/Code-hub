@@ -60,15 +60,27 @@ const generateToken = (user) => {
 
 const isProd = () => process.env.NODE_ENV === 'production';
 
+// SECURITY: public registration may only ever create a regular user.
+// - Only these client fields are read; anything else (role, isAdmin, permissions, _id, ...) is ignored.
+// - The role is assigned here on the server and is never taken from the request.
+const SIGNUP_ALLOWED_FIELDS = ['username', 'email', 'password'];
+const DEFAULT_SIGNUP_ROLE = 'user';
+
+const pickSignupFields = (body) =>
+  SIGNUP_ALLOWED_FIELDS.reduce((acc, key) => {
+    if (typeof body?.[key] === 'string') acc[key] = body[key];
+    return acc;
+  }, {});
+
 router.post('/signup', validateSignup, async (req, res) => {
   try {
-    const { username, email, password, role } = req.body;
+    const { username, email, password } = pickSignupFields(req.body);
     const cleanEmail = email.toLowerCase().trim();
 
     if (isDBConnected()) {
       const exists = await User.findOne({ email: cleanEmail });
       if (exists) return res.status(400).json({ message: 'Email already registered' });
-      const user = new User({ username: username.trim(), email: cleanEmail, password, role: role || 'user' });
+      const user = new User({ username: username.trim(), email: cleanEmail, password, role: DEFAULT_SIGNUP_ROLE });
       await user.save();
       const token = generateToken(user);
       return res.status(201).json({
@@ -86,7 +98,7 @@ router.post('/signup', validateSignup, async (req, res) => {
       username: username.trim(),
       email: cleanEmail,
       passwordHash: bcrypt.hashSync(password, 10),
-      role: role || 'user',
+      role: DEFAULT_SIGNUP_ROLE,
       createdAt: new Date().toISOString()
     };
     store.users.push(newUser);

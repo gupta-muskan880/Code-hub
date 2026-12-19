@@ -28,6 +28,9 @@ function makeValidator(schema) {
       }));
       return res.status(400).json({ success: false, message: 'Validation failed', errors });
     }
+    // Downstream handlers receive only the validated, schema-allowlisted fields
+    // (Zod strips unknown keys such as `role`), never the raw client body.
+    req.body = result.data;
     next();
   };
 }
