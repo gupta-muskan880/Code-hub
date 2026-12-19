@@ -185,6 +185,10 @@ INSERT INTO employees VALUES (1,'Lead',90,NULL),(2,'Eng',90,1);`,
   },
 ];
 
+const { EXTRA_SQL_PROBLEMS } = require('./sqlProblemsExtra');
+
+const ALL_SQL_PROBLEMS = [...SQL_PROBLEMS, ...EXTRA_SQL_PROBLEMS];
+
 function sanitizeSqlProblem(p) {
   return {
     id: p.id,
@@ -200,4 +204,4 @@ function sanitizeSqlProblem(p) {
   };
 }
 
-module.exports = { SQL_PROBLEMS, sanitizeSqlProblem };
+module.exports = { SQL_PROBLEMS: ALL_SQL_PROBLEMS, sanitizeSqlProblem };

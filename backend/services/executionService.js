@@ -57,9 +57,10 @@ function detectMemoryLimitError(stderr = '', signal = '') {
 function sanitizeProviderError(message, fallback = 'Execution provider error') {
   if (!message || typeof message !== 'string') return fallback;
   let safe = message;
-  const judge0Key = process.env.JUDGE0_API_KEY;
-  if (judge0Key && judge0Key.trim().length >= 4) {
-    safe = safe.split(judge0Key.trim()).join('[REDACTED]');
+  for (const secret of [process.env.JUDGE0_API_KEY, process.env.PISTON_API_KEY]) {
+    if (secret && secret.trim().length >= 4) {
+      safe = safe.split(secret.trim()).join('[REDACTED]');
+    }
   }
   return safe.slice(0, 500);
 }
@@ -88,10 +89,14 @@ async function executeViaPiston(code, language, stdin = '', timeoutMs = PISTON_H
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers = { 'Content-Type': 'application/json' };
+  if (process.env.PISTON_API_KEY && process.env.PISTON_API_KEY.trim()) {
+    headers['Authorization'] = process.env.PISTON_API_KEY.trim();
+  }
   try {
     const response = await fetch(`${PISTON_URL}/api/v2/piston/execute`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         language: langConfig.pistonLang,
         version: langConfig.pistonVersion,
@@ -473,6 +478,8 @@ function getProviderStatus() {
       configured: Boolean(pistonUrl),
       urlHost: (() => { try { return new URL(pistonUrl).host; } catch { return 'invalid'; } })(),
       isCustomInstance: Boolean(process.env.PISTON_URL && !process.env.PISTON_URL.includes('emkc.org')),
+      hasAuthToken: Boolean(process.env.PISTON_API_KEY && process.env.PISTON_API_KEY.trim()),
+      note: 'Public emkc.org Piston became whitelist-only on Feb 15, 2026; self-host via Docker or configure a provider auth token.',
     },
     judge0: {
       configured: judge0Configured,

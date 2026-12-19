@@ -9,6 +9,7 @@ const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStor
 const { protect, optionalProtect, adminOnly } = require('./auth');
 const { getLanguageConfig } = require('../utils/languages');
 const { isValidObjectId } = require('../utils/sanitize');
+const { getAuthoritativeTestCases } = require('../services/hiddenTestLoader');
 const { checkAndAwardBadges, updateStreakUTC, createEmptyUserData } = require('../utils/badges');
 const {
   VERDICTS,
@@ -280,8 +281,8 @@ router.post('/submit', protect, async (req, res, next) => {
     const problem = await loadProblemById(problemId);
     if (!problem) return res.status(404).json({ error: 'Problem not found' });
 
-    // Retrieve EVERY valid public and hidden test case — no arbitrary truncation.
-    const allTestCases = getValidTestCases(problem.testCases);
+    // Retrieve EVERY valid public and hidden test case (including restricted HIDDEN_TESTS_PATH).
+    const allTestCases = getValidTestCases(getAuthoritativeTestCases(problem));
 
     // NEVER accept code when a problem has no valid test cases configured.
     if (!hasValidTestCases(allTestCases)) {

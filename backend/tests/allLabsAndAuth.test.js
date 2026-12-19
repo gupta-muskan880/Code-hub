@@ -53,7 +53,9 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const { app } = require('../index');
 const { SQL_PROBLEMS } = require('../data/sqlProblems');
+const { CS_QUESTIONS, APTITUDE_QUESTIONS } = require('../data/labsData');
 const { validateUserSql, executeSqlInSandbox } = require('../services/sqlSandbox');
+const { getAuthoritativeTestCases, resetHiddenTestsCache } = require('../services/hiddenTestLoader');
 
 test.after(() => {
   try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
@@ -82,12 +84,13 @@ test('SQL sandbox blocks writes, DDL, ATTACH, PRAGMA, and multi-statements', asy
   }
 });
 
-test('all 8 SQL problems pass public and hidden datasets via isolated worker', async () => {
+test('all 50 SQL problems pass public and hidden datasets via isolated worker', async () => {
   const agent = request(app);
   const token = makeToken('sql_user_1', 'sqluser');
 
   const list = await agent.get('/api/sql/problems');
   assert.equal(list.status, 200);
+  assert.equal(list.body.total, 50);
   assert.equal(list.body.total, SQL_PROBLEMS.length);
   assert.ok(!JSON.stringify(list.body).includes('referenceSql'), 'referenceSql must never leak');
   assert.ok(!JSON.stringify(list.body).includes('setupSql'), 'setupSql must never leak');
@@ -109,33 +112,51 @@ test('all 8 SQL problems pass public and hidden datasets via isolated worker', a
   assert.equal(wrong.body.status, 'Wrong Answer');
 });
 
-test('CS Fundamentals and Aptitude Labs hide answer keys and score server-side', async () => {
+test('CS Fundamentals (120) and Aptitude Labs (150) hide answer keys and score server-side', async () => {
   const agent = request(app);
   const token = makeToken('lab_user_1', 'labuser');
 
   const cs = await agent.get('/api/labs/cs/questions');
   assert.equal(cs.status, 200);
+  assert.equal(cs.body.total, 120);
   assert.ok(!JSON.stringify(cs.body).includes('correctIndex'), 'CS answer key leaked');
   assert.ok(!JSON.stringify(cs.body).includes('explanation'), 'CS explanation leaked');
 
   const apt = await agent.get('/api/labs/aptitude/questions');
   assert.equal(apt.status, 200);
+  assert.equal(apt.body.total, 150);
   assert.ok(!JSON.stringify(apt.body).includes('correctIndex'), 'Aptitude answer key leaked');
 
+  const cs0 = CS_QUESTIONS[0];
+  const cs1 = CS_QUESTIONS[1];
   const csRes = await agent
     .post('/api/labs/cs/submit')
     .set('Authorization', `Bearer ${token}`)
-    .send({ answers: { 'cs-1': 2, 'cs-2': 0 } }); // 1 right, 1 wrong
+    .send({ answers: { [cs0.id]: cs0.correctIndex, [cs1.id]: (cs1.correctIndex + 1) % 4 } });
   assert.equal(csRes.status, 200);
   assert.equal(csRes.body.score, 1);
   assert.equal(csRes.body.total, 2);
 
+  const a0 = APTITUDE_QUESTIONS[0];
+  const a1 = APTITUDE_QUESTIONS[1];
+  const a2 = APTITUDE_QUESTIONS[2];
   const aptRes = await agent
     .post('/api/labs/aptitude/submit')
     .set('Authorization', `Bearer ${token}`)
-    .send({ answers: { 'apt-1': 2, 'apt-2': 1, 'apt-3': 1 } });
+    .send({ answers: { [a0.id]: a0.correctIndex, [a1.id]: a1.correctIndex, [a2.id]: a2.correctIndex } });
   assert.equal(aptRes.status, 200);
   assert.equal(aptRes.body.score, 3);
+
+  // Verify restricted external hidden test loader merges hidden tests safely
+  const extPath = path.join(tempDir, 'hidden_ext.json');
+  fs.writeFileSync(extPath, JSON.stringify({ 'nq-ext': [{ input: '9', expectedOutput: '81' }] }));
+  process.env.HIDDEN_TESTS_PATH = extPath;
+  resetHiddenTestsCache();
+  const merged = getAuthoritativeTestCases({ canonicalProblemId: 'nq-ext', testCases: [{ input: '2', expectedOutput: '4', isHidden: false }] });
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].isHidden, true);
+  delete process.env.HIDDEN_TESTS_PATH;
+  resetHiddenTestsCache();
 });
 
 test('Career Hub enforces admin HTTPS internships and Kanban per-user ownership', async () => {

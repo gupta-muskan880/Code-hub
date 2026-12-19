@@ -10,7 +10,9 @@
 - `JWT_SECRET` — random string, **minimum 32 characters** (server fails fast in production if missing or weak)
 - `JWT_EXPIRES_IN` — e.g. `24h` or `15m`
 - `ALLOWED_ORIGINS` — comma-separated HTTPS frontend origins
-- `PISTON_URL` — self-hosted Piston URL (recommended; public `emkc.org` returned HTTP `401`) or configure `JUDGE0_API_KEY` + `JUDGE0_URL`
+- `PISTON_URL` — **Important:** Public `emkc.org` Piston became **whitelist-only on Feb 15, 2026** (returns HTTP `401` without an approved token). Recommended: run `docker compose --profile judge up` and set `PISTON_URL=http://127.0.0.1:2000`, or set `PISTON_API_KEY` (if whitelisted), or configure `JUDGE0_API_KEY` + `JUDGE0_URL`
+- `HIDDEN_TESTS_PATH` — optional absolute path to a restricted JSON file outside the public Git repo holding production hidden test cases
+- Optional SMTP & OAuth: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BACKEND_URL`
 - Optional AI keys: `GEMINI_API_KEY`, `GROQ_API_KEY`
 - Optional profile sync: `GITHUB_API_TOKEN`, `PROFILE_CACHE_TTL_MS`
 

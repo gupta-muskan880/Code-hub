@@ -7,6 +7,24 @@ services:
     volumes:
       - mongo_data:/data/db
 
+  # Optional self-hosted Piston execution sandbox (start with: docker compose --profile judge up)
+  # Public emkc.org Piston became whitelist-only on Feb 15, 2026.
+  # SECURITY: run only on an isolated internal network with no DB/secret mounts.
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    profiles: ["judge"]
+    privileged: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2000:2000"
+    volumes:
+      - piston_packages:/piston/packages
+    environment:
+      PISTON_DISABLE_NETWORKING: "true"
+      PISTON_RUN_TIMEOUT: "5000"
+      PISTON_COMPILE_TIMEOUT: "10000"
+      PISTON_RUN_MEMORY_LIMIT: "128000000"
+
   backend:
     build: ./backend
     restart: unless-stopped
@@ -30,3 +48,4 @@ services:
 
 volumes:
   mongo_data:
+  piston_packages:
