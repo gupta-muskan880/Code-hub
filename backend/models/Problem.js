@@ -45,6 +45,24 @@ const problemSchema = new mongoose.Schema({
   timeComplexity:  { type: String, default: "O(n)" },
   spaceComplexity: { type: String, default: "O(1)" },
 
+  // Standardized online judge contract
+  inputFormat:     { type: String, default: "" },
+  outputFormat:    { type: String, default: "" },
+  judgeFormat:     { type: String, enum: ["stdin_stdout", "function_harness"], default: "stdin_stdout" },
+  harnessConfig:   { type: mongoose.Schema.Types.Mixed, default: null },
+  timeLimitMs:     { type: Number, default: 5000 },
+  memoryLimitKb:   { type: Number, default: 128000 },
+  comparisonMode:  {
+    type: String,
+    enum: ["exact", "tokens", "float", "unordered_lines"],
+    default: "exact",
+  },
+  validationStatus: {
+    type: String,
+    enum: ["unverified", "pending", "validated", "failed", "external_reference_only"],
+    default: "unverified",
+  },
+
   // Single-string hint (legacy) — kept for backward compat with old seed data
   hint:     { type: String, default: "" },
   // Preferred: array of progressive hints

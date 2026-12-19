@@ -464,10 +464,54 @@ async function runCode(code, language, stdin = '') {
   throw infraErr;
 }
 
+function getProviderStatus() {
+  const pistonUrl = process.env.PISTON_URL || 'https://emkc.org';
+  const judge0Url = (process.env.JUDGE0_URL || 'https://judge0-ce.p.rapidapi.com').replace(/\/+$/, '');
+  const judge0Configured = isConfiguredJudge0Key(process.env.JUDGE0_API_KEY);
+  return {
+    piston: {
+      configured: Boolean(pistonUrl),
+      urlHost: (() => { try { return new URL(pistonUrl).host; } catch { return 'invalid'; } })(),
+      isCustomInstance: Boolean(process.env.PISTON_URL && !process.env.PISTON_URL.includes('emkc.org')),
+    },
+    judge0: {
+      configured: judge0Configured,
+      urlHost: (() => { try { return new URL(judge0Url).host; } catch { return 'invalid'; } })(),
+    },
+    isolationMode: 'external_sandbox_only',
+  };
+}
+
+async function checkProviderHealth(timeoutMs = 4000) {
+  const status = getProviderStatus();
+  const pistonUrl = process.env.PISTON_URL || 'https://emkc.org';
+  let pistonReachable = false;
+  let pistonHttpStatus = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${pistonUrl.replace(/\/+$/, '')}/api/v2/runtimes`, { signal: controller.signal });
+    pistonHttpStatus = r.status;
+    pistonReachable = r.ok;
+  } catch (_) {
+    pistonReachable = false;
+  } finally {
+    clearTimeout(timer);
+  }
+  return {
+    ...status,
+    piston: { ...status.piston, reachable: pistonReachable, httpStatus: pistonHttpStatus },
+    judgeAvailable: pistonReachable || status.judge0.configured,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
 module.exports = {
   runCode,
   executeViaPiston,
   executeViaJudge0,
+  getProviderStatus,
+  checkProviderHealth,
   LANGUAGE_MAP,
   normalizeLanguage,
   normalizePistonResult,

@@ -8,6 +8,7 @@ const User = require('../models/User');
 const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { validateSignup, validateLogin, validateChangePassword } = require('../middleware/validate');
 const { createEmptyUserData } = require('../utils/badges');
+const { getEmailConfigStatus, sendAuthEmail, getOAuthProviderStatus } = require('../services/emailService');
 
 const isProd = () => process.env.NODE_ENV === 'production';
 const JWT_ALGORITHM = 'HS256';
@@ -356,6 +357,190 @@ router.get('/me', protect, async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: isProd() ? 'Error fetching user' : err.message });
   }
+});
+
+// In-memory hashed one-time tokens for email verification, password reset & OAuth CSRF state
+const resetTokens = new Map();       // sha256(token) -> { userId, email, expiresAt }
+const verifyTokens = new Map();      // sha256(token) -> { userId, email, expiresAt }
+const oauthStates = new Map();       // state -> { provider, expiresAt }
+
+const RESET_TTL_MS = 30 * 60 * 1000;
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+function pruneTokenMap(map) {
+  const now = Date.now();
+  for (const [k, v] of map.entries()) {
+    if (v.expiresAt <= now) map.delete(k);
+  }
+}
+
+router.post('/auth/request-verification', protect, async (req, res) => {
+  pruneTokenMap(verifyTokens);
+  const raw = crypto.randomBytes(32).toString('hex');
+  verifyTokens.set(hashToken(raw), {
+    userId: String(req.user.id),
+    email: req.user.email,
+    expiresAt: Date.now() + VERIFY_TTL_MS,
+  });
+  const delivery = await sendAuthEmail({
+    to: req.user.email,
+    subject: 'Verify your NexQode email',
+    text: `Verification token: ${raw}`,
+  });
+  res.json({
+    message: delivery.sent
+      ? 'Verification email sent.'
+      : 'Verification token generated, but SMTP is not configured in this environment.',
+    emailConfigured: delivery.configured,
+    sent: delivery.sent,
+    ...(process.env.NODE_ENV !== 'production' && !delivery.sent ? { devToken: raw } : {}),
+  });
+});
+
+router.get('/auth/verify-email/:token', async (req, res) => {
+  pruneTokenMap(verifyTokens);
+  const hash = hashToken(req.params.token);
+  const entry = verifyTokens.get(hash);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    verifyTokens.delete(hash);
+    return res.status(400).json({ message: 'Verification token is invalid or expired' });
+  }
+  verifyTokens.delete(hash);
+  if (!isDBConnected()) {
+    const store = getFallbackStore();
+    const user = (store.users || []).find((u) => String(u._id) === entry.userId);
+    if (user) {
+      user.emailVerified = true;
+      saveFallbackStore();
+    }
+  }
+  res.json({ verified: true, message: 'Email verified successfully.' });
+});
+
+router.post('/auth/forgot-password', async (req, res) => {
+  // Always return generic success message to prevent account enumeration
+  const genericMsg = 'If an account matches that email, password reset instructions have been prepared.';
+  const rawEmail = req.body?.email;
+  if (typeof rawEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail.trim())) {
+    return res.status(400).json({ message: 'Valid email is required' });
+  }
+  const cleanEmail = rawEmail.trim().toLowerCase();
+  pruneTokenMap(resetTokens);
+
+  let foundUser = null;
+  if (isDBConnected()) {
+    foundUser = await User.findOne({ email: cleanEmail }).select('_id email').lean();
+  } else {
+    foundUser = (getFallbackStore().users || []).find((u) => u.email.toLowerCase() === cleanEmail);
+  }
+
+  let delivery = { sent: false, configured: getEmailConfigStatus().configured };
+  let devToken = undefined;
+  if (foundUser) {
+    const raw = crypto.randomBytes(32).toString('hex');
+    resetTokens.set(hashToken(raw), {
+      userId: String(foundUser._id),
+      email: cleanEmail,
+      expiresAt: Date.now() + RESET_TTL_MS,
+    });
+    delivery = await sendAuthEmail({
+      to: cleanEmail,
+      subject: 'Reset your NexQode password',
+      text: `Reset token: ${raw}`,
+    });
+    if (process.env.NODE_ENV !== 'production' && !delivery.sent) {
+      devToken = raw;
+    }
+  }
+  res.json({
+    message: genericMsg,
+    emailConfigured: delivery.configured,
+    ...(devToken ? { devToken } : {}),
+  });
+});
+
+router.post('/auth/reset-password', async (req, res) => {
+  const { token, newPassword } = req.body || {};
+  if (typeof token !== 'string' || !token.trim()) {
+    return res.status(400).json({ message: 'Reset token is required' });
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || !/(?=.*[a-zA-Z])(?=.*[0-9])/.test(newPassword)) {
+    return res.status(400).json({ message: 'New password must be at least 8 characters with letters and numbers' });
+  }
+  pruneTokenMap(resetTokens);
+  const hash = hashToken(token.trim());
+  const entry = resetTokens.get(hash);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    resetTokens.delete(hash);
+    return res.status(400).json({ message: 'Reset token is invalid or expired' });
+  }
+  resetTokens.delete(hash);
+
+  if (isDBConnected()) {
+    const user = await User.findById(entry.userId);
+    if (!user) return res.status(404).json({ message: 'Account not found' });
+    user.password = newPassword;
+    await user.save();
+  } else {
+    const store = getFallbackStore();
+    const user = (store.users || []).find((u) => String(u._id) === entry.userId);
+    if (!user) return res.status(404).json({ message: 'Account not found' });
+    user.passwordHash = bcrypt.hashSync(newPassword, 12);
+    saveFallbackStore();
+  }
+
+  // Revoke all refresh sessions for this user after password reset
+  for (const [k, sess] of refreshSessions.entries()) {
+    if (String(sess.userId) === entry.userId) refreshSessions.delete(k);
+  }
+  res.json({ message: 'Password reset successfully. Please log in with your new password.' });
+});
+
+router.get('/auth/providers', (req, res) => {
+  res.json({
+    email: getEmailConfigStatus(),
+    oauth: getOAuthProviderStatus(),
+  });
+});
+
+router.get('/auth/oauth/:provider', (req, res) => {
+  const provider = String(req.params.provider || '').toLowerCase();
+  if (!['google', 'github'].includes(provider)) {
+    return res.status(404).json({ message: 'Unsupported OAuth provider' });
+  }
+  const status = getOAuthProviderStatus()[provider];
+  if (!status.configured) {
+    return res.status(503).json({
+      provider,
+      configured: false,
+      message: `${provider} OAuth credentials are not configured in this environment.`,
+    });
+  }
+  pruneTokenMap(oauthStates);
+  const state = crypto.randomBytes(24).toString('hex');
+  oauthStates.set(state, { provider, expiresAt: Date.now() + OAUTH_STATE_TTL_MS });
+  const redirectUri = encodeURIComponent(
+    `${process.env.BACKEND_URL || 'http://localhost:5000'}/auth/oauth/${provider}/callback`
+  );
+  const authUrl =
+    provider === 'google'
+      ? `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(process.env.GOOGLE_CLIENT_ID)}&redirect_uri=${redirectUri}&response_type=code&scope=openid%20email%20profile&state=${state}`
+      : `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(process.env.GITHUB_CLIENT_ID)}&redirect_uri=${redirectUri}&scope=read:user%20user:email&state=${state}`;
+  res.json({ provider, configured: true, state, authUrl });
+});
+
+router.get('/auth/oauth/:provider/callback', (req, res) => {
+  const provider = String(req.params.provider || '').toLowerCase();
+  const { state } = req.query || {};
+  pruneTokenMap(oauthStates);
+  if (!state || !oauthStates.has(String(state)) || oauthStates.get(String(state)).provider !== provider) {
+    return res.status(400).json({ message: 'Invalid or expired OAuth state parameter.' });
+  }
+  oauthStates.delete(String(state));
+  return res.status(501).json({
+    message: 'OAuth token exchange requires live provider credentials and callback verification.',
+  });
 });
 
 router.get('/admin/users', protect, adminOnly, async (req, res) => {

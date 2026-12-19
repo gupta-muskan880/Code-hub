@@ -1,72 +1,47 @@
-import { Link } from 'react-router-dom'
-import { Trophy, Clock, Code2, ArrowRight, ShieldCheck } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Trophy, ShieldAlert, Server } from 'lucide-react'
+import api from '../api'
 
 export default function Contests() {
+  const [status, setStatus] = useState(null)
+
+  useEffect(() => {
+    api.get('/api/contests').then((r) => setStatus(r.data)).catch(() => setStatus(null))
+  }, [])
+
   return (
-    <div className="pt-16 min-h-screen bg-nq-bg text-nq-text">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div className="rounded-2xl border border-nq-border bg-nq-card p-8 sm:p-10 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-nq-border bg-nq-surface text-xs font-bold text-nq-accent-text">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Coming Soon</span>
+    <div className="pt-24 pb-16 min-h-screen bg-nq-bg text-nq-text px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="p-6 rounded-2xl border border-nq-border bg-nq-card space-y-3">
+          <div className="flex items-center gap-2.5">
+            <Trophy className="w-6 h-6 text-[#22D3EE]" />
+            <h1 className="text-2xl font-extrabold">Contests & Coding Battles</h1>
           </div>
-
-          <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Weekly Timed Contests
-            </h1>
-            <p className="text-sm sm:text-base text-nq-muted leading-relaxed max-w-2xl">
-              Live rated coding rounds, virtual contest replays, and post-contest AI complexity breakdowns are currently under active development and will launch soon.
-            </p>
+          <p className="text-sm text-nq-muted">
+            Competitive events are integrity-gated so ratings and standings can never be inflated by unverified verdicts.
+          </p>
+          <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-900/20 text-xs text-amber-200 flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+            <span>
+              {status?.gateReason ||
+                'Rated contests and 1v1 coding battles remain gated until a live sandboxed execution provider and validated test suites are active.'}
+            </span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-            {[
-              {
-                icon: Trophy,
-                title: '90-Minute Rounds',
-                desc: 'Four progressive DSA challenges scored by accuracy and finish time.',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Multi-Language Judge',
-                desc: 'Submit in C++, Python, Java, or JavaScript against hidden test cases.',
-              },
-              {
-                icon: Code2,
-                title: 'Post-Contest Review',
-                desc: 'Instant editorial walkthroughs and AI Mentor optimization feedback.',
-              },
-            ].map((item) => {
-              const IconComp = item.icon
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-nq-border bg-nq-surface p-4 space-y-2"
-                >
-                  <IconComp className="w-4 h-4 text-nq-accent-text" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-nq-text">{item.title}</h2>
-                  <p className="text-xs text-nq-muted leading-relaxed">{item.desc}</p>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="pt-4 border-t border-nq-border flex flex-wrap items-center gap-3">
-            <Link
-              to="/problems"
-              className="px-5 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] inline-flex items-center gap-2"
-            >
-              <span>Practice Problems Now</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/leaderboard"
-              className="px-5 py-2.5 rounded-lg text-xs font-semibold border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong"
-            >
-              View Global Leaderboard
-            </Link>
-          </div>
+          {status?.provider && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+              <div className="p-3 rounded-lg bg-nq-bg border border-nq-border flex items-center gap-2">
+                <Server className="w-4 h-4 text-[#22D3EE]" />
+                <span>Piston configured: <strong>{status.provider.piston?.configured ? 'Yes' : 'No'}</strong> ({status.provider.piston?.urlHost})</span>
+              </div>
+              <div className="p-3 rounded-lg bg-nq-bg border border-nq-border flex items-center gap-2">
+                <Server className="w-4 h-4 text-violet-400" />
+                <span>Judge0 configured: <strong>{status.provider.judge0?.configured ? 'Yes' : 'No'}</strong></span>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="p-6 rounded-2xl border border-nq-border bg-nq-card text-xs text-nq-muted">
+          No active rated contests scheduled yet. Use the <strong>Practice Hub</strong>, <strong>SQL Playground</strong>, and <strong>CS & Aptitude Labs</strong> while external judge provisioning is completed.
         </div>
       </div>
     </div>

@@ -22,6 +22,9 @@ import Interview from './pages/Interview'
 import Leaderboard from './pages/Leaderboard'
 import CodingProfile, { PublicCodingProfile } from './pages/CodingProfile'
 import LearningHub from './pages/LearningHub'
+import SqlPlayground from './pages/SqlPlayground'
+import PracticeLabs from './pages/PracticeLabs'
+import CareerHub from './pages/CareerHub'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 
@@ -68,6 +71,9 @@ function AppContent() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/learning" element={<ProtectedRoute><LearningHub /></ProtectedRoute>} />
+          <Route path="/sql" element={<SqlPlayground />} />
+          <Route path="/labs" element={<PracticeLabs />} />
+          <Route path="/career" element={<CareerHub />} />
           <Route path="/profile" element={<ProtectedRoute><CodingProfile /></ProtectedRoute>} />
           <Route path="/profile/public/:handle" element={<PublicCodingProfile />} />
           <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />

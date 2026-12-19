@@ -513,6 +513,19 @@ router.post('/submit', protect, async (req, res, next) => {
 });
 
 /**
+ * GET /execute/providers — Safe provider configuration & availability status
+ * (never exposes API keys or credentials).
+ */
+router.get('/providers', async (req, res) => {
+  const live = req.query.live === 'true';
+  if (live) {
+    const health = await executionService.checkProviderHealth();
+    return res.json(health);
+  }
+  return res.json(executionService.getProviderStatus());
+});
+
+/**
  * GET /execute/issues — Admin-only view of problems flagged with missing/invalid test cases.
  */
 router.get('/issues', protect, adminOnly, async (req, res, next) => {

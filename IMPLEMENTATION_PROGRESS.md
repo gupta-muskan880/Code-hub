@@ -2,29 +2,38 @@
 
 > **Last updated:** 2026-12-20  
 > **Current branch:** `feature/learning-platform`  
-> **Status:** Tasks 01–02 verified; Phase 1 security/auth/CSP/logging complete; AI context, Dashboard & Interview bugs fixed; Mistake Intelligence, Smart Revision (1/3/7/15/30d), Study Planner, and Placement Readiness implemented; CI/CD, Docker, and OpenAPI specs added.
+> **Status:** Tasks 01–02 verified · Phase 1 complete · 25-problem pilot bank verified (JS/Python/Java) · SQL Playground (isolated `node:sqlite` worker, 8 verified problems) · CS & Aptitude Labs (server-scored) · Career Hub (curated internships + 8-stage Kanban) · Contests integrity gate · Email verification, password reset & OAuth flows implemented (pending live credentials).
 
-## Completed Phases & Modules
+## Milestone Status Summary
 
-| Phase / Module | Status | Key Verification |
+| Priority / Module | Status | Verified Details |
 |---|---|---|
-| Task 01 — Signup Privilege Escalation Fix | ✅ Verified | `validateSignup` `.strict()`; `role` forced `'user'`; regression tests pass. |
-| Task 02 — Hidden Test Case Judging & Language Registry | ✅ Verified (mocked) | Full public + hidden evaluation, no truncation, `422 Judging Unavailable`, `JudgeIssue` admin log, 10 canonical verdicts, honest `Unavailable` metrics, hidden stderr sanitization, Run vs Submit separation. |
-| Phase 1 — Auth, JWT, CSP, Hygiene & Admin Guardrails | ✅ Complete | HS256 explicit verify, strong prod `JWT_SECRET` (>=32 chars), rotating HttpOnly/SameSite/Secure refresh cookie, `/auth/refresh`, JTI logout revocation, `/auth/change-password`, removed default `alex@codehub.dev`/`password123` seed, added `scripts/bootstrapAdmin.js`, Monaco-compatible Helmet CSP, `X-Request-Id` + structured redacted logger, `.gitignore` updated, discussion edit/report endpoints, `/api/admin` RBAC routes blocking self-role changes. |
-| Phase 2 — Incremental Refactoring & Observability | ✅ Partial | Added `utils/logger.js`, `middleware/requestId.js`, `/ready`, `/api/v1` adapters, `backend/openapi.json`. Full controller/repository split remains incremental. |
-| Phase 4 — CI/CD & Docker | ✅ Complete (templates) | Added `.github/workflows/ci.yml`, `.github/dependabot.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`, `.dockerignore`. |
-| Phase 7 / AI Context & UI Bug Fixes | ✅ Complete | Added `WorkspaceContext` wiring exact active problem/lang/code/verdict/error to `AIChatbot` (removed arbitrary `localStorage` scan); fixed `Dashboard.jsx` default `'Accepted'` bug; removed hardcoded Two Sum solution in `Interview.jsx`; fixed `Discussion.jsx` state reset on `problemId` change. |
-| Phases 9–11 & 21 — Learning Hub | ✅ Complete (MVP) | Added `models/Learning.js`, `services/learningService.js`, `routes/learning.js`, and `pages/LearningHub.jsx` (`/learning`): Mistake Intelligence (deterministic scan, review/dispute, delete), Smart Revision (1/3/7/15/30d UTC intervals, duplicate 409), Study Planner (preserves completed/locked tasks), Placement Readiness (verified activity + honest disclaimer). |
+| Task 01 — Signup Privilege Escalation Fix | ✅ Verified | Zod v4 `.strict()`, `role` forced `'user'`, rejects `role: 'admin'`. |
+| Task 02 — Hidden Test Case Judging & Language Registry | ✅ Verified | Full public + hidden evaluation, no truncation, `422 Judging Unavailable`, 10 verdicts, honest `Unavailable` metrics, hidden stderr stripped. |
+| Priority 1 — DSA Problem Audit & 25-Problem Pilot | ✅ Pilot Complete (25/25 verified) | Audited all 871 legacy problems (`PROBLEM_COVERAGE_REPORT.md`). Created 25 original pilot problems (`nq-001`..`nq-025`). Verified **25/25 PASS** via `verifyPilotProblems.js` across **JS, Python, and Java (`javac`+`java`)** + wrong-JS rejection. Legacy 849 external-ref problems preserved untouched. C++ local verification pending (Windows DLL relocation error). |
+| Priority 2 — Execution Provider Health | ✅ Complete (provider creds pending) | Added `getProviderStatus()`, `checkProviderHealth()`, `GET /execute/providers`. Default `emkc.org` Piston returned `401`; `JUDGE0_API_KEY` not set. |
+| Priority 3 — Local DB Hygiene | ✅ Complete | `backend/local_db.json` excluded by `.gitignore`; default predictable admin seed removed; dry-run-safe `backend/scripts/cleanupLegacyAdmin.js` added (`--confirm` required + backup). |
+| Priority 4 — Email Verify, Reset & OAuth | ✅ Implemented (live creds pending) | Added `services/emailService.js`, `POST /auth/request-verification`, `GET /auth/verify-email/:token`, anti-enumeration `POST /auth/forgot-password`, hashed one-time `POST /auth/reset-password`, `GET /auth/providers`, state-validated `GET /auth/oauth/:provider` & `/callback` (honest `503` when credentials absent). |
+| Priority 5 — SQL Playground | ✅ MVP Verified (8/50 problems) | Built isolated read-only `worker_threads` + `:memory:` `node:sqlite` sandbox (`1.5s` timeout, `200` row cap, `5000` char cap, DDL/DML/ATTACH/PRAGMA/multi-statement blocked), 8 verified problems passing public + hidden datasets, `/sql` Monaco UI. Remaining 42 problems queued. |
+| Priority 6 — CS Fundamentals Lab | ✅ MVP Verified (9/120 Qs) | Modules: DBMS, OS, CN, OOPs, System Design, Git. Answer keys & explanations stripped pre-submission; server-side scoring via `/api/labs/cs/submit` & `/labs` UI. Remaining 111 questions queued. |
+| Priority 7 — Aptitude & Reasoning Lab | ✅ MVP Verified (8/150 Qs) | Topics: Percentages, Time & Work, Speed & Distance, Probability, Number Series, Ratio, P&C, Interest. Answer keys hidden pre-submit; server-side scoring via `/api/labs/aptitude/submit`. Remaining 142 questions queued. |
+| Priority 8 — Contests & Battles | ✅ Gated honestly | Replaced placeholder with `/api/contests` + `Contests.jsx`. Rated contests and 1v1 Socket.IO battles remain explicitly disabled until external judge provider + validated suites are live. |
+| Priority 9 — Career Hub | ✅ Complete | Admin-only HTTPS curated internships (zero fake data) + personal 8-stage Kanban Application Tracker (`Saved`, `Applied`, `Assessment`, `Shortlisted`, `Interview`, `Offer`, `Rejected`, `Withdrawn`) with history, notes, deadlines, ownership checks, and `/career` UI. |
+| Learning Hub (Phases 9–11 & 21) | ✅ Verified | Mistake Intelligence, Smart Revision (1/3/7/15/30d UTC), Deterministic Study Planner (preserves locked/completed tasks), Placement Readiness (`/learning`). |
+| DevOps, CI/CD & Docs | ✅ Complete | `.github/workflows/ci.yml`, `dependabot.yml`, Dockerfiles, `docker-compose.yml`, `openapi.json`, `API_DOCUMENTATION.md`, `DEPLOYMENT.md`. |
 
-## Verification Log (2026-12-20)
+## Final Automated Verification Log (2026-12-20)
 
-- **Backend tests (isolated temp DB):** **35/35 PASS** across 6 test files (`messageAuth`, `codingProfile`, `units`, `judging`, `judgingSecurity`, `platformUpgrade`).
-- **Frontend tests (`npm --prefix frontend test`):** **14/14 PASS** (`languages.test.js`, `profileFormat.test.js`).
-- **Frontend production build (`npm --prefix frontend run build`):** **PASS** (3.09s) — `dist/assets/index-8DoujLJf.js` (1,131.75 kB, pre-existing >500 kB chunk-size warning & `caniuse-lite` notice).
+- **Pilot DSA problem verification (`node backend/scripts/verifyPilotProblems.js`):** **25 / 25 PASS** (JS + Python + Java compiled/executed + wrong-JS rejected).
+- **Backend test suites (isolated temp DB):** **40 / 40 PASS** in 5.89s across 7 suites (`messageAuth`, `codingProfile`, `units`, `judging`, `judgingSecurity`, `platformUpgrade`, `allLabsAndAuth`).
+- **Frontend unit tests (`npm --prefix frontend test`):** **14 / 14 PASS** in 1.04s.
+- **Frontend production build (`npm --prefix frontend run build`):** **PASS** in 3.01s (`dist/assets/index-Dh-VfbJz.js` 1,147.23 kB; pre-existing >500 kB warning & `caniuse-lite` notice).
 
-## Pending / Blocked Items (Honest Status)
+## Remaining Blockers & Next Actions
 
-1. **Problem Bank Test Data (`0/871`):** All 871 seed problems lack `testCases` and stdin/stdout harnesses; must be curated from authorized sources without fabrication.
-2. **External Code Execution Provider:** Default `https://emkc.org/api/v2/piston/execute` returned HTTP `401` and `JUDGE0_API_KEY` is not set.
-3. **MongoDB Live Verification:** Atlas DNS unreachable during session; tests ran against isolated fallback DB. Use `docker compose up` for local MongoDB.
-4. **Deferred Large Phases (Not Fabricated):** Email verification/password reset/OAuth (requires SMTP & OAuth client credentials), SQL Playground (needs isolated worker sandbox + 50 reviewed problems), CS Fundamentals (120 questions) & Aptitude (150 verified questions), Contests/1v1 real-time Socket.IO battles, Career Hub verified internship feed, Playwright E2E suite.
+1. Configure self-hosted `PISTON_URL` or `JUDGE0_API_KEY` + `JUDGE0_URL` in `backend/.env` to enable live user-code execution and C++17 pilot verification.
+2. Expand original verified content targets in batches: DSA (`25 → 871` or external provenance links), SQL (`8 → 50`), CS Fundamentals (`9 → 120`), Aptitude (`8 → 150`).
+3. Configure `SMTP_HOST/USER/PASS`, `GOOGLE_CLIENT_ID/SECRET`, and `GITHUB_CLIENT_ID/SECRET` (plus install `nodemailer` when approved) to activate live email delivery and OAuth token exchange.
+4. Connect live MongoDB (or run `docker compose up`) and execute `node backend/scripts/seedPilotProblems.js` to load the 25 verified pilot problems into MongoDB.
+5. Add Playwright E2E suite once browsers/dependencies are approved.
+6. Run `node backend/scripts/cleanupLegacyAdmin.js --confirm` only if you want to back up and remove legacy `user_admin_1` from local `backend/local_db.json`.
