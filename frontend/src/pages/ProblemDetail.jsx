@@ -1,9 +1,17 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Editor from '@monaco-editor/react'
-import axios from 'axios'
 import api from '../api'
 import toast from 'react-hot-toast'
+import {
+  LANGUAGES,
+  DEFAULT_CODE,
+  VERDICT_STYLES,
+  getLanguageLabel,
+  getMonacoLang,
+  formatMetric,
+  isInfrastructureVerdict,
+} from '../utils/languages'
 import {
   ChevronLeft,
   Play,
@@ -39,42 +47,6 @@ import Discussion from '../components/Discussion'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const LANGUAGES = [
-  { id: 'javascript', label: 'JavaScript', monacoLang: 'javascript' },
-  { id: 'python',     label: 'Python',     monacoLang: 'python'     },
-  { id: 'cpp',        label: 'C++',        monacoLang: 'cpp'        },
-  { id: 'java',       label: 'Java',       monacoLang: 'java'       },
-]
-
-const DEFAULT_CODE = {
-  javascript: `// Write your solution here
-function solution(input) {
-  // your code
-}
-`,
-  python: `# Write your solution here
-def solution(input):
-    # your code
-    pass
-`,
-  cpp: `#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    // your code
-    return 0;
-}
-`,
-  java: `import java.util.*;
-
-public class Solution {
-    public static void main(String[] args) {
-        // your code
-    }
-}
-`,
-}
-
 const DIFFICULTY_COLORS = {
   Easy:   'text-emerald-400 bg-emerald-400/10',
   Medium: 'text-amber-400  bg-amber-400/10',
@@ -89,18 +61,11 @@ const getNoteKey = (problemId)        => `nexqode_note_${problemId}`
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function StatusBadge({ status }) {
-  const map = {
-    Accepted:            'text-emerald-400 bg-emerald-400/10 border-emerald-400/30',
-    'Wrong Answer':      'text-rose-400   bg-rose-400/10   border-rose-400/30',
-    'Time Limit':        'text-amber-400  bg-amber-400/10  border-amber-400/30',
-    'Memory Limit':      'text-amber-400  bg-amber-400/10  border-amber-400/30',
-    'Runtime Error':     'text-orange-400 bg-orange-400/10 border-orange-400/30',
-    'Compilation Error': 'text-red-400    bg-red-400/10    border-red-400/30',
-  }
-  const cls = map[status] || 'text-slate-400 bg-slate-400/10 border-slate-400/30'
+  const label = status || 'Pending'
+  const cls = VERDICT_STYLES[label] || 'text-slate-400 bg-slate-400/10 border-slate-400/30'
   return (
     <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${cls}`}>
-      {status}
+      {label}
     </span>
   )
 }
@@ -108,6 +73,7 @@ function StatusBadge({ status }) {
 function TestCaseRow({ tc, index, result }) {
   const [open, setOpen] = useState(index === 0)
   const passed = result ? result.passed : null
+  const actualOutput = result?.actual ?? result?.actualOutput
 
   return (
     <div className="border border-[#2a2d3a] rounded-lg overflow-hidden">
@@ -122,6 +88,7 @@ function TestCaseRow({ tc, index, result }) {
           {passed === true  && <CheckCircle2 size={14} className="text-emerald-400" />}
           {passed === false && <XCircle      size={14} className="text-rose-400"    />}
           Case {index + 1}
+          {result?.status && <StatusBadge status={result.status} />}
         </span>
         {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
@@ -130,18 +97,24 @@ function TestCaseRow({ tc, index, result }) {
         <div className="px-4 py-3 space-y-2 bg-[#12141f] text-xs font-mono">
           <div>
             <span className="text-slate-500">Input:</span>
-            <pre className="mt-1 text-slate-300 whitespace-pre-wrap">{tc.input}</pre>
+            <pre className="mt-1 text-slate-300 whitespace-pre-wrap">{tc.input || '(empty)'}</pre>
           </div>
           <div>
             <span className="text-slate-500">Expected:</span>
             <pre className="mt-1 text-slate-300 whitespace-pre-wrap">{tc.expectedOutput}</pre>
           </div>
-          {result?.actualOutput != null && (
+          {actualOutput != null && (
             <div>
-              <span className="text-slate-500">Got:</span>
+              <span className="text-slate-500">Actual Output:</span>
               <pre className={`mt-1 whitespace-pre-wrap ${result.passed ? 'text-emerald-300' : 'text-rose-300'}`}>
-                {result.actualOutput}
+                {actualOutput || '(no output)'}
               </pre>
+            </div>
+          )}
+          {result?.stderr && (
+            <div>
+              <span className="text-rose-400">Error:</span>
+              <pre className="mt-1 text-rose-300 whitespace-pre-wrap">{result.stderr}</pre>
             </div>
           )}
         </div>
@@ -183,6 +156,7 @@ export default function ProblemDetail() {
   const [runResult,   setRunResult]   = useState(null)
   const [submitResult,setSubmitResult]= useState(null)
   const [customInput, setCustomInput] = useState('')
+  const submitInFlightRef = useRef(false)
 
   // Submissions history
   const [submissions,     setSubmissions]     = useState([])
@@ -207,8 +181,11 @@ export default function ProblemDetail() {
     const fetchProblem = async () => {
       setLoading(true)
       setError(null)
+      setRunResult(null)
+      setSubmitResult(null)
+      setSubmissions([])
       try {
-        const res = await axios.get(`/api/problems/${id}`)
+        const res = await api.get(`/api/problems/${id}`)
         setProblem(res.data)
         // Seed custom input from first sample test case
         const firstInput = res.data.testCases?.find(tc => !tc.isHidden)?.input || ''
@@ -263,10 +240,7 @@ export default function ProblemDetail() {
     const fetchSubs = async () => {
       setSubsLoading(true)
       try {
-        const token = localStorage.getItem('token')
-        const res = await axios.get(`/api/submissions/problem/${id}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        })
+        const res = await api.get(`/api/submissions/problem/${id}`)
         setSubmissions(Array.isArray(res.data) ? res.data : [])
       } catch {
         setSubmissions([])
@@ -286,63 +260,77 @@ export default function ProblemDetail() {
     return () => clearTimeout(timer)
   }, [noteText, id])
 
-  // ── Run code ──────────────────────────────────────────────────────────────
+  // ── Run code (visible sample tests or custom input — never marks solved) ──
 
   const handleRun = async () => {
     if (!code.trim()) return toast.error('Write some code first!')
+    if (running || submitting) return
+
+    const useSampleMode = bottomTab === 'testcases' && visibleTestCases.length > 0
     setRunning(true)
     setRunResult(null)
     setBottomTab('output')
     setBottomOpen(true)
 
     try {
-      const res = await axios.post('/api/execute', {
-        code,
-        language,
-        stdin: customInput,
-      })
-      setRunResult({ type: 'run', data: res.data })
+      const payload = useSampleMode
+        ? { code, language, mode: 'sample', problemId: id }
+        : { code, language, mode: 'custom', stdin: customInput }
+      const res = await api.post('/execute/run', payload)
+      setRunResult({ type: useSampleMode ? 'sample' : 'custom', data: res.data })
     } catch (err) {
-      setRunResult({ type: 'error', message: err.response?.data?.error || 'Execution failed' })
-      toast.error('Execution failed')
+      const data = err.response?.data
+      setRunResult({
+        type: 'error',
+        status: data?.status || 'Internal Judge Error',
+        message: data?.error || data?.message || 'Execution failed',
+      })
+      toast.error(data?.error || 'Execution failed')
     } finally {
       setRunning(false)
     }
   }
 
-  // ── Submit code ───────────────────────────────────────────────────────────
+  // ── Submit code (full server-side judging: public + hidden tests) ─────────
 
   const handleSubmit = async () => {
+    if (submitInFlightRef.current || submitting || running) return
     if (!code.trim()) return toast.error('Write some code first!')
     const token = localStorage.getItem('token')
     if (!token) return toast.error('Please log in to submit')
 
+    submitInFlightRef.current = true
     setSubmitting(true)
     setSubmitResult(null)
     setBottomTab('output')
     setBottomOpen(true)
 
-    const toastId = toast.loading('Judging your solution…')
+    const toastId = toast.loading('Judging your solution against all test cases…')
 
     try {
-      const res = await axios.post(
-        '/execute/submit',
-        { code, language, problemId: id },
-        { headers: { Authorization: `Bearer ${token}` } }
-      )
+      const res = await api.post('/execute/submit', { code, language, problemId: id })
       const data = res.data
       setSubmitResult(data)
 
       if (data.status === 'Accepted') {
-        toast.success(`✅ Accepted! ${data.testsPassed}/${data.totalTests} tests passed`, { id: toastId, duration: 5000 })
+        toast.success(`Accepted! ${data.testsPassed}/${data.totalTests} tests passed`, { id: toastId, duration: 5000 })
+      } else if (isInfrastructureVerdict(data.status)) {
+        toast.error(data.status, { id: toastId, duration: 5000 })
       } else {
-        toast.error(`❌ ${data.status}`, { id: toastId, duration: 5000 })
+        toast.error(`${data.status}`, { id: toastId, duration: 5000 })
       }
     } catch (err) {
-      const msg = err.response?.data?.error || 'Submission failed'
-      setSubmitResult({ status: 'Error', message: msg })
-      toast.error(msg, { id: toastId })
+      const data = err.response?.data
+      if (data && (data.status === 'Judging Unavailable' || data.status === 'Internal Judge Error')) {
+        setSubmitResult(data)
+        toast.error(data.status, { id: toastId, duration: 5000 })
+      } else {
+        const msg = data?.error || data?.message || 'Submission failed'
+        setSubmitResult({ status: 'Internal Judge Error', error: msg })
+        toast.error(msg, { id: toastId })
+      }
     } finally {
+      submitInFlightRef.current = false
       setSubmitting(false)
     }
   }
@@ -363,7 +351,7 @@ export default function ProblemDetail() {
     try {
       const res = await api.post('/ai/dryrun', {
         code,
-        language: LANGUAGES.find(l => l.id === language)?.label || 'JavaScript',
+        language: getLanguageLabel(language),
         input: customInput || '',
         problemTitle: problem?.title || '',
       })
@@ -426,7 +414,7 @@ export default function ProblemDetail() {
         userCode: code.slice(0, 3000),
         problemTitle: problem?.title || '',
         problemDescription: problem?.description?.slice(0, 300) || '',
-        language: LANGUAGES.find(l => l.id === language)?.label || 'JavaScript',
+        language: getLanguageLabel(language),
       })
       setReviewResult(res.data?.reply || 'No feedback returned.')
     } catch (err) {
@@ -439,6 +427,10 @@ export default function ProblemDetail() {
   // ── Visible test cases ────────────────────────────────────────────────────
 
   const visibleTestCases = problem?.testCases?.filter(tc => !tc.isHidden) || []
+  const publicResultsForCases =
+    (runResult?.type === 'sample' ? runResult.data?.results : null) ||
+    submitResult?.results?.filter(r => !r.isHidden) ||
+    []
 
   // ─────────────────────────────────────────────────────────────────────────
   // Render helpers
@@ -491,7 +483,7 @@ export default function ProblemDetail() {
   // Main layout
   // ─────────────────────────────────────────────────────────────────────────
 
-  const monacoLang = LANGUAGES.find(l => l.id === language)?.monacoLang || 'javascript'
+  const monacoLang = getMonacoLang(language)
 
   return (
     <div className={`bg-[#0B1017] text-[#F8FAFC] flex flex-col ${fullscreen ? 'fixed inset-0 z-50' : 'pt-16 h-screen'}`}>
@@ -515,10 +507,11 @@ export default function ProblemDetail() {
           <button
             onClick={handleRun}
             disabled={running || submitting}
+            title="Run visible sample tests or custom input (does not mark solved)"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-sm font-medium transition-colors disabled:opacity-50"
           >
             {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-            Run
+            {running ? 'Running…' : 'Run'}
           </button>
           <button
             onClick={handleReview}
@@ -532,10 +525,11 @@ export default function ProblemDetail() {
           <button
             onClick={handleSubmit}
             disabled={running || submitting}
+            title="Judge solution against all public and hidden test cases"
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#22D3EE] hover:bg-[#38BDF8] text-[#0B1017] text-sm font-bold transition-colors disabled:opacity-50"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            Submit
+            {submitting ? 'Judging…' : 'Submit'}
           </button>
         </div>
       </header>
@@ -878,13 +872,26 @@ export default function ProblemDetail() {
                 {/* Test Cases */}
                 {bottomTab === 'testcases' && (
                   <div className="space-y-2">
+                    {problem?.judgeAvailable === false && (
+                      <div className="flex items-start gap-2 rounded-lg bg-amber-900/20 border border-amber-500/30 p-3 text-amber-200">
+                        <AlertTriangle size={14} className="shrink-0 mt-0.5 text-amber-400" />
+                        <span>
+                          Automated judging is unavailable for this problem because no valid test cases are configured. You can still run code with Custom Input.
+                        </span>
+                      </div>
+                    )}
                     {visibleTestCases.length === 0 ? (
-                      <p className="text-slate-500">No visible test cases for this problem.</p>
+                      <p className="text-slate-500">No visible sample test cases configured for this problem.</p>
                     ) : (
                       visibleTestCases.map((tc, i) => {
-                        const tcResult = submitResult?.results?.[i] || null
+                        const tcResult = publicResultsForCases[i] || null
                         return <TestCaseRow key={i} tc={tc} index={i} result={tcResult} />
                       })
+                    )}
+                    {problem?.hiddenTestCount > 0 && (
+                      <p className="text-slate-500 pt-1">
+                        +{problem.hiddenTestCount} hidden test case{problem.hiddenTestCount === 1 ? '' : 's'} evaluated on Submit.
+                      </p>
                     )}
                   </div>
                 )}
@@ -909,9 +916,9 @@ export default function ProblemDetail() {
 
                     {/* Loading state */}
                     {(running || submitting) && (
-                      <div className="flex items-center gap-2 text-slate-400">
+                      <div className="flex items-center gap-2 text-cyan-300">
                         <Loader2 size={14} className="animate-spin" />
-                        {submitting ? 'Judging…' : 'Running…'}
+                        {submitting ? 'Judging against public and hidden test cases…' : 'Running code…'}
                       </div>
                     )}
 
@@ -920,46 +927,86 @@ export default function ProblemDetail() {
                       <div className={`rounded-lg p-3 border ${
                         submitResult.status === 'Accepted'
                           ? 'bg-emerald-900/20 border-emerald-700/40'
-                          : 'bg-rose-900/20 border-rose-700/40'
+                          : isInfrastructureVerdict(submitResult.status)
+                            ? 'bg-amber-900/20 border-amber-600/40'
+                            : 'bg-rose-900/20 border-rose-700/40'
                       }`}>
-                        <div className="flex items-center gap-2 mb-2">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
                           <StatusBadge status={submitResult.status} />
-                          {submitResult.testsPassed != null && (
+                          {submitResult.totalTests > 0 && (
+                            <span className="text-slate-300 font-medium">
+                              Total: {submitResult.testsPassed ?? 0}/{submitResult.totalTests} passed
+                            </span>
+                          )}
+                          {submitResult.publicTestsTotal > 0 && (
                             <span className="text-slate-400">
-                              {submitResult.testsPassed}/{submitResult.totalTests} tests passed
+                              Public: {submitResult.publicTestsPassed ?? 0}/{submitResult.publicTestsTotal}
+                            </span>
+                          )}
+                          {submitResult.hiddenTestsTotal > 0 && (
+                            <span className="text-slate-400">
+                              Hidden: {submitResult.hiddenTestsPassed ?? 0}/{submitResult.hiddenTestsTotal}
                             </span>
                           )}
                         </div>
 
-                        {submitResult.executionTime && (
-                          <div className="flex gap-4 text-slate-500 mb-2">
-                            <span className="flex items-center gap-1"><Clock size={11} /> {submitResult.executionTime}ms</span>
-                            {submitResult.memoryUsed && (
-                              <span className="flex items-center gap-1"><Cpu size={11} /> {submitResult.memoryUsed}KB</span>
-                            )}
+                        <div className="flex flex-wrap gap-4 text-slate-400 mb-2">
+                          <span className="flex items-center gap-1">
+                            <Clock size={11} /> Runtime: {formatMetric(submitResult.runtime)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Cpu size={11} /> Memory: {formatMetric(submitResult.memory)}
+                          </span>
+                        </div>
+
+                        {submitResult.error && (
+                          <div className={`flex items-start gap-2 rounded p-2 mb-2 border ${
+                            isInfrastructureVerdict(submitResult.status)
+                              ? 'bg-amber-950/40 border-amber-600/30 text-amber-200'
+                              : 'bg-rose-950/40 border-rose-700/30 text-rose-300'
+                          }`}>
+                            <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+                            <pre className="whitespace-pre-wrap font-mono">{submitResult.error}</pre>
                           </div>
                         )}
 
-                        {submitResult.message && (
-                          <pre className="text-rose-300 whitespace-pre-wrap font-mono mt-1">
-                            {submitResult.message}
+                        {submitResult.stderr && !submitResult.error && (
+                          <pre className="text-rose-300 bg-rose-950/40 border border-rose-700/30 rounded p-2 whitespace-pre-wrap font-mono mt-1">
+                            {submitResult.stderr}
                           </pre>
                         )}
 
-                        {/* Per test case results */}
+                        {/* Safe per-case results: public details shown, hidden tests show verdict only */}
                         {submitResult.results?.length > 0 && (
-                          <div className="mt-3 space-y-1">
-                            {submitResult.results.map((r, i) => (
-                              <div key={i} className="flex items-center gap-2">
-                                {r.passed
-                                  ? <CheckCircle2 size={12} className="text-emerald-400" />
-                                  : <XCircle      size={12} className="text-rose-400"    />
-                                }
-                                <span className={r.passed ? 'text-emerald-300' : 'text-rose-300'}>
-                                  Test {i + 1}: {r.passed ? 'Passed' : r.error || 'Failed'}
-                                </span>
+                          <div className="mt-3 space-y-2">
+                            {submitResult.results.filter(r => !r.isHidden).map((r, i) => (
+                              <div key={`pub-${i}`} className="rounded bg-[#12141f] border border-[#2a2d3a] p-2.5 space-y-1 font-mono">
+                                <div className="flex items-center gap-2">
+                                  {r.passed
+                                    ? <CheckCircle2 size={12} className="text-emerald-400" />
+                                    : <XCircle size={12} className="text-rose-400" />}
+                                  <span className={r.passed ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
+                                    Public Test {i + 1}: {r.status || (r.passed ? 'Accepted' : 'Wrong Answer')}
+                                  </span>
+                                </div>
+                                <div className="text-slate-400">Input: <span className="text-slate-200">{r.input || '(empty)'}</span></div>
+                                <div className="text-slate-400">Expected: <span className="text-slate-200">{r.expected}</span></div>
+                                <div className="text-slate-400">Actual: <span className={r.passed ? 'text-emerald-300' : 'text-rose-300'}>{r.actual || '(no output)'}</span></div>
+                                {r.stderr && <div className="text-rose-300 whitespace-pre-wrap">Error: {r.stderr}</div>}
                               </div>
                             ))}
+                            {submitResult.hiddenTestsTotal > 0 && (
+                              <div className="rounded bg-[#12141f] border border-[#2a2d3a] px-2.5 py-2 flex items-center justify-between text-slate-300">
+                                <span>Hidden Test Cases</span>
+                                <span className={
+                                  submitResult.hiddenTestsPassed === submitResult.hiddenTestsTotal
+                                    ? 'text-emerald-400 font-semibold'
+                                    : 'text-rose-400 font-semibold'
+                                }>
+                                  {submitResult.hiddenTestsPassed ?? 0}/{submitResult.hiddenTestsTotal} passed
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -967,24 +1014,70 @@ export default function ProblemDetail() {
 
                     {/* Run result */}
                     {runResult && !running && (
-                      <div>
+                      <div className="space-y-2">
                         {runResult.type === 'error' ? (
-                          <pre className="text-rose-300 whitespace-pre-wrap font-mono bg-rose-900/10 border border-rose-700/30 rounded p-3">
-                            {runResult.message}
-                          </pre>
+                          <div className="space-y-2 bg-rose-900/10 border border-rose-700/30 rounded p-3">
+                            {runResult.status && <StatusBadge status={runResult.status} />}
+                            <pre className="text-rose-300 whitespace-pre-wrap font-mono">
+                              {runResult.message}
+                            </pre>
+                          </div>
+                        ) : runResult.type === 'sample' ? (
+                          <div className="space-y-2 rounded-lg p-3 bg-[#12141f] border border-[#2a2d3a]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StatusBadge status={runResult.data?.status} />
+                              <span className="text-slate-300">
+                                Sample Tests: {runResult.data?.testsPassed ?? 0}/{runResult.data?.totalTests ?? 0} passed
+                              </span>
+                            </div>
+                            <p className="text-slate-500">
+                              {runResult.data?.notice || 'Sample run does not mark this problem as solved.'}
+                            </p>
+                            <div className="flex gap-4 text-slate-400">
+                              <span className="flex items-center gap-1"><Clock size={11} /> Runtime: {formatMetric(runResult.data?.runtime)}</span>
+                              <span className="flex items-center gap-1"><Cpu size={11} /> Memory: {formatMetric(runResult.data?.memory)}</span>
+                            </div>
+                            {runResult.data?.results?.map((r, i) => (
+                              <div key={i} className="rounded bg-[#1a1d2e] border border-[#2a2d3a] p-2.5 space-y-1 font-mono">
+                                <div className="flex items-center gap-2">
+                                  {r.passed
+                                    ? <CheckCircle2 size={12} className="text-emerald-400" />
+                                    : <XCircle size={12} className="text-rose-400" />}
+                                  <span className={r.passed ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
+                                    Sample {i + 1}: {r.status}
+                                  </span>
+                                </div>
+                                <div className="text-slate-400">Input: <span className="text-slate-200">{r.input || '(empty)'}</span></div>
+                                <div className="text-slate-400">Expected: <span className="text-slate-200">{r.expected}</span></div>
+                                <div className="text-slate-400">Actual: <span className={r.passed ? 'text-emerald-300' : 'text-rose-300'}>{r.actual || '(no output)'}</span></div>
+                                {r.stderr && <div className="text-rose-300 whitespace-pre-wrap">Error: {r.stderr}</div>}
+                              </div>
+                            ))}
+                          </div>
                         ) : (
                           <div className="space-y-2">
-                            {runResult.data?.executionTime && (
-                              <div className="flex gap-4 text-slate-500 text-xs">
-                                <span className="flex items-center gap-1"><Clock size={11} /> {runResult.data.executionTime}ms</span>
-                                {runResult.data.memoryUsed && (
-                                  <span className="flex items-center gap-1"><Cpu size={11} /> {runResult.data.memoryUsed}KB</span>
-                                )}
+                            <div className="flex flex-wrap items-center gap-3 text-slate-400 text-xs">
+                              {runResult.data?.status && <StatusBadge status={runResult.data.status} />}
+                              <span className="flex items-center gap-1"><Clock size={11} /> Runtime: {formatMetric(runResult.data?.runtime ?? runResult.data?.time)}</span>
+                              <span className="flex items-center gap-1"><Cpu size={11} /> Memory: {formatMetric(runResult.data?.memory)}</span>
+                            </div>
+                            <p className="text-slate-500">
+                              {runResult.data?.notice || 'Custom input execution does not mark this problem as solved.'}
+                            </p>
+                            {runResult.data?.input != null && runResult.data.input !== '' && (
+                              <div>
+                                <div className="text-slate-500 mb-1">Input:</div>
+                                <pre className="text-slate-300 whitespace-pre-wrap font-mono bg-[#1a1d2e] border border-[#2a2d3a] rounded p-2">
+                                  {runResult.data.input}
+                                </pre>
                               </div>
                             )}
-                            <pre className="text-slate-200 whitespace-pre-wrap font-mono bg-[#1a1d2e] border border-[#2a2d3a] rounded p-3">
-                              {runResult.data?.output || runResult.data?.stdout || '(no output)'}
-                            </pre>
+                            <div>
+                              <div className="text-slate-500 mb-1">Output:</div>
+                              <pre className="text-slate-200 whitespace-pre-wrap font-mono bg-[#1a1d2e] border border-[#2a2d3a] rounded p-3">
+                                {runResult.data?.output || runResult.data?.stdout || '(no output)'}
+                              </pre>
+                            </div>
                             {(runResult.data?.stderr || runResult.data?.error) && (
                               <pre className="text-rose-300 whitespace-pre-wrap font-mono bg-rose-900/10 border border-rose-700/30 rounded p-3">
                                 {runResult.data.stderr || runResult.data.error}
@@ -994,6 +1087,13 @@ export default function ProblemDetail() {
                         )}
                       </div>
                     )}
+
+                    {/* Empty state */}
+                    {!runResult && !submitResult && !running && !submitting && (
+                      <p className="text-slate-600">Run or Submit your code to see output here.</p>
+                    )}
+                  </div>
+                )}
 
                 {/* Dry Run */}
                 {bottomTab === 'dryrun' && (
@@ -1083,13 +1183,6 @@ export default function ProblemDetail() {
                         <Footprints size={28} className="mx-auto mb-2 opacity-30" />
                         <p className="text-xs">Click <strong className="text-amber-400">Generate Trace</strong> to step through your code line by line.</p>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                    {/* Empty state */}
-                    {!runResult && !submitResult && !running && !submitting && (
-                      <p className="text-slate-600">Run or Submit your code to see output here.</p>
                     )}
                   </div>
                 )}

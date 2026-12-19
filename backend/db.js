@@ -10,9 +10,16 @@ const UserData = require('./models/UserData');
 const seedData = require('./seedData.json');
 
 let isConnected = false;
+const isProduction = () => process.env.NODE_ENV === 'production';
+const isProdFallbackBlocked = () => isProduction() && !isConnected;
 
 async function initDB() {
-  const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/codehub';
+  const mongoUri = process.env.MONGO_URI || (!isProduction() ? 'mongodb://127.0.0.1:27017/codehub' : '');
+  if (isProduction() && !mongoUri) {
+    console.error('❌ CRITICAL: MONGO_URI is required in production. Refusing to fall back to local_db.json.');
+    isConnected = false;
+    return;
+  }
   console.log('Connecting to MongoDB Atlas / URI...');
   try {
     await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 3500 });
@@ -21,13 +28,18 @@ async function initDB() {
     await seedProblemsIfEmpty();
   } catch (err) {
     console.warn('⚠️ MongoDB Atlas connection warning:', err.message);
+    if (isProduction()) {
+      console.error('❌ CRITICAL: MongoDB unreachable in production. Silent JSON fallback is disabled; DB-backed endpoints will return 503.');
+      isConnected = false;
+      return;
+    }
     try {
       await mongoose.connect('mongodb://127.0.0.1:27017/codehub', { serverSelectionTimeoutMS: 2000 });
       isConnected = true;
       console.log('✅ Local MongoDB Connected!');
       await seedProblemsIfEmpty();
     } catch (localErr) {
-      console.log('🔄 Running in Resilient Fallback Mode (Full Offline & Local Reliability)');
+      console.log('🔄 Running in Development Fallback Mode (local_db.json — disabled in production)');
       isConnected = false;
       initFallbackData();
     }
@@ -58,18 +70,25 @@ async function seedProblemsIfEmpty() {
   }
 }
 
-const fallbackFilePath = path.join(__dirname, 'local_db.json');
+const fallbackFilePath = process.env.LOCAL_DB_PATH
+  ? path.resolve(process.env.LOCAL_DB_PATH)
+  : path.join(__dirname, 'local_db.json');
+
+const devSeedUsers = isProduction()
+  ? []
+  : [
+      {
+        _id: 'user_admin_1',
+        username: 'AlexDev',
+        email: 'alex@codehub.dev',
+        passwordHash: bcrypt.hashSync('password123', 10),
+        role: 'admin',
+        createdAt: new Date().toISOString()
+      }
+    ];
+
 let fallbackStore = {
-  users: [
-    {
-      _id: 'user_admin_1',
-      username: 'AlexDev',
-      email: 'alex@codehub.dev',
-      passwordHash: bcrypt.hashSync('password123', 10),
-      role: 'admin',
-      createdAt: new Date().toISOString()
-    }
-  ],
+  users: devSeedUsers,
   problems: seedData.map((p, idx) => ({ ...p, _id: 'prob_' + (idx + 1) })),
   userData: {
     'user_admin_1': {
@@ -128,6 +147,7 @@ function loadFallbackFile() {
       if (!Array.isArray(fallbackStore.messages)) fallbackStore.messages = [];
       if (!Array.isArray(fallbackStore.codingProfiles)) fallbackStore.codingProfiles = [];
       if (!Array.isArray(fallbackStore.codingSnapshots)) fallbackStore.codingSnapshots = [];
+      if (!Array.isArray(fallbackStore.judgeIssues)) fallbackStore.judgeIssues = [];
       if (!fallbackStore.userData || typeof fallbackStore.userData !== 'object') {
         fallbackStore.userData = {};
       }
@@ -148,13 +168,18 @@ function loadFallbackFile() {
   }
 }
 
-// Always hydrate from disk at module load — including when the app is required
-// by the test runner (where initDB()/initFallbackData() are intentionally
-// skipped). This prevents any process from saving a store that was never
-// loaded, which previously clobbered persisted users and messages.
-loadFallbackFile();
+// Always hydrate from disk at module load in non-production environments —
+// including when the app is required by the test runner (where initDB()/
+// initFallbackData() are intentionally skipped). Production never hydrates or
+// writes the local JSON fallback file.
+if (!isProduction()) {
+  loadFallbackFile();
+}
 
 function saveFallbackFile() {
+  if (isProduction()) {
+    throw new Error('Local JSON fallback writes are disabled in production.');
+  }
   try {
     fs.writeFileSync(fallbackFilePath, JSON.stringify(fallbackStore, null, 2));
   } catch (e) {
@@ -163,6 +188,7 @@ function saveFallbackFile() {
 }
 
 function initFallbackData() {
+  if (isProduction()) return;
   loadFallbackFile();
   if (!fallbackStore.problems || fallbackStore.problems.length === 0) {
     fallbackStore.problems = seedData.map((p, idx) => ({ ...p, _id: 'prob_' + (idx + 1) }));
@@ -173,6 +199,7 @@ function initFallbackData() {
 module.exports = {
   initDB,
   isDBConnected: () => isConnected,
+  isProdFallbackBlocked,
   getFallbackStore: () => fallbackStore,
   saveFallbackStore: saveFallbackFile,
   seedData

@@ -4,16 +4,22 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
 const User = require('../models/User');
-const { isDBConnected, getFallbackStore, saveFallbackStore } = require('../db');
+const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { validateSignup, validateLogin } = require('../middleware/validate');
+const { createEmptyUserData } = require('../utils/badges');
 
-// JWT_SECRET: keep fallback for dev but warn loudly
+const isProd = () => process.env.NODE_ENV === 'production';
+
+// JWT_SECRET: fail fast in production; allow dev fallback with loud warning only outside production
 let JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
+if (!JWT_SECRET || JWT_SECRET.includes('your_very_long_random')) {
+  if (isProd()) {
+    throw new Error('CRITICAL SECURITY ERROR: JWT_SECRET must be set to a strong secret in production.');
+  }
   JWT_SECRET = 'codehub_super_secret_jwt_key_2026_dev';
   console.warn(
     '⚠️  WARNING: JWT_SECRET is not set in environment variables. ' +
-    'Using an insecure default secret. Set JWT_SECRET in your .env file before deploying!'
+    'Using a development-only secret. Set JWT_SECRET in your .env file before deploying!'
   );
 }
 
@@ -58,17 +64,19 @@ const generateToken = (user) => {
   );
 };
 
-const isProd = () => process.env.NODE_ENV === 'production';
-
 router.post('/signup', validateSignup, async (req, res) => {
   try {
-    const { username, email, password, role } = req.body;
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+    }
+    // SECURITY: Never accept role from request body — self-registered users are always 'user'.
+    const { username, email, password } = req.body;
     const cleanEmail = email.toLowerCase().trim();
 
     if (isDBConnected()) {
       const exists = await User.findOne({ email: cleanEmail });
       if (exists) return res.status(400).json({ message: 'Email already registered' });
-      const user = new User({ username: username.trim(), email: cleanEmail, password, role: role || 'user' });
+      const user = new User({ username: username.trim(), email: cleanEmail, password, role: 'user' });
       await user.save();
       const token = generateToken(user);
       return res.status(201).json({
@@ -82,26 +90,15 @@ router.post('/signup', validateSignup, async (req, res) => {
       return res.status(400).json({ message: 'Email already registered' });
     }
     const newUser = {
-      _id: 'user_' + Date.now(),
+      _id: 'user_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       username: username.trim(),
       email: cleanEmail,
-      passwordHash: bcrypt.hashSync(password, 10),
-      role: role || 'user',
+      passwordHash: bcrypt.hashSync(password, 12),
+      role: 'user',
       createdAt: new Date().toISOString()
     };
     store.users.push(newUser);
-    store.userData[newUser._id] = {
-      userId: newUser._id,
-      bookmarks: [],
-      notes: [],
-      solvedProblems: [],
-      easyCount: 0,
-      mediumCount: 0,
-      hardCount: 0,
-      badges: [],
-      streak: 0,
-      lastSolvedDate: null
-    };
+    store.userData[newUser._id] = createEmptyUserData(newUser._id);
     saveFallbackStore();
     const token = generateToken(newUser);
     res.status(201).json({
@@ -116,6 +113,9 @@ router.post('/signup', validateSignup, async (req, res) => {
 
 router.post('/login', validateLogin, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+    }
     const { email, password } = req.body;
     const cleanEmail = email.toLowerCase().trim();
 
@@ -153,8 +153,12 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', protect, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+    }
     if (isDBConnected()) {
       const user = await User.findById(req.user.id).select('-password');
+      if (!user) return res.status(404).json({ message: 'User not found' });
       return res.json(user);
     }
     const store = getFallbackStore();
@@ -169,6 +173,9 @@ router.get('/me', protect, async (req, res) => {
 
 router.get('/admin/users', protect, adminOnly, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+    }
     if (isDBConnected()) {
       const users = await User.find().select('-password');
       return res.json(users);

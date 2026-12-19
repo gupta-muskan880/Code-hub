@@ -7,60 +7,87 @@ const Problem = require('../models/Problem');
 const UserData = require('../models/UserData');
 const Message = require('../models/Message');
 const Submission = require('../models/Submission');
-const { isDBConnected, getFallbackStore, saveFallbackStore } = require('../db');
+const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { protect, optionalProtect } = require('./auth');
-const { executeLimiter } = require('../middleware/rateLimiter');
+const { getLanguageConfig } = require('../utils/languages');
+const { isValidObjectId } = require('../utils/sanitize');
+const { VERDICTS, JUDGED_STATUSES, UNAVAILABLE_METRIC } = require('../utils/judging');
+const executionService = require('../services/executionService');
+
+function formatUtcDayLabel(dateInput) {
+  const d = new Date(dateInput);
+  return d.toISOString().slice(0, 10);
+}
 
 // Execute Route — uses executionService (Piston/Judge0), never new Function()
-router.post('/execute', executeLimiter, optionalProtect, async (req, res, next) => {
+// Rate limiting is applied once at mount level in index.js.
+// Does NOT mark problems solved or imply correctness.
+router.post('/execute', optionalProtect, async (req, res, next) => {
   try {
-    const { code, language = 'JavaScript', stdin = '' } = req.body;
-    if (!code || !code.trim()) return res.status(400).json({ error: 'Code cannot be empty' });
-    if (code.length > 50000) return res.status(413).json({ error: 'Code too large (max 50KB)' });
-    const validLanguages = ['JavaScript', 'Python', 'C++', 'Java'];
-    if (!validLanguages.includes(language)) return res.status(400).json({ error: 'Unsupported language' });
+    const { code, language, stdin = '' } = req.body || {};
+    if (!code || typeof code !== 'string' || !code.trim()) {
+      return res.status(400).json({ error: 'Code cannot be empty' });
+    }
+    if (Buffer.byteLength(code, 'utf8') > executionService.MAX_CODE_BYTES) {
+      return res.status(413).json({ error: `Code too large (max ${executionService.MAX_CODE_BYTES / 1000}KB)` });
+    }
+    if (typeof language !== 'string' || !language.trim()) {
+      return res.status(400).json({ error: 'Programming language is required' });
+    }
+    const langConfig = getLanguageConfig(language);
+    if (!langConfig) return res.status(400).json({ error: `Unsupported language: ${language}` });
 
-    const { runCode } = require('../services/executionService');
-    const result = await runCode(code, language, stdin);
-    res.json(result);
+    if (typeof stdin !== 'string') {
+      return res.status(400).json({ error: 'Input (stdin) must be a string' });
+    }
+    if (Buffer.byteLength(stdin, 'utf8') > executionService.MAX_STDIN_BYTES) {
+      return res.status(413).json({
+        error: `Input too large (max ${Math.round(executionService.MAX_STDIN_BYTES / 1024)}KB)`,
+      });
+    }
+
+    let result;
+    try {
+      result = await executionService.runCode(code, langConfig.id, stdin);
+    } catch (err) {
+      return res.status(err.statusCode || 503).json({
+        status: VERDICTS.INTERNAL_JUDGE_ERROR,
+        judged: false,
+        error: err.message || 'Execution service temporarily unavailable',
+        runtime: UNAVAILABLE_METRIC,
+        memory: UNAVAILABLE_METRIC,
+      });
+    }
+
+    const httpStatus = result.status === VERDICTS.INTERNAL_JUDGE_ERROR ? 503 : 200;
+    res.status(httpStatus).json({
+      ...result,
+      output: result.stdout || '',
+      runtime: result.time || UNAVAILABLE_METRIC,
+      memory: result.memory || UNAVAILABLE_METRIC,
+      judged: false,
+      notice: 'Execution alone does not verify correctness or mark a problem as solved.',
+      language: langConfig.id,
+      languageLabel: langConfig.label,
+    });
   } catch (err) {
     next(err);
   }
 });
 
-// Submissions
-router.post('/submission', protect, async (req, res) => {
-  try {
-    const { problemId, code, language, status, runtime, memory } = req.body;
-    if (isDBConnected()) {
-      const sub = await Submission.create({ userId: req.user.id, problemId, code, language, status, runtime, memory });
-      return res.status(201).json(sub);
-    }
-    const store = getFallbackStore();
-    const prob = store.problems.find(p => p._id.toString() === problemId.toString());
-    const newSub = {
-      _id: 'sub_' + Date.now(),
-      userId: req.user.id,
-      problemId,
-      problemTitle: prob?.title || 'Problem',
-      difficulty: prob?.difficulty || 'Medium',
-      code,
-      language,
-      status: status || 'Accepted',
-      runtime: runtime || '45ms',
-      memory: memory || '12.8MB',
-      createdAt: new Date().toISOString()
-    };
-    store.submissions.unshift(newSub);
-    saveFallbackStore();
-    res.status(201).json(newSub);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// SECURITY: Direct client-supplied submission verdicts are disabled.
+// Submissions must go through server-side judging at POST /execute/submit.
+router.post('/submission', protect, (req, res) => {
+  return res.status(403).json({
+    error: 'Client-controlled submissions are disabled. Use POST /execute/submit for verified judging.',
+  });
 });
 
 router.get('/submissions/me', protect, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const userId = req.user.id;
     if (isDBConnected()) {
       const subs = await Submission.find({ userId })
@@ -70,8 +97,9 @@ router.get('/submissions/me', protect, async (req, res) => {
       return res.json(subs);
     }
     const store = getFallbackStore();
-    const subs = store.submissions
+    const subs = [...(store.submissions || [])]
       .filter(s => s.userId === userId)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
       .slice(0, 20)
       .map(s => {
         const prob = store.problems.find(p => p._id.toString() === (s.problemId?._id || s.problemId || '').toString());
@@ -89,17 +117,22 @@ router.get('/submissions/me', protect, async (req, res) => {
 // Submissions for a specific problem (current user)
 router.get('/submissions/problem/:problemId', protect, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const { problemId } = req.params;
     const userId = req.user.id;
     if (isDBConnected()) {
+      if (!isValidObjectId(problemId)) return res.json([]);
       const subs = await Submission.find({ userId, problemId })
         .sort({ createdAt: -1 })
         .limit(10);
       return res.json(subs);
     }
     const store = getFallbackStore();
-    const subs = (store.submissions || [])
-      .filter(s => s.userId === userId && s.problemId?.toString() === problemId)
+    const subs = [...(store.submissions || [])]
+      .filter(s => s.userId === userId && String(s.problemId?._id || s.problemId || '') === String(problemId))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
       .slice(0, 10);
     res.json(subs);
   } catch (err) {
@@ -110,11 +143,25 @@ router.get('/submissions/problem/:problemId', protect, async (req, res) => {
 // Analytics
 router.get('/analytics', protect, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const userId = req.user.id;
     let totalSolved = 0, easyCount = 0, mediumCount = 0, hardCount = 0, streak = 0;
     let dailyActivity = [];
     let languageBreakdown = [];
     let statusBreakdown = [];
+
+    // Zero-filled trailing 14 UTC days shared between MongoDB and fallback mode
+    const buildTrailingDays = () => {
+      const map = {};
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setUTCDate(d.getUTCDate() - i);
+        map[formatUtcDayLabel(d)] = 0;
+      }
+      return map;
+    };
 
     if (isDBConnected()) {
       const userData = await UserData.findOne({ userId });
@@ -124,13 +171,23 @@ router.get('/analytics', protect, async (req, res) => {
       hardCount = userData?.hardCount || 0;
       streak = userData?.streak || 0;
 
-      const twoWeeksAgo = new Date(); twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+      const twoWeeksAgo = new Date();
+      twoWeeksAgo.setUTCDate(twoWeeksAgo.getUTCDate() - 13);
+      twoWeeksAgo.setUTCHours(0, 0, 0, 0);
+
+      const daysMap = buildTrailingDays();
       const dailySubs = await Submission.aggregate([
-        { $match: { userId, createdAt: { $gte: twoWeeksAgo } } },
-        { $group: { _id: { $dateToString: { format: '%b %d', date: '$createdAt' } }, solved: { $sum: 1 } } },
-        { $sort: { _id: 1 } }
+        { $match: { userId, status: 'Accepted', createdAt: { $gte: twoWeeksAgo } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'UTC' } }, solved: { $sum: 1 } } },
       ]);
-      dailyActivity = dailySubs.map(d => ({ day: d._id, solved: d.solved }));
+      for (const d of dailySubs) {
+        if (daysMap[d._id] !== undefined) daysMap[d._id] = d.solved;
+      }
+      dailyActivity = Object.keys(daysMap).map((iso) => {
+        const dt = new Date(`${iso}T00:00:00Z`);
+        const label = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+        return { day: label, date: iso, solved: daysMap[iso] };
+      });
 
       const langAgg = await Submission.aggregate([
         { $match: { userId } },
@@ -152,25 +209,25 @@ router.get('/analytics', protect, async (req, res) => {
       hardCount = uData.hardCount || 0;
       streak = uData.streak || 0;
 
-      const userSubs = store.submissions.filter(s => s.userId === userId);
-      const daysMap = {};
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const dayStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        daysMap[dayStr] = 0;
-      }
+      const userSubs = (store.submissions || []).filter(s => s.userId === userId);
+      const daysMap = buildTrailingDays();
       userSubs.forEach(s => {
-        const dayStr = new Date(s.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        if (daysMap[dayStr] !== undefined) daysMap[dayStr]++;
+        if (s.status !== 'Accepted') return;
+        const iso = formatUtcDayLabel(s.createdAt);
+        if (daysMap[iso] !== undefined) daysMap[iso]++;
       });
-      dailyActivity = Object.keys(daysMap).map(k => ({ day: k, solved: daysMap[k] }));
+      dailyActivity = Object.keys(daysMap).map((iso) => {
+        const dt = new Date(`${iso}T00:00:00Z`);
+        const label = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+        return { day: label, date: iso, solved: daysMap[iso] };
+      });
 
       const langMap = {};
       const statusMap = {};
       userSubs.forEach(s => {
-        const l = s.language || 'JavaScript';
+        const l = s.language || 'Unknown';
         langMap[l] = (langMap[l] || 0) + 1;
-        const st = s.status || 'Accepted';
+        const st = s.status || 'Submission Error';
         statusMap[st] = (statusMap[st] || 0) + 1;
       });
       languageBreakdown = Object.keys(langMap).map(k => ({ name: k, value: langMap[k] }));
@@ -199,7 +256,6 @@ router.get('/analytics', protect, async (req, res) => {
     }
 
     // ── Acceptance rate: Accepted / all judged submissions (excludes infra errors) ──
-    const JUDGED_STATUSES = ['Accepted', 'Wrong Answer', 'Time Limit Exceeded', 'Memory Limit Exceeded', 'Runtime Error', 'Compilation Error'];
     let acceptedCount = 0;
     let judgedCount = 0;
     if (isDBConnected()) {
@@ -240,52 +296,48 @@ router.get('/analytics', protect, async (req, res) => {
   }
 });
 
-// Leaderboard
+// Leaderboard — real users only, never padded with fabricated entries
 router.get('/leaderboard', async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     let result = [];
     if (isDBConnected()) {
-      const leaders = await UserData.find().sort({ 'solvedProblems.length': -1 }).limit(10).lean();
-      const userIds = leaders.map(l => l.userId);
-      const users = await User.find({ _id: { $in: userIds } }).select('username email');
-      result = leaders.map((l, i) => {
-        const user = users.find(u => u._id.toString() === l.userId);
-        return {
-          rank: i + 1,
-          username: user?.username || 'Coder #' + (i + 1),
-          solved: l.solvedProblems?.length || 0,
-          streak: l.streak || 0
-        };
-      });
+      const leaders = await UserData.aggregate([
+        { $addFields: { solvedCount: { $size: { $ifNull: ['$solvedProblems', []] } } } },
+        { $match: { solvedCount: { $gt: 0 } } },
+        { $sort: { solvedCount: -1, streak: -1 } },
+        { $limit: 50 },
+      ]);
+      const userIds = leaders.map((l) => l.userId).filter((id) => isValidObjectId(String(id)));
+      const users = await User.find({ _id: { $in: userIds } }).select('username').lean();
+      const userMap = new Map(users.map((u) => [String(u._id), u.username]));
+      result = leaders.map((l, i) => ({
+        rank: i + 1,
+        username: userMap.get(String(l.userId)) || `Coder #${i + 1}`,
+        solved: l.solvedCount,
+        streak: l.streak || 0,
+      }));
+      return res.json(result);
     }
 
-    if (result.length === 0) {
-      const store = getFallbackStore();
-      const storeLeaders = Object.values(store.userData || {})
-        .sort((a, b) => (b.solvedProblems?.length || 0) - (a.solvedProblems?.length || 0));
+    const store = getFallbackStore();
+    const userMap = new Map((store.users || []).map((usr) => [String(usr._id), usr.username]));
+    const storeLeaders = Object.values(store.userData || {})
+      .filter((u) => (u.solvedProblems?.length || 0) > 0)
+      .sort((a, b) => {
+        const diff = (b.solvedProblems?.length || 0) - (a.solvedProblems?.length || 0);
+        return diff !== 0 ? diff : (b.streak || 0) - (a.streak || 0);
+      })
+      .slice(0, 50);
 
-      const defaultCoders = [
-        { rank: 1, username: 'AlexDev', solved: 48, streak: 12 },
-        { rank: 2, username: 'Siddharth', solved: 39, streak: 9 },
-        { rank: 3, username: 'PriyaSharma', solved: 34, streak: 8 },
-        { rank: 4, username: 'Rohan_K', solved: 29, streak: 6 },
-        { rank: 5, username: 'NehaGupta', solved: 24, streak: 5 },
-      ];
-
-      result = storeLeaders.map((u, i) => {
-        const userObj = store.users.find(usr => usr._id === u.userId);
-        return {
-          rank: i + 1,
-          username: userObj?.username || 'Coder ' + (i + 1),
-          solved: u.solvedProblems?.length || 0,
-          streak: u.streak || 0
-        };
-      });
-
-      if (result.length < 5) {
-        result = [...result, ...defaultCoders.slice(result.length)].map((c, idx) => ({ ...c, rank: idx + 1 }));
-      }
-    }
+    result = storeLeaders.map((u, i) => ({
+      rank: i + 1,
+      username: userMap.get(String(u.userId)) || `Coder #${i + 1}`,
+      solved: u.solvedProblems?.length || 0,
+      streak: u.streak || 0,
+    }));
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });

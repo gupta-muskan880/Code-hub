@@ -6,8 +6,9 @@ const helmet = require('helmet');
 const mongoSanitize = require('express-mongo-sanitize');
 require('dotenv').config();
 
-const { initDB, isDBConnected, getFallbackStore } = require('./db');
+const { initDB, isDBConnected, isProdFallbackBlocked, getFallbackStore } = require('./db');
 const Problem = require('./models/Problem');
+const { sanitizeProblem } = require('./utils/sanitize');
 const errorHandler = require('./middleware/errorHandler');
 const { authLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
 
@@ -102,20 +103,23 @@ app.use('/ai', aiRouter);
 app.use('/execute', executeRouter);
 app.use('/api/coding-profiles', codingProfilesRouter);
 
-// Daily Challenge Route
+// Daily Challenge Route — sanitized so reference solutions and hidden tests never leak
 app.get('/daily-challenge', async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     let list = [];
     if (isDBConnected()) {
-      list = await Problem.find();
+      list = await Problem.find({}, { solution: 0, solutions: 0, hiddenTestCases: 0, referenceSolution: 0 }).lean();
     } else {
       list = getFallbackStore().problems || [];
     }
     if (list.length === 0) return res.status(404).json({ message: 'No problems found' });
     const today = new Date();
-    const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+    const seed = today.getUTCFullYear() * 10000 + (today.getUTCMonth() + 1) * 100 + today.getUTCDate();
     const index = seed % list.length;
-    res.json(list[index]);
+    res.json(sanitizeProblem(list[index]));
   } catch (err) {
     res.status(500).json({ error: 'Could not fetch daily challenge' });
   }
@@ -123,9 +127,11 @@ app.get('/daily-challenge', async (req, res) => {
 
 // Health endpoint
 app.get('/health', (req, res) => {
+  const connected = isDBConnected();
   res.json({
-    status: 'ok',
-    db: isDBConnected(),
+    status: isProdFallbackBlocked() ? 'degraded' : 'ok',
+    db: connected,
+    mode: connected ? 'mongodb' : (process.env.NODE_ENV === 'production' ? 'unavailable' : 'dev_fallback'),
     timestamp: new Date(),
   });
 });

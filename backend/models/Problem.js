@@ -5,6 +5,11 @@ const testCaseSchema = new mongoose.Schema({
   input:          { type: String, default: "" },
   expectedOutput: { type: String, default: "" },
   isHidden:       { type: Boolean, default: false },
+  comparisonMode: {
+    type: String,
+    enum: ["exact", "tokens", "float", "unordered_lines"],
+    default: "exact",
+  },
 }, { _id: false });
 
 // ── Example sub-schema ────────────────────────────────────────────────────────
@@ -20,7 +25,21 @@ const problemSchema = new mongoose.Schema({
   difficulty:  { type: String, enum: ["Easy", "Medium", "Hard"], required: true },
   description: { type: String, required: true },
   tags:        [{ type: String }],
+  patterns:    [{ type: String }],
+  companies:   [{ type: String }],
   source:      { type: String, default: "LeetCode" },
+
+  // Verified source provenance metadata (never guessed URLs)
+  sourcePlatform:     { type: String, default: "" },
+  sourceProblemId:    { type: String, default: "" },
+  sourceUrl:          { type: String, default: "" },
+  canonicalProblemId: { type: String, default: "" },
+  contentProvenance:  {
+    type: String,
+    enum: ["original", "public_link_only", "community_curated", "legacy_seed", ""],
+    default: "legacy_seed",
+  },
+  lastVerifiedAt:     { type: Date, default: null },
 
   // Complexity targets
   timeComplexity:  { type: String, default: "O(n)" },

@@ -3,55 +3,37 @@ const router = express.Router();
 const mongoose = require('mongoose');
 
 const Problem = require('../models/Problem');
-const { isDBConnected, getFallbackStore, saveFallbackStore } = require('../db');
+const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { protect, adminOnly } = require('./auth');
-
-// ── Helper: strip sensitive fields before sending to public clients ────────────
-// Hidden test cases, reference solutions, and editorial approach are never sent
-// through public GET routes. They are only used server-side by the judge.
-function sanitizeProblem(p) {
-  if (!p) return p;
-  // If it's a Mongoose document, convert to plain object first
-  const obj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
-
-  // Remove reference solutions
-  delete obj.solution;
-  delete obj.solutions;
-
-  // Remove hidden test cases — only keep public ones for display
-  if (Array.isArray(obj.testCases)) {
-    obj.testCases = obj.testCases.filter(tc => !tc.isHidden);
-  }
-
-  return obj;
-}
+const { sanitizeProblem, escapeRegex, isValidObjectId } = require('../utils/sanitize');
 
 // ── GET /problems — paginated list ────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const { page = 1, limit = 20, difficulty, tag, source, search } = req.query;
     const pageNum  = Math.max(1, parseInt(page) || 1);
-    const limitNum = limit === 'all' ? 2000 : Math.min(2000, parseInt(limit) || 20);
+    const limitNum = limit === 'all' ? 2000 : Math.min(2000, Math.max(1, parseInt(limit) || 20));
     const skip     = (pageNum - 1) * limitNum;
 
     if (isDBConnected()) {
       const filter = {};
-      if (search)     filter.title      = { $regex: search, $options: 'i' };
+      if (search && typeof search === 'string') {
+        filter.title = { $regex: escapeRegex(search.trim()), $options: 'i' };
+      }
       if (difficulty && difficulty !== 'All') filter.difficulty = difficulty;
       if (tag        && tag        !== 'All') filter.tags       = { $in: [tag] };
       if (source     && source     !== 'All') filter.source     = source;
 
-      // Explicitly exclude reference solutions from list queries
+      // Keep testCases.isHidden in projection so sanitizeProblem filters out hidden tests accurately!
       const [problems, total] = await Promise.all([
-        Problem.find(filter, { solution: 0, solutions: 0, 'testCases.isHidden': 0 })
+        Problem.find(filter, { solution: 0, solutions: 0, hiddenTestCases: 0, referenceSolution: 0 })
           .sort({ createdAt: 1 }).skip(skip).limit(limitNum).lean(),
         Problem.countDocuments(filter),
       ]);
-      // Filter out hidden test cases
-      const sanitized = problems.map(p => ({
-        ...p,
-        testCases: (p.testCases || []).filter(tc => !tc.isHidden),
-      }));
+      const sanitized = problems.map(sanitizeProblem);
       return res.json({ problems: sanitized, total, page: pageNum, pages: Math.ceil(total / limitNum) });
     }
 
@@ -139,55 +121,58 @@ router.get('/summary', async (req, res) => {
 // ── GET /problems/search ──────────────────────────────────────────────────────
 router.get('/search', async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const { q = '', difficulty, tag, source } = req.query;
     if (isDBConnected()) {
       const filter = {};
-      if (q) filter.title = { $regex: q, $options: 'i' };
+      if (q && typeof q === 'string') {
+        filter.title = { $regex: escapeRegex(q.trim()), $options: 'i' };
+      }
       if (difficulty && difficulty !== 'All') filter.difficulty = difficulty;
       if (tag && tag !== 'All') filter.tags = { $in: [tag] };
       if (source && source !== 'All') filter.source = source;
-      const problems = await Problem.find(filter, { solution: 0, solutions: 0 }).limit(100).lean();
-      return res.json(problems.map(p => ({
-        ...p,
-        testCases: (p.testCases || []).filter(tc => !tc.isHidden),
-      })));
+      const problems = await Problem.find(filter, { solution: 0, solutions: 0, hiddenTestCases: 0, referenceSolution: 0 }).limit(100).lean();
+      return res.json(problems.map(sanitizeProblem));
     }
 
     const store = getFallbackStore();
     let result = store.problems || [];
-    const lower = q.toLowerCase();
+    const lower = String(q).toLowerCase();
     if (q) result = result.filter(p => p.title.toLowerCase().includes(lower) || p.description?.toLowerCase().includes(lower));
     if (difficulty && difficulty !== 'All') result = result.filter(p => p.difficulty === difficulty);
     if (tag && tag !== 'All') result = result.filter(p => p.tags?.includes(tag));
     if (source && source !== 'All') result = result.filter(p => p.source === source);
-    res.json(result.map(sanitizeProblem));
+    res.json(result.slice(0, 100).map(sanitizeProblem));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Search failed' });
   }
 });
 
-// ── GET /problems/:id — single problem (public, solutions stripped) ─────────
+// ── GET /problems/:id — single problem (public, solutions & hidden tests stripped) ─
 router.get('/:id', async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
     const { id } = req.params;
-    if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
-      // Explicitly exclude reference solutions from client response
-      const problem = await Problem.findById(id, { solution: 0, solutions: 0 }).lean();
-      if (problem) {
-        return res.json({
-          ...problem,
-          testCases: (problem.testCases || []).filter(tc => !tc.isHidden),
-        });
+    if (isDBConnected()) {
+      if (!isValidObjectId(id)) {
+        return res.status(404).json({ message: 'Problem not found' });
       }
+      const problem = await Problem.findById(id, { solution: 0, solutions: 0, hiddenTestCases: 0, referenceSolution: 0 }).lean();
+      if (!problem) return res.status(404).json({ message: 'Problem not found' });
+      return res.json(sanitizeProblem(problem));
     }
     const store = getFallbackStore();
-    const problem = store.problems.find(
+    const problem = (store.problems || []).find(
       p => p._id.toString() === id.toString() || p.title?.toLowerCase() === id.toLowerCase()
     );
     if (!problem) return res.status(404).json({ message: 'Problem not found' });
     res.json(sanitizeProblem(problem));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error fetching problem' });
   }
 });
 
