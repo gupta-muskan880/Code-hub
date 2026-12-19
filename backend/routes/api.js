@@ -364,7 +364,7 @@ router.post('/message', protect, async (req, res) => {
     }
     const store = getFallbackStore();
     const newMsg = {
-      _id: 'msg_' + Date.now(),
+      _id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       userId,
       username,
       problemId,
@@ -377,6 +377,73 @@ router.post('/message', protect, async (req, res) => {
     res.status(201).json(newMsg);
   } catch (err) {
     res.status(500).json({ message: 'Failed to send message', error: err.message });
+  }
+});
+
+// Edit own discussion message (or admin moderation)
+router.patch('/message/:messageId', protect, async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const { text } = req.body || {};
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ message: 'Message cannot be empty' });
+    }
+    if (text.length > 2000) {
+      return res.status(400).json({ message: 'Message too long (max 2000 chars)' });
+    }
+    const cleanText = text.trim();
+    const userId = req.user.id;
+    const isOwner = (msg) => String(msg.userId) === String(userId);
+
+    if (isDBConnected()) {
+      if (!mongoose.Types.ObjectId.isValid(messageId)) {
+        return res.status(404).json({ message: 'Message not found' });
+      }
+      const message = await Message.findById(messageId);
+      if (!message) return res.status(404).json({ message: 'Message not found' });
+      if (!isOwner(message) && req.user.role !== 'admin') {
+        return res.status(403).json({ message: 'You can only edit your own messages' });
+      }
+      message.text = cleanText;
+      await message.save();
+      return res.json(message);
+    }
+
+    const store = getFallbackStore();
+    const msg = (store.messages || []).find(m => m._id === messageId);
+    if (!msg) return res.status(404).json({ message: 'Message not found' });
+    if (!isOwner(msg) && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only edit your own messages' });
+    }
+    msg.text = cleanText;
+    msg.updatedAt = new Date().toISOString();
+    saveFallbackStore();
+    res.json(msg);
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to update message' });
+  }
+});
+
+// Report an abusive or spam discussion message for admin moderation
+router.post('/message/:messageId/report', protect, async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : 'reported_by_user';
+    const store = getFallbackStore();
+    if (!Array.isArray(store.messageReports)) store.messageReports = [];
+    const report = {
+      _id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      messageId: String(messageId),
+      reporterId: String(req.user.id),
+      reason: reason || 'reported_by_user',
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    store.messageReports.push(report);
+    if (!isDBConnected()) saveFallbackStore();
+    res.status(201).json({ success: true, reportId: report._id });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to report message' });
   }
 });
 

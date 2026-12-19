@@ -1,0 +1,28 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NexQode API",
+    "version": "2.0.0",
+    "description": "AI-powered coding, online judge, learning hub, and placement preparation API. Versioned aliases are available under /api/v1."
+  },
+  "servers": [{ "url": "http://localhost:5000" }],
+  "paths": {
+    "/health": { "get": { "summary": "Liveness check", "responses": { "200": { "description": "Service alive" } } } },
+    "/ready": { "get": { "summary": "Readiness check (503 in prod if DB down)", "responses": { "200": { "description": "Ready" }, "503": { "description": "Unavailable" } } } },
+    "/signup": { "post": { "summary": "Register user (always role=user)", "responses": { "201": { "description": "Created" }, "400": { "description": "Validation error" } } } },
+    "/login": { "post": { "summary": "Authenticate user", "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" } } } },
+    "/auth/refresh": { "post": { "summary": "Rotate HttpOnly refresh cookie and issue new access JWT", "responses": { "200": { "description": "Rotated" }, "401": { "description": "Invalid refresh token" } } } },
+    "/auth/change-password": { "post": { "summary": "Change authenticated user password", "responses": { "200": { "description": "Updated" } } } },
+    "/logout": { "post": { "summary": "Revoke access JTI and clear refresh cookie", "responses": { "200": { "description": "Logged out" } } } },
+    "/problems": { "get": { "summary": "List sanitized problems (no hidden tests or solutions)", "responses": { "200": { "description": "OK" } } } },
+    "/problems/{id}": { "get": { "summary": "Get sanitized problem details", "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } } },
+    "/execute/run": { "post": { "summary": "Run sample tests or custom stdin (does not mark solved)", "responses": { "200": { "description": "Executed" } } } },
+    "/execute/submit": { "post": { "summary": "Authoritative server-side judge across public & hidden tests", "responses": { "200": { "description": "Judged" }, "422": { "description": "Judging Unavailable" }, "503": { "description": "Internal Judge Error" } } } },
+    "/api/learning/mistakes": { "get": { "summary": "List user mistake records", "responses": { "200": { "description": "OK" } } } },
+    "/api/learning/mistakes/scan": { "post": { "summary": "Deterministically classify verified failed submissions", "responses": { "200": { "description": "OK" } } } },
+    "/api/learning/revisions": { "get": { "summary": "Get spaced repetition queue (1/3/7/15/30d)", "responses": { "200": { "description": "OK" } } } },
+    "/api/learning/study-plan": { "get": { "summary": "Get personalized study plan", "responses": { "200": { "description": "OK" } } } },
+    "/api/learning/readiness": { "get": { "summary": "Transparent placement readiness indicator", "responses": { "200": { "description": "OK" } } } },
+    "/api/admin/overview": { "get": { "summary": "Admin metrics overview", "responses": { "200": { "description": "OK" }, "403": { "description": "Forbidden" } } } }
+  }
+}

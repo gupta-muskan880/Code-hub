@@ -1,6 +1,11 @@
 ﻿node_modules
 .env
 dist
+coverage
+playwright-report
+test-results
+*.log
+backend/local_db.json
 frontend/codehub-ui
 frontend/public
 frontend/src/App.css

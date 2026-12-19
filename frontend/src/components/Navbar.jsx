@@ -33,6 +33,7 @@ const primaryLinks = [
 
 const workspaceLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/learning', label: 'Learning Hub', icon: Network },
   { to: '/profile', label: 'Coding Profile', icon: UserIcon },
   { to: '/analytics', label: 'Analytics', icon: BarChart2 },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },

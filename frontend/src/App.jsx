@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { WorkspaceProvider } from './context/WorkspaceContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import AIChatbot from './components/AIChatbot'
@@ -20,6 +21,7 @@ import Bookmarks from './pages/Bookmarks'
 import Interview from './pages/Interview'
 import Leaderboard from './pages/Leaderboard'
 import CodingProfile, { PublicCodingProfile } from './pages/CodingProfile'
+import LearningHub from './pages/LearningHub'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 
@@ -65,6 +67,7 @@ function AppContent() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/learning" element={<ProtectedRoute><LearningHub /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><CodingProfile /></ProtectedRoute>} />
           <Route path="/profile/public/:handle" element={<PublicCodingProfile />} />
           <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
@@ -84,9 +87,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <AppContent />
-        </BrowserRouter>
+        <WorkspaceProvider>
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
+        </WorkspaceProvider>
       </AuthProvider>
     </ThemeProvider>
   )

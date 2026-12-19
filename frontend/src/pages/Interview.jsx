@@ -230,30 +230,18 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           </button>
         </div>
 
-        {/* Suggested Solution Panel */}
+        {/* Suggested Solution Panel — never substitutes an unrelated hardcoded solution */}
         {showSolution && (
           <div className={`mt-6 rounded-3xl border p-6 ${
             dark ? 'bg-slate-900 border-cyan-500/30' : 'bg-white border-slate-300 shadow-lg'
           }`}>
             <h2 className="font-bold text-sm mb-3 flex items-center gap-2 text-emerald-400">
               <Code2 className="w-4 h-4" />
-              <span>Optimal Canonical Implementation</span>
+              <span>Reference Approach Guidance</span>
             </h2>
-            <pre className={`p-4 rounded-2xl text-xs font-mono overflow-x-auto leading-relaxed ${
-              dark ? 'bg-[#090d16] text-emerald-300' : 'bg-slate-900 text-emerald-300'
-            }`}>{`// Optimal O(n) Single-Pass Hash Map Solution
-function twoSum(nums, target) {
-  const map = new Map();
-  for (let i = 0; i < nums.length; i++) {
-    const complement = target - nums[i];
-    if (map.has(complement)) {
-      return [map.get(complement), i];
-    }
-    map.set(nums[i], i);
-  }
-  return []; // No pair found
-}
-// Time Complexity: O(n) | Space Complexity: O(n)`}</pre>
+            <p className={`text-xs leading-relaxed ${dark ? 'text-slate-300' : 'text-slate-700'}`}>
+              Canonical reference solutions are intentionally withheld from mock interviews to preserve authentic practice. Use the feedback report above, open the problem&apos;s Hints/Editorial tab, or ask the NexQode AI Mentor for a guided walkthrough.
+            </p>
           </div>
         )}
       </div>

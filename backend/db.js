@@ -74,65 +74,41 @@ const fallbackFilePath = process.env.LOCAL_DB_PATH
   ? path.resolve(process.env.LOCAL_DB_PATH)
   : path.join(__dirname, 'local_db.json');
 
-const devSeedUsers = isProduction()
-  ? []
-  : [
-      {
-        _id: 'user_admin_1',
-        username: 'AlexDev',
-        email: 'alex@codehub.dev',
-        passwordHash: bcrypt.hashSync('password123', 10),
-        role: 'admin',
-        createdAt: new Date().toISOString()
-      }
-    ];
+// SECURITY: Never auto-seed predictable default admin credentials (e.g. password123).
+// Outside production, an admin is created ONLY when explicit bootstrap env vars are provided.
+const devSeedUsers = (() => {
+  if (isProduction()) return [];
+  const email = (process.env.BOOTSTRAP_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD || '';
+  if (!email || password.length < 12) return [];
+  return [
+    {
+      _id: 'user_bootstrap_admin',
+      username: (process.env.BOOTSTRAP_ADMIN_USERNAME || 'NexQodeAdmin').trim(),
+      email,
+      passwordHash: bcrypt.hashSync(password, 12),
+      role: 'admin',
+      createdAt: new Date().toISOString(),
+    },
+  ];
+})();
 
 let fallbackStore = {
   users: devSeedUsers,
   problems: seedData.map((p, idx) => ({ ...p, _id: 'prob_' + (idx + 1) })),
-  userData: {
-    'user_admin_1': {
-      userId: 'user_admin_1',
-      bookmarks: ['prob_1', 'prob_2'],
-      notes: [{ problemId: 'prob_1', note: 'Use Map for O(n) optimal single pass', updatedAt: new Date().toISOString() }],
-      solvedProblems: ['prob_1', 'prob_2', 'prob_4'],
-      easyCount: 3,
-      mediumCount: 0,
-      hardCount: 0,
-      badges: [
-        { id: 'first_solve', name: 'First Blood', icon: '🩸', description: 'Solved your first problem!', earnedAt: new Date().toISOString() },
-        { id: 'streak_3', name: 'On Fire', icon: '🔥', description: '3 day solving streak!', earnedAt: new Date().toISOString() }
-      ],
-      streak: 3,
-      lastSolvedDate: new Date().toISOString()
-    }
-  },
-  submissions: [
-    {
-      _id: 'sub_1',
-      userId: 'user_admin_1',
-      problemId: 'prob_1',
-      problemTitle: 'Two Sum',
-      difficulty: 'Easy',
-      code: 'function twoSum(nums, target) { return [0, 1]; }',
-      language: 'JavaScript',
-      status: 'Accepted',
-      runtime: '62ms',
-      memory: '42.1MB',
-      createdAt: new Date(Date.now() - 3600000 * 2).toISOString()
-    }
-  ],
-  messages: [
-    {
-      _id: 'msg_1',
-      userId: 'user_admin_1',
-      username: 'AlexDev',
-      problemId: 'prob_1',
-      text: 'Great problem for HashMap practice! Remember to handle duplicates.',
-      likes: 3,
-      createdAt: new Date(Date.now() - 7200000).toISOString()
-    }
-  ]
+  userData: {},
+  submissions: [],
+  messages: [],
+  messageReports: [],
+  codingProfiles: [],
+  codingSnapshots: [],
+  judgeIssues: [],
+  mistakeRecords: [],
+  analysisJobs: [],
+  revisionItems: [],
+  revisionAttempts: [],
+  studyPlans: [],
+  studyTasks: [],
 };
 
 function loadFallbackFile() {
@@ -145,9 +121,16 @@ function loadFallbackFile() {
       if (!Array.isArray(fallbackStore.users)) fallbackStore.users = [];
       if (!Array.isArray(fallbackStore.submissions)) fallbackStore.submissions = [];
       if (!Array.isArray(fallbackStore.messages)) fallbackStore.messages = [];
+      if (!Array.isArray(fallbackStore.messageReports)) fallbackStore.messageReports = [];
       if (!Array.isArray(fallbackStore.codingProfiles)) fallbackStore.codingProfiles = [];
       if (!Array.isArray(fallbackStore.codingSnapshots)) fallbackStore.codingSnapshots = [];
       if (!Array.isArray(fallbackStore.judgeIssues)) fallbackStore.judgeIssues = [];
+      if (!Array.isArray(fallbackStore.mistakeRecords)) fallbackStore.mistakeRecords = [];
+      if (!Array.isArray(fallbackStore.analysisJobs)) fallbackStore.analysisJobs = [];
+      if (!Array.isArray(fallbackStore.revisionItems)) fallbackStore.revisionItems = [];
+      if (!Array.isArray(fallbackStore.revisionAttempts)) fallbackStore.revisionAttempts = [];
+      if (!Array.isArray(fallbackStore.studyPlans)) fallbackStore.studyPlans = [];
+      if (!Array.isArray(fallbackStore.studyTasks)) fallbackStore.studyTasks = [];
       if (!fallbackStore.userData || typeof fallbackStore.userData !== 'object') {
         fallbackStore.userData = {};
       }

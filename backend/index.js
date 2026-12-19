@@ -10,6 +10,7 @@ const { initDB, isDBConnected, isProdFallbackBlocked, getFallbackStore } = requi
 const Problem = require('./models/Problem');
 const { sanitizeProblem } = require('./utils/sanitize');
 const errorHandler = require('./middleware/errorHandler');
+const requestIdMiddleware = require('./middleware/requestId');
 const { authLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
@@ -17,8 +18,29 @@ const frontendDistPath = path.join(__dirname, '..', 'frontend', 'dist');
 const frontendIndexPath = path.join(frontendDistPath, 'index.html');
 const hasFrontendBuild = () => fs.existsSync(frontendIndexPath);
 
-// Security headers (disable default CSP so bundled SPA + Monaco CDN work cleanly)
-app.use(helmet({ contentSecurityPolicy: false }));
+// Security headers with CSP compatible with bundled SPA and Monaco Editor
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdn.jsdelivr.net'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        connectSrc: ["'self'", 'https://api.github.com', 'https://codeforces.com', 'https://cdn.jsdelivr.net'],
+        workerSrc: ["'self'", 'blob:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+// Request ID and structured access logging
+app.use(requestIdMiddleware);
 
 // Strict CORS
 app.use(cors({
@@ -84,6 +106,8 @@ const apiRouter = require('./routes/api');
 const aiRouter = require('./routes/ai');
 const executeRouter = require('./routes/execute');
 const codingProfilesRouter = require('./routes/codingProfiles');
+const adminRouter = require('./routes/admin');
+const learningRouter = require('./routes/learning');
 
 // Auth-specific rate limiters applied to individual endpoints
 app.use('/login', authLimiter);
@@ -93,6 +117,7 @@ app.use('/signup', authLimiter);
 app.use('/ai', aiLimiter);
 app.use('/api/execute', executeLimiter);
 app.use('/execute', executeLimiter);
+app.use('/api/v1/execute', executeLimiter);
 
 app.use('/', authRouter);
 app.use('/problems', problemsRouter);
@@ -102,6 +127,17 @@ app.use('/api', apiRouter);
 app.use('/ai', aiRouter);
 app.use('/execute', executeRouter);
 app.use('/api/coding-profiles', codingProfilesRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/learning', learningRouter);
+
+// Versioned /api/v1 adapters (backward-compatible)
+app.use('/api/v1/problems', problemsRouter);
+app.use('/api/v1/execute', executeRouter);
+app.use('/api/v1/user', userRouter);
+app.use('/api/v1/coding-profiles', codingProfilesRouter);
+app.use('/api/v1/admin', adminRouter);
+app.use('/api/v1/learning', learningRouter);
+app.use('/api/v1', apiRouter);
 
 // Daily Challenge Route — sanitized so reference solutions and hidden tests never leak
 app.get('/daily-challenge', async (req, res) => {
@@ -125,7 +161,7 @@ app.get('/daily-challenge', async (req, res) => {
   }
 });
 
-// Health endpoint
+// Health endpoint (liveness)
 app.get('/health', (req, res) => {
   const connected = isDBConnected();
   res.json({
@@ -133,6 +169,17 @@ app.get('/health', (req, res) => {
     db: connected,
     mode: connected ? 'mongodb' : (process.env.NODE_ENV === 'production' ? 'unavailable' : 'dev_fallback'),
     timestamp: new Date(),
+  });
+});
+
+// Readiness endpoint (fails 503 if production database is unreachable)
+app.get('/ready', (req, res) => {
+  const blocked = isProdFallbackBlocked();
+  res.status(blocked ? 503 : 200).json({
+    ready: !blocked,
+    db: isDBConnected(),
+    mode: isDBConnected() ? 'mongodb' : (process.env.NODE_ENV === 'production' ? 'unavailable' : 'dev_fallback'),
+    timestamp: new Date().toISOString(),
   });
 });
 

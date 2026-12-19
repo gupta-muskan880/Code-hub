@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import Editor from '@monaco-editor/react'
 import api from '../api'
 import toast from 'react-hot-toast'
+import { useWorkspace } from '../context/WorkspaceContext'
 import {
   LANGUAGES,
   DEFAULT_CODE,
@@ -128,6 +129,7 @@ function TestCaseRow({ tc, index, result }) {
 export default function ProblemDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { setWorkspace, clearWorkspace } = useWorkspace()
 
   // Problem data
   const [problem,     setProblem]     = useState(null)
@@ -198,6 +200,24 @@ export default function ProblemDetail() {
     }
     fetchProblem()
   }, [id])
+
+  // ── Publish live problem, language, code, and execution state to AIChatbot ─
+
+  useEffect(() => {
+    if (!problem) return
+    setWorkspace({
+      problemId: id,
+      problemTitle: problem.title || '',
+      problemDescription: problem.description?.slice(0, 800) || '',
+      language,
+      code,
+      lastVerdict: submitResult?.status || runResult?.data?.status || '',
+      lastError: submitResult?.stderr || submitResult?.error || runResult?.data?.stderr || runResult?.message || '',
+      lastOutput: runResult?.data?.output || runResult?.data?.stdout || '',
+    })
+  }, [id, problem, language, code, submitResult, runResult, setWorkspace])
+
+  useEffect(() => () => clearWorkspace(), [clearWorkspace])
 
   // ── Restore code / notes from localStorage ────────────────────────────────
 

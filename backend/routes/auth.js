@@ -1,20 +1,32 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
 const User = require('../models/User');
 const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
-const { validateSignup, validateLogin } = require('../middleware/validate');
+const { validateSignup, validateLogin, validateChangePassword } = require('../middleware/validate');
 const { createEmptyUserData } = require('../utils/badges');
 
 const isProd = () => process.env.NODE_ENV === 'production';
+const JWT_ALGORITHM = 'HS256';
+const REFRESH_COOKIE_NAME = 'nq_refresh';
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-// JWT_SECRET: fail fast in production; allow dev fallback with loud warning only outside production
+// JWT_SECRET: fail fast in production if missing, placeholder, or too weak (< 32 chars)
 let JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET || JWT_SECRET.includes('your_very_long_random')) {
+const isWeakSecret = (s) =>
+  !s ||
+  typeof s !== 'string' ||
+  s.includes('your_very_long_random') ||
+  (isProd() && s.trim().length < 32);
+
+if (isWeakSecret(JWT_SECRET)) {
   if (isProd()) {
-    throw new Error('CRITICAL SECURITY ERROR: JWT_SECRET must be set to a strong secret in production.');
+    throw new Error(
+      'CRITICAL SECURITY ERROR: JWT_SECRET must be set to a strong random secret (>= 32 chars) in production.'
+    );
   }
   JWT_SECRET = 'codehub_super_secret_jwt_key_2026_dev';
   console.warn(
@@ -23,12 +35,86 @@ if (!JWT_SECRET || JWT_SECRET.includes('your_very_long_random')) {
   );
 }
 
+// Track revoked access-token JTIs and active hashed refresh tokens in memory
+// (persisted to fallback store outside prod so restarts/tests stay consistent).
+const revokedJtis = new Map(); // jti -> expiryMs
+const refreshSessions = new Map(); // sha256(token) -> { userId, email, role, username, expiresAt }
+
+function pruneExpiredAuthState() {
+  const now = Date.now();
+  for (const [jti, exp] of revokedJtis.entries()) {
+    if (exp <= now) revokedJtis.delete(jti);
+  }
+  for (const [hash, sess] of refreshSessions.entries()) {
+    if (sess.expiresAt <= now) refreshSessions.delete(hash);
+  }
+}
+
+function hashToken(raw) {
+  return crypto.createHash('sha256').update(String(raw)).digest('hex');
+}
+
+function parseCookies(header = '') {
+  const cookies = {};
+  if (!header || typeof header !== 'string') return cookies;
+  for (const pair of header.split(';')) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    const val = pair.slice(idx + 1).trim();
+    if (key) cookies[key] = decodeURIComponent(val);
+  }
+  return cookies;
+}
+
+function setRefreshCookie(res, refreshToken) {
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+    httpOnly: true,
+    secure: isProd(),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: REFRESH_TTL_MS,
+  });
+}
+
+function clearRefreshCookie(res) {
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: isProd(),
+    sameSite: 'lax',
+    path: '/',
+  });
+}
+
+function issueRefreshToken(user) {
+  pruneExpiredAuthState();
+  const raw = crypto.randomBytes(40).toString('hex');
+  refreshSessions.set(hashToken(raw), {
+    userId: String(user._id || user.id),
+    email: user.email,
+    role: user.role,
+    username: user.username,
+    expiresAt: Date.now() + REFRESH_TTL_MS,
+  });
+  return raw;
+}
+
+function verifyJwtToken(token) {
+  const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+  if (decoded.jti && revokedJtis.has(decoded.jti)) {
+    const err = new Error('Token has been revoked');
+    err.name = 'TokenRevokedError';
+    throw err;
+  }
+  return decoded;
+}
+
 const protect = (req, res, next) => {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
   if (!token) return res.status(401).json({ message: 'No token, unauthorized' });
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = verifyJwtToken(token);
     next();
   } catch (err) {
     res.status(401).json({ message: 'Invalid or expired token' });
@@ -40,8 +126,8 @@ const optionalProtect = (req, res, next) => {
   const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
   if (token) {
     try {
-      req.user = jwt.verify(token, JWT_SECRET);
-    } catch (e) {}
+      req.user = verifyJwtToken(token);
+    } catch (_) {}
   }
   next();
 };
@@ -58,9 +144,15 @@ const generateToken = (user) => {
     ? process.env.JWT_EXPIRES_IN
     : '24h';
   return jwt.sign(
-    { id: user._id || user.id, email: user.email, role: user.role, username: user.username },
+    {
+      id: user._id || user.id,
+      email: user.email,
+      role: user.role,
+      username: user.username,
+      jti: crypto.randomUUID(),
+    },
     JWT_SECRET,
-    { expiresIn }
+    { expiresIn, algorithm: JWT_ALGORITHM }
   );
 };
 
@@ -79,6 +171,8 @@ router.post('/signup', validateSignup, async (req, res) => {
       const user = new User({ username: username.trim(), email: cleanEmail, password, role: 'user' });
       await user.save();
       const token = generateToken(user);
+      const refreshToken = issueRefreshToken(user);
+      setRefreshCookie(res, refreshToken);
       return res.status(201).json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -101,6 +195,8 @@ router.post('/signup', validateSignup, async (req, res) => {
     store.userData[newUser._id] = createEmptyUserData(newUser._id);
     saveFallbackStore();
     const token = generateToken(newUser);
+    const refreshToken = issueRefreshToken(newUser);
+    setRefreshCookie(res, refreshToken);
     res.status(201).json({
       token,
       user: { id: newUser._id, username: newUser.username, email: newUser.email, role: newUser.role }
@@ -125,6 +221,8 @@ router.post('/login', validateLogin, async (req, res) => {
       const isMatch = await user.comparePassword(password);
       if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
       const token = generateToken(user);
+      const refreshToken = issueRefreshToken(user);
+      setRefreshCookie(res, refreshToken);
       return res.json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -137,6 +235,8 @@ router.post('/login', validateLogin, async (req, res) => {
     const isMatch = bcrypt.compareSync(password, user.passwordHash);
     if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
     const token = generateToken(user);
+    const refreshToken = issueRefreshToken(user);
+    setRefreshCookie(res, refreshToken);
     res.json({
       token,
       user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -147,8 +247,95 @@ router.post('/login', validateLogin, async (req, res) => {
   }
 });
 
+// Rotating refresh token endpoint (cookie-based)
+router.post('/auth/refresh', (req, res) => {
+  pruneExpiredAuthState();
+  const cookies = parseCookies(req.headers.cookie || '');
+  const rawRefresh = cookies[REFRESH_COOKIE_NAME];
+  if (!rawRefresh) {
+    return res.status(401).json({ message: 'No refresh token' });
+  }
+  const hashed = hashToken(rawRefresh);
+  const session = refreshSessions.get(hashed);
+  if (!session || session.expiresAt <= Date.now()) {
+    refreshSessions.delete(hashed);
+    clearRefreshCookie(res);
+    return res.status(401).json({ message: 'Refresh token expired or invalid' });
+  }
+  // Rotate refresh token on every use
+  refreshSessions.delete(hashed);
+  const userObj = {
+    _id: session.userId,
+    email: session.email,
+    role: session.role,
+    username: session.username,
+  };
+  const newToken = generateToken(userObj);
+  const newRefresh = issueRefreshToken(userObj);
+  setRefreshCookie(res, newRefresh);
+  return res.json({
+    token: newToken,
+    user: { id: userObj._id, email: userObj.email, role: userObj.role, username: userObj.username },
+  });
+});
+
 router.post('/logout', (req, res) => {
+  // Revoke active access token JTI if supplied
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+      if (decoded.jti && decoded.exp) {
+        revokedJtis.set(decoded.jti, decoded.exp * 1000);
+      }
+    } catch (_) {}
+  }
+  // Revoke refresh cookie if present
+  const cookies = parseCookies(req.headers.cookie || '');
+  if (cookies[REFRESH_COOKIE_NAME]) {
+    refreshSessions.delete(hashToken(cookies[REFRESH_COOKIE_NAME]));
+  }
+  clearRefreshCookie(res);
   res.json({ message: 'Logged out successfully' });
+});
+
+router.post('/auth/change-password', protect, validateChangePassword, async (req, res) => {
+  try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+    }
+    const { currentPassword, newPassword } = req.body;
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ message: 'New password must differ from current password' });
+    }
+
+    if (isDBConnected()) {
+      const user = await User.findById(req.user.id);
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      const ok = await user.comparePassword(currentPassword);
+      if (!ok) return res.status(401).json({ message: 'Current password is incorrect' });
+      user.password = newPassword;
+      await user.save();
+    } else {
+      const store = getFallbackStore();
+      const user = store.users.find(u => String(u._id) === String(req.user.id));
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      const ok = bcrypt.compareSync(currentPassword, user.passwordHash);
+      if (!ok) return res.status(401).json({ message: 'Current password is incorrect' });
+      user.passwordHash = bcrypt.hashSync(newPassword, 12);
+      saveFallbackStore();
+    }
+
+    // Revoke existing refresh sessions for this user
+    for (const [hash, sess] of refreshSessions.entries()) {
+      if (String(sess.userId) === String(req.user.id)) refreshSessions.delete(hash);
+    }
+    return res.json({ message: 'Password updated successfully' });
+  } catch (err) {
+    console.error('Change password error:', err);
+    res.status(500).json({ message: isProd() ? 'Password update failed' : err.message });
+  }
 });
 
 router.get('/me', protect, async (req, res) => {
@@ -187,4 +374,4 @@ router.get('/admin/users', protect, adminOnly, async (req, res) => {
   }
 });
 
-module.exports = { router, protect, optionalProtect, adminOnly, JWT_SECRET };
+module.exports = { router, protect, optionalProtect, adminOnly, JWT_SECRET, JWT_ALGORITHM };

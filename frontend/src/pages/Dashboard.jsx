@@ -31,12 +31,9 @@ const diffStyle = {
   Hard: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
 }
 
-const statusColor = {
-  Accepted: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  'Wrong Answer': 'text-rose-400 bg-rose-500/10 border-rose-500/30',
-  'Time Limit Exceeded': 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  'Runtime Error': 'text-purple-400 bg-purple-500/10 border-purple-500/30',
-}
+import { VERDICT_STYLES } from '../utils/languages'
+
+const statusColor = VERDICT_STYLES
 
 export default function Dashboard() {
   const { user, token } = useAuth()
@@ -184,6 +181,13 @@ export default function Dashboard() {
             >
               <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Solve Problem</span>
+            </Link>
+            <Link
+              to="/learning"
+              className="px-4 py-2.5 text-xs font-semibold rounded-lg border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong inline-flex items-center gap-1.5"
+            >
+              <Brain className="w-3.5 h-3.5 text-violet-400" aria-hidden="true" />
+              <span>Learning Hub</span>
             </Link>
             <Link
               to="/interview"
@@ -424,8 +428,8 @@ export default function Dashboard() {
                         </Link>
                       </td>
                       <td className="py-3">
-                        <span className={`px-2 py-0.5 rounded font-semibold text-[11px] border ${statusColor[sub.status] || statusColor.Accepted}`}>
-                          {sub.status || 'Accepted'}
+                        <span className={`px-2 py-0.5 rounded font-semibold text-[11px] border ${statusColor[sub.status] || 'text-slate-400 bg-slate-400/10 border-slate-400/30'}`}>
+                          {sub.status || 'Unknown'}
                         </span>
                       </td>
                       <td className="py-3 text-nq-muted font-mono">{sub.language || 'JavaScript'}</td>

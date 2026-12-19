@@ -19,6 +19,14 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 }).strict();
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters')
+    .regex(/(?=.*[a-zA-Z])(?=.*[0-9])/, 'New password must contain at least one letter and one number'),
+}).strict();
+
 function makeValidator(schema) {
   return (req, res, next) => {
     const result = schema.safeParse(req.body);
@@ -38,5 +46,6 @@ function makeValidator(schema) {
 
 const validateSignup = makeValidator(signupSchema);
 const validateLogin = makeValidator(loginSchema);
+const validateChangePassword = makeValidator(changePasswordSchema);
 
-module.exports = { validateSignup, validateLogin, makeValidator };
+module.exports = { validateSignup, validateLogin, validateChangePassword, makeValidator };

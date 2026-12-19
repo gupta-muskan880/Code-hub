@@ -39,8 +39,10 @@ export default function Discussion({ problemId }) {
 
   useEffect(() => {
     if (!problemId) return
+    setLoading(true)
+    setMessages([])
     api.get(`/api/message/${problemId}`)
-      .then(r => setMessages(r.data))
+      .then(r => setMessages(Array.isArray(r.data) ? r.data : []))
       .catch(() => setMessages([]))
       .finally(() => setLoading(false))
   }, [problemId])

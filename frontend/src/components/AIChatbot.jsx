@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import api from '../api'
+import { useWorkspace } from '../context/WorkspaceContext'
 import {
   Bot,
   User,
@@ -96,7 +97,17 @@ const getModePrompts = (mode, hasProblem) => {
   ]
 }
 
-export default function AIChatbot({ problemTitle, problemDescription }) {
+export default function AIChatbot({ problemTitle: propTitle, problemDescription: propDescription }) {
+  const { workspace } = useWorkspace()
+  const problemTitle = propTitle || workspace?.problemTitle || ''
+  const problemDescription = propDescription || workspace?.problemDescription || ''
+  const problemId = workspace?.problemId || ''
+  const activeLanguage = workspace?.language || ''
+  const activeCode = workspace?.code || ''
+  const lastVerdict = workspace?.lastVerdict || ''
+  const lastError = workspace?.lastError || ''
+  const lastOutput = workspace?.lastOutput || ''
+
   const [open, setOpen]           = useState(false)
   const [minimized, setMinimized] = useState(false)
   const [mode, setMode]           = useState('general')
@@ -151,16 +162,8 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
     recognitionRef.current = r; r.start()
   }
 
-  // Read current code from Monaco localStorage for review/debug modes
-  const getCurrentCode = () => {
-    if (typeof window === 'undefined') return ''
-    // ProblemDetail stores code as nexqode_code_{id}_{lang}
-    // Try to find any key matching the pattern
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith('nexqode_code_')) return localStorage.getItem(key) || ''
-    }
-    return ''
-  }
+  // Read strictly from active WorkspaceContext — NEVER scan arbitrary localStorage keys.
+  const getCurrentCode = () => activeCode || ''
 
   const send = async (msg) => {
     const userMsg = (msg || input).trim()
@@ -177,8 +180,13 @@ export default function AIChatbot({ problemTitle, problemDescription }) {
       const payload = {
         message: userMsg,
         mode,
+        ...(problemId && { problemId }),
         ...(problemTitle && { problemTitle }),
         ...(problemDescription && { problemDescription }),
+        ...(activeLanguage && { programmingLanguage: activeLanguage }),
+        ...(lastVerdict && { lastVerdict }),
+        ...(lastError && { lastError: String(lastError).slice(0, 800) }),
+        ...(lastOutput && { lastOutput: String(lastOutput).slice(0, 400) }),
         ...(userCode && { userCode: userCode.slice(0, 3000) }), // cap at 3KB, never expose hidden tests
         ...(currentHintLevel && { hintLevel: currentHintLevel }),
         language: 'English',
