@@ -12,6 +12,27 @@ export default function CareerHub() {
   const [role, setRole] = useState('')
   const [deadline, setDeadline] = useState('')
   const [stage, setStage] = useState('Saved')
+  const [resumeText, setResumeText] = useState('')
+  const [targetRole, setTargetRole] = useState('Software Engineer')
+  const [resumeConsent, setResumeConsent] = useState(false)
+  const [resumeResult, setResumeResult] = useState(null)
+  const [analyzing, setAnalyzing] = useState(false)
+
+  const analyzeResume = async (e) => {
+    e.preventDefault()
+    if (!localStorage.getItem('token')) return toast.error('Log in to run skill-gap analysis')
+    if (!resumeConsent) return toast.error('Please check the consent box first')
+    setAnalyzing(true)
+    try {
+      const res = await api.post('/api/career/resume-analyze', { resumeText, targetRole, consent: resumeConsent })
+      setResumeResult(res.data)
+      toast.success('Skill-gap analysis ready (resume text not stored)')
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not analyze resume')
+    } finally {
+      setAnalyzing(false)
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -125,6 +146,63 @@ export default function CareerHub() {
                   </a>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* Consent-Gated Resume Skill-Gap Analyzer (never persisted server-side) */}
+        <div className="rounded-xl border border-nq-border bg-nq-card p-5 space-y-4">
+          <div>
+            <h2 className="text-sm font-bold">Resume Skill-Gap Analyzer (Privacy-First)</h2>
+            <p className="text-xs text-nq-muted mt-0.5">Deterministic keyword-overlap guide only — NOT an ATS score or hiring probability. Your resume text is never saved.</p>
+          </div>
+          <form onSubmit={analyzeResume} className="space-y-3">
+            <div className="flex flex-wrap gap-3 items-center">
+              <select value={targetRole} onChange={(e) => setTargetRole(e.target.value)} className="rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs">
+                {['Software Engineer', 'Full-Stack Developer', 'Backend Developer', 'Data Analyst', 'DevOps Engineer'].map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+              <label className="text-xs text-nq-muted flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={resumeConsent} onChange={(e) => setResumeConsent(e.target.checked)} />
+                I consent to transient in-memory skill extraction (not stored).
+              </label>
+            </div>
+            <textarea
+              rows={5}
+              value={resumeText}
+              onChange={(e) => setResumeText(e.target.value)}
+              placeholder="Paste plain resume text here..."
+              className="w-full rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs"
+            />
+            <div className="flex gap-2">
+              <button disabled={analyzing} type="submit" className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold">
+                {analyzing ? 'Analyzing…' : 'Analyze Skill Gaps'}
+              </button>
+              <button type="button" onClick={() => { setResumeText(''); setResumeResult(null) }} className="px-3 py-2 rounded-lg border border-nq-border text-xs text-nq-muted">
+                Clear Text
+              </button>
+            </div>
+          </form>
+          {resumeResult && (
+            <div className="p-4 rounded-lg bg-nq-bg border border-nq-border space-y-3 text-xs">
+              <div className="font-bold">Target Keyword Coverage: {resumeResult.keywordCoveragePercent}% ({resumeResult.targetRole})</div>
+              <div>
+                <span className="text-emerald-400 font-semibold">Detected Skills:</span>{' '}
+                {resumeResult.extractedSkills?.length ? resumeResult.extractedSkills.join(', ') : 'None matched yet'}
+              </div>
+              <div>
+                <span className="text-amber-400 font-semibold">Missing Target Skills:</span>{' '}
+                {resumeResult.missingSkills?.length
+                  ? resumeResult.missingSkills.map((m) => m.skill).join(', ')
+                  : 'All target skills matched!'}
+              </div>
+              {resumeResult.suggestions?.length > 0 && (
+                <ul className="list-disc pl-4 space-y-1 text-nq-muted">
+                  {resumeResult.suggestions.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              )}
+              <p className="text-[11px] text-nq-muted italic">{resumeResult.disclaimer}</p>
             </div>
           )}
         </div>

@@ -31,6 +31,9 @@ const LearningHub = lazy(() => import('./pages/LearningHub'))
 const SqlPlayground = lazy(() => import('./pages/SqlPlayground'))
 const PracticeLabs = lazy(() => import('./pages/PracticeLabs'))
 const CareerHub = lazy(() => import('./pages/CareerHub'))
+const Assessments = lazy(() => import('./pages/Assessments'))
+const SystemDesignLab = lazy(() => import('./pages/SystemDesignLab'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Login = lazy(() => import('./pages/Login'))
 const Signup = lazy(() => import('./pages/Signup'))
 
@@ -89,6 +92,9 @@ function AppContent() {
             <Route path="/sql" element={<SqlPlayground />} />
             <Route path="/labs" element={<PracticeLabs />} />
             <Route path="/career" element={<CareerHub />} />
+            <Route path="/assessments" element={<Assessments />} />
+            <Route path="/system-design" element={<SystemDesignLab />} />
+            <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><CodingProfile /></ProtectedRoute>} />
             <Route path="/profile/public/:handle" element={<PublicCodingProfile />} />
             <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />

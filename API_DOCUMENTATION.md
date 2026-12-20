@@ -1,19 +1,51 @@
-# NexQode — API Documentation
+# NexQode API Documentation (v3.0)
 
-OpenAPI 3.1 specification: [backend/openapi.json](./backend/openapi.json).  
-All core routes are also available under `/api/v1/*` backward-compatible aliases.
+All routes are also exposed under `/api/v1/*` for versioned compatibility.
 
-## Key Endpoint Groups
+## Health & Diagnostics
+- `GET /health` — liveness probe (`status`, `db`, `mode`)
+- `GET /ready` — readiness probe (`503` in production if DB unavailable)
 
-- **Health & Readiness:** `GET /health`, `GET /ready` (includes `X-Request-Id` header)
-- **Authentication:** `POST /signup`, `POST /login`, `POST /auth/refresh` (HttpOnly rotating cookie), `POST /auth/change-password`, `POST /logout` (JTI revocation), `GET /me`
-- **Problems (Sanitized):** `GET /problems`, `GET /problems/summary`, `GET /problems/search`, `GET /problems/:id`, `GET /daily-challenge`
-- **Online Judge:** `POST /execute/run` (sample/custom, never marks solved), `POST /execute/submit` (public + hidden tests, server verdicts only), `GET /execute/issues` (admin only)
-- **Discussions:** `GET /api/message/:problemId`, `POST /api/message`, `PATCH /api/message/:messageId`, `DELETE /api/message/:messageId`, `POST /api/message/:messageId/report`
-- **Learning Hub:** `GET/POST /api/learning/mistakes`, `POST /api/learning/mistakes/scan`, `PATCH/DELETE /api/learning/mistakes/:id`, `GET/POST /api/learning/revisions`, `POST /api/learning/revisions/:id/review`, `GET /api/learning/study-plan`, `POST /api/learning/study-plan/generate`, `PATCH /api/learning/study-plan/tasks/:taskId`, `GET /api/learning/readiness`
-- **Universal Coding Profile:** `GET/POST /api/coding-profiles`, `POST /api/coding-profiles/:platform/sync`, `PATCH/DELETE /api/coding-profiles/:platform`, `GET /api/coding-profiles/public/:handle`
-- **Admin (RBAC protected):** `GET /api/admin/overview`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `GET /api/admin/judge-issues`, `GET /api/admin/message-reports`
-- **Extended Auth & Providers:** `POST /auth/request-verification`, `GET /auth/verify-email/:token`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /auth/providers`, `GET /auth/oauth/:provider`, `GET /execute/providers`
-- **SQL Playground (Isolated read-only SQLite worker):** `GET /api/sql/problems`, `GET /api/sql/problems/:id`, `POST /api/sql/run`, `POST /api/sql/submit`, `GET /api/sql/submissions/me`
-- **CS & Aptitude Labs (Server-side scoring):** `GET /api/labs/cs/modules`, `GET /api/labs/cs/questions`, `POST /api/labs/cs/submit`, `GET /api/labs/aptitude/questions`, `POST /api/labs/aptitude/submit`
-- **Career Hub & Contests:** `GET/POST /api/career/internships`, `GET/POST/PATCH/DELETE /api/career/applications`, `GET /api/contests`, `POST /api/contests/:contestId/register`
+## Authentication & Sessions
+- `POST /signup`, `POST /login`, `POST /logout`
+- `POST /auth/refresh` — rotating cookie refresh with CSRF origin guard & family reuse detection
+- `POST /auth/change-password` — revokes existing sessions
+- `POST /auth/forgot-password`, `POST /auth/reset-password` — anti-enumeration flow
+- `POST /auth/request-verification`, `GET /auth/verify-email/:token`
+- `GET /auth/providers`, `GET /auth/oauth/:provider`, `GET /auth/oauth/:provider/callback`
+- `GET /auth/sessions` — list active sessions (no hashes exposed)
+- `DELETE /auth/sessions/:sessionId` — revoke specific session
+- `POST /auth/logout-all` — revoke all sessions
+- `GET /auth/export` — export user-owned records (excludes password hash)
+- `DELETE /auth/account` — password-confirmed permanent deletion
+
+## Online Judge & Problems
+- `GET /problems`, `GET /problems/summary`, `GET /problems/search`, `GET /problems/:id`
+- `POST /execute/run` — sample or custom stdin (never marks solved)
+- `POST /execute/submit` — authoritative public+hidden test judging (auto-records mistakes & revisions on verified failure)
+- `GET /execute/providers`, `GET /execute/queue`
+
+## SQL Playground Pro (50 Verified Problems)
+- `GET /api/sql/problems`, `GET /api/sql/problems/:id` (includes public sample preview)
+- `POST /api/sql/run`, `POST /api/sql/submit`
+- `GET /api/sql/submissions/me`, `GET /api/sql/analytics/me`
+
+## CS Fundamentals (165 / 10 Modules) & Aptitude (150 / 15 Topics)
+- `GET /api/labs/cs/modules`, `GET /api/labs/cs/questions`, `POST /api/labs/cs/submit`
+- `GET /api/labs/aptitude/formulas`, `GET /api/labs/aptitude/questions`, `POST /api/labs/aptitude/submit`
+- `GET /api/labs/attempts/me` — history & weak-topic accuracy
+
+## Placement Assessments, System Design, Roadmaps & Interviews
+- `GET /api/assessments/templates`, `POST /api/assessments/start`, `POST /api/assessments/:id/submit`, `GET /api/assessments/history/me`
+- `GET /api/system-design/topics`, `GET /api/system-design/progress`, `POST /api/system-design/progress/:topicId/toggle`
+- `GET /api/roadmaps`, `GET /api/roadmaps/progress/me`, `POST /api/roadmaps/:roadmapId/toggle`
+- `GET /api/interviews`, `POST /api/interviews` (consent-gated transcript), `DELETE /api/interviews/:id`
+
+## Career Hub & Admin Console
+- `GET /api/career/internships`, `POST /api/career/internships` (admin), `DELETE /api/career/internships/:id` (admin)
+- `GET/POST/PATCH/DELETE /api/career/applications`
+- `POST /api/career/resume-analyze` (consent required; raw text never stored)
+- `GET /api/admin/overview`, `GET /api/admin/health`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`
+- `GET /api/admin/judge-issues`, `PATCH /api/admin/judge-issues/:problemId/resolve`
+- `GET /api/admin/message-reports`, `PATCH /api/admin/message-reports/:id`
+- `GET /api/admin/audit-logs`

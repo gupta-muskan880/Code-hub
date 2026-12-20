@@ -1,148 +1,134 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Map, CheckCircle2, Circle, Sparkles, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Map, AlertCircle, RefreshCw, CheckCircle2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import api from '../api'
-
-const ROADMAP_PHASES = [
-  {
-    phase: 'Phase 1 · Foundations & Linear Patterns',
-    summary: 'Build speed on indexing, frequency maps, two pointers, and logarithmic search.',
-    nodes: [
-      { label: 'Arrays', tag: 'Array', focus: 'Prefix sums, Kadane, two pointers' },
-      { label: 'Strings', tag: 'String', focus: 'Sliding window, hashing, parsing' },
-      { label: 'Binary Search', tag: 'Binary Search', focus: 'Rotated arrays & search on answer' },
-      { label: 'Linked Lists', tag: 'Linked List', focus: 'Fast/slow pointers, in-place reversal' },
-    ],
-  },
-  {
-    phase: 'Phase 2 · Core Data Structures',
-    summary: 'Master monotonic structures, priority queues, and hierarchical traversals.',
-    nodes: [
-      { label: 'Stack', tag: 'Stack', focus: 'Monotonic stack, expression evaluation' },
-      { label: 'Queue', tag: 'Queue', focus: 'Sliding window deque, BFS queues' },
-      { label: 'Trees', tag: 'Tree', focus: 'DFS/BFS traversals, BST & LCA' },
-      { label: 'Heaps', tag: 'Heap', focus: 'Top-K elements & multi-way merge' },
-    ],
-  },
-  {
-    phase: 'Phase 3 · Optimization & Graph Algorithms',
-    summary: 'Tackle state transitions, pruning, and shortest-path graph problems.',
-    nodes: [
-      { label: 'Greedy', tag: 'Greedy', focus: 'Interval scheduling & exchange arguments' },
-      { label: 'Backtracking', tag: 'Backtracking', focus: 'Subsets, permutations, N-Queens' },
-      { label: 'Graphs', tag: 'Graph', focus: 'Topological sort, Dijkstra, Union-Find' },
-      { label: 'Dynamic Programming', tag: 'Dynamic Programming', focus: '1D/2D states, knapsack, bitmask DP' },
-    ],
-  },
-]
+import { useAuth } from '../context/AuthContext'
 
 export default function Roadmaps() {
-  const [summary, setSummary] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
-  const loadSummary = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await api.get('/api/problems/summary')
-      setSummary(res.data)
-    } catch {
-      setError('Unable to load roadmap counts from the backend.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { user } = useAuth()
+  const [roadmaps, setRoadmaps] = useState([])
+  const [selectedId, setSelectedId] = useState('')
+  const [progress, setProgress] = useState({})
 
   useEffect(() => {
-    loadSummary()
-  }, [loadSummary])
+    api.get('/api/roadmaps').then((res) => {
+      const list = res.data?.roadmaps || []
+      setRoadmaps(list)
+      if (list[0]) setSelectedId(list[0].id)
+    }).catch(() => toast.error('Failed to load roadmaps'))
 
-  const tagCounts = summary?.tagCounts || {}
+    if (user) {
+      api.get('/api/roadmaps/progress/me').then((res) => {
+        setProgress(res.data?.progress || {})
+      }).catch(() => {})
+    }
+  }, [user])
+
+  const selected = roadmaps.find((r) => r.id === selectedId) || roadmaps[0]
+  const doneSet = new Set(progress[selected?.id]?.completedTopics || [])
+  const totalTopics = (selected?.phases || []).reduce((acc, p) => acc + p.topics.length, 0)
+  const pct = totalTopics > 0 ? Math.round((doneSet.size / totalTopics) * 100) : 0
+
+  const toggleTopic = async (topic) => {
+    if (!user) return toast.error('Sign in to save roadmap progress')
+    try {
+      const res = await api.post(`/api/roadmaps/${selected.id}/toggle`, { topic })
+      setProgress((prev) => ({ ...prev, [selected.id]: res.data.progress }))
+    } catch {
+      toast.error('Failed to save progress')
+    }
+  }
 
   return (
-    <div className="pt-16 min-h-screen bg-nq-bg text-nq-text">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-nq-border bg-nq-card text-xs font-semibold text-nq-accent-text mb-3">
-              <Map className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Structured DSA Curriculum</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              DSA Learning Roadmaps
-            </h1>
-            <p className="text-sm text-nq-muted mt-2">
-              Follow a progressive three-phase path mapped directly to live problems in the NexQode repository.
-            </p>
-          </div>
-          <Link
-            to="/problems"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] self-start md:self-auto"
-          >
-            <span>Open Full Problem Hub</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
+    <div className="min-h-screen pt-24 pb-16 px-4 sm:px-6 lg:px-8 bg-nq-bg text-nq-text">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <Map className="w-7 h-7 text-[#22D3EE]" />
+            Company-Wise Prep & Role Roadmaps
+          </h1>
+          <p className="text-sm text-nq-muted mt-1">
+            7 curated learning tracks inspired by public interview patterns. Progress persists to your account.
+          </p>
         </div>
 
-        {error && (
-          <div className="rounded-2xl border border-nq-border bg-nq-card p-6 mb-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 text-sm text-nq-muted">
-              <AlertCircle className="w-5 h-5 text-rose-400" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
+        <div className="flex flex-wrap gap-2">
+          {roadmaps.map((r) => (
             <button
-              type="button"
-              onClick={loadSummary}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-nq-border bg-nq-surface"
+              key={r.id}
+              onClick={() => setSelectedId(r.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                selected?.id === r.id
+                  ? 'border-[#22D3EE] bg-[#22D3EE]/15 text-[#22D3EE]'
+                  : 'border-nq-border bg-nq-card text-nq-muted hover:text-nq-text'
+              }`}
             >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Retry</span>
+              {r.title}
             </button>
-          </div>
-        )}
-
-        <div className="space-y-8">
-          {ROADMAP_PHASES.map((group) => (
-            <section
-              key={group.phase}
-              className="rounded-2xl border border-nq-border bg-nq-card p-6"
-            >
-              <div className="mb-5">
-                <h2 className="text-lg font-extrabold text-nq-text">{group.phase}</h2>
-                <p className="text-xs text-nq-muted mt-1">{group.summary}</p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                {group.nodes.map((node) => {
-                  const count = tagCounts[node.tag] ?? 0
-                  return (
-                    <Link
-                      key={node.tag}
-                      to={`/problems?tag=${encodeURIComponent(node.tag)}`}
-                      className="group rounded-xl border border-nq-border bg-nq-surface hover:border-nq-border-strong hover:bg-nq-card-hover p-4 transition-colors flex flex-col justify-between"
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-nq-text group-hover:text-nq-accent-text">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-nq-accent-text" aria-hidden="true" />
-                          <span>{node.label}</span>
-                        </span>
-                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded border border-nq-border bg-nq-card text-nq-text">
-                          {loading ? '...' : count}
-                        </span>
-                      </div>
-                      <p className="text-xs text-nq-muted mb-3">{node.focus}</p>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-nq-accent-text">
-                        <span>Practice topic</span>
-                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                      </span>
-                    </Link>
-                  )
-                })}
-              </div>
-            </section>
           ))}
         </div>
+
+        {selected && (
+          <div className="space-y-5">
+            <div className="p-5 rounded-2xl border border-nq-border bg-nq-card flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#22D3EE]">{selected.category}</div>
+                <h2 className="text-xl font-bold mt-0.5">{selected.title}</h2>
+                <p className="text-xs text-nq-muted mt-1 inline-flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" /> {selected.label}
+                </p>
+              </div>
+              <div className="text-right min-w-[140px]">
+                <div className="text-2xl font-black text-[#22D3EE]">{pct}%</div>
+                <div className="text-xs text-nq-muted">{doneSet.size}/{totalTopics} topics completed</div>
+                <div className="h-2 rounded-full bg-nq-bg mt-2 overflow-hidden border border-nq-border">
+                  <div className="h-full bg-[#22D3EE] transition-all" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-4">
+              {selected.phases.map((phase, pi) => (
+                <div key={phase.name} className="p-5 rounded-2xl border border-nq-border bg-nq-card space-y-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-nq-muted">Phase {pi + 1}</span>
+                    <h3 className="font-bold text-base">{phase.name}</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {phase.topics.map((topic) => {
+                      const done = doneSet.has(topic)
+                      return (
+                        <button
+                          key={topic}
+                          onClick={() => toggleTopic(topic)}
+                          className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
+                            done ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-nq-border bg-nq-bg hover:border-[#22D3EE]/50'
+                          }`}
+                        >
+                          <span className="font-medium">{topic}</span>
+                          {done ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <Circle className="w-4 h-4 text-nq-muted shrink-0" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link to="/problems" className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold inline-flex items-center gap-1.5">
+                Practice DSA <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link to="/assessments" className="px-4 py-2 rounded-lg border border-nq-border bg-nq-card text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#22D3EE]">
+                Take Placement Mock <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link to="/system-design" className="px-4 py-2 rounded-lg border border-nq-border bg-nq-card text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#22D3EE]">
+                System Design Lab <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

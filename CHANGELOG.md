@@ -4,6 +4,23 @@ All notable changes to NexQode are documented here.
 
 ---
 
+## [3.0.0] — 2026-12-20
+
+### Added
+- **DSA Problem Bank (100 Original Verified Problems):** Expanded from 25 to 100 original stdin/stdout problems (`nq-001`..`nq-100`) covering all 17 topics, verified `100/100` in JS, Python, and wrong-solution rejection (`verifyAll100Dsa.js`). Preserved all 871 legacy problems.
+- **Online Judge Hardening:** Added `C` language support (`gcc` / Judge0 ID `50`), bounded async `SubmissionQueue` (concurrency limit, retry, overflow 503), `MAX_OUTPUT_BYTES` (64 KB) cap, and `GET /execute/queue`.
+- **MongoDB Persistence (15 New Models):** Added `PlatformModels.js` (`SQLSubmission`, `QuizAttempt`, `Internship`, `JobApplication`, `Contest`, `ContestRegistration`, `InterviewSession`, `RefreshSession`, `AssessmentAttempt`, `RoadmapProgress`, `UserNotebook`, `Notification`, `LearningActivity`, `MessageReport`, `AuthAuditLog`) and shared dual-store repo helper (`repositories/store.js`).
+- **Auth & Security Upgrades:** Persistent `RefreshSession` with family reuse detection, CSRF origin check on refresh, active sessions API, logout-all, data export, password-confirmed account deletion, `AuthAuditLog`, `config/env.js`, and Forgot/Reset Password UI in `Login.jsx`.
+- **CS Fundamentals (165 / 10 Modules):** Added Web Fundamentals (15), REST APIs (15), and Cloud & DevOps (15) in `csBankExtra.js`.
+- **Aptitude Lab & SQL Playground Pro:** Added streaming cursor row/byte limits (`128 KB` / `200 rows`), concurrency cap (4), sample table preview, SQL analytics/history, Aptitude formula sheets, and weak-topic analytics.
+- **New Modules:** Placement Assessment Simulator (`/assessments`), System Design Lab (`/system-design`, 11 topics + interactive builder), Curated Roadmaps (`/roadmaps`, 7 tracks with persisted progress), Consent-Gated Interview Sessions (`/api/interviews`), Resume Skill-Gap Analyzer (`/career`), and RBAC Admin Console (`/admin`).
+- **Auto Mistake Loop:** Verified failed submissions automatically log Mistake Memory entries and schedule spaced-repetition reviews (non-blocking).
+
+### Fixed
+- Fixed silent write-drop bugs where `sql.js`, `labs.js`, `career.js`, `contests.js`, and `api.js` (reports) only wrote to `local_db.json` even when MongoDB was connected.
+
+---
+
 ## [2.0.0] — 2026-11-30
 
 ### 🆕 Added
