@@ -11,8 +11,12 @@ const { getLanguageConfig } = require('../utils/languages');
 const { isValidObjectId } = require('../utils/sanitize');
 const { getAuthoritativeTestCases } = require('../services/hiddenTestLoader');
 const { checkAndAwardBadges, updateStreakUTC, createEmptyUserData } = require('../utils/badges');
+const { MistakeRecord, RevisionItem } = require('../models/Learning');
+const { classifySubmissionMistake, REVISION_INTERVALS } = require('../services/learningService');
+const { logLearningActivity } = require('../repositories/store');
 const {
   VERDICTS,
+  JUDGED_STATUSES,
   UNAVAILABLE_METRIC,
   getValidTestCases,
   hasValidTestCases,
@@ -487,7 +491,83 @@ router.post('/submit', protect, async (req, res, next) => {
         if (newBadges.length) uData.badges.push(...newBadges);
         saveFallbackStore();
       }
+    } else if (JUDGED_STATUSES.includes(finalStatus)) {
+      // Auto-analyze verified failed submission into Mistake Memory & schedule Revision (non-blocking)
+      try {
+        const mistakeEntry = classifySubmissionMistake({
+          _id: submissionId,
+          problemId: problem._id,
+          problemTitle: problem.title,
+          language: langConfig.label,
+          status: finalStatus,
+          testsPassed,
+          totalTests,
+        });
+        if (mistakeEntry) {
+          const primaryTopic = (problem.tags && problem.tags[0]) || 'General';
+          const dueAt = new Date();
+          dueAt.setUTCHours(0, 0, 0, 0);
+          dueAt.setUTCDate(dueAt.getUTCDate() + 1);
+          if (isDBConnected()) {
+            await MistakeRecord.create({ userId: String(userId), ...mistakeEntry });
+            await RevisionItem.findOneAndUpdate(
+              { userId: String(userId), sourceType: 'dsa', referenceId: String(problem._id) },
+              {
+                $setOnInsert: {
+                  title: problem.title,
+                  topic: primaryTopic,
+                  intervalIndex: 0,
+                  intervalDays: REVISION_INTERVALS[0],
+                  dueAt,
+                },
+              },
+              { upsert: true }
+            );
+          } else {
+            const store = getFallbackStore();
+            if (!Array.isArray(store.mistakeRecords)) store.mistakeRecords = [];
+            store.mistakeRecords.unshift({
+              _id: 'mst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              userId: String(userId),
+              ...mistakeEntry,
+              createdAt: new Date().toISOString(),
+            });
+            if (!Array.isArray(store.revisionItems)) store.revisionItems = [];
+            const existsRev = store.revisionItems.find(
+              (r) => String(r.userId) === String(userId) && r.sourceType === 'dsa' && String(r.referenceId) === String(problem._id)
+            );
+            if (!existsRev) {
+              store.revisionItems.push({
+                _id: 'rev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                userId: String(userId),
+                sourceType: 'dsa',
+                referenceId: String(problem._id),
+                title: problem.title,
+                topic: primaryTopic,
+                intervalIndex: 0,
+                intervalDays: REVISION_INTERVALS[0],
+                dueAt: dueAt.toISOString(),
+                lastReviewedAt: null,
+                lastRating: '',
+                reviewCount: 0,
+                mastery: 0,
+                createdAt: new Date().toISOString(),
+              });
+            }
+            saveFallbackStore();
+          }
+        }
+      } catch (autoErr) {
+        console.warn('Auto mistake analysis skipped:', autoErr.message);
+      }
     }
+
+    // Log learning activity (non-blocking)
+    logLearningActivity(userId, 'dsa_submit', {
+      referenceId: String(problem._id),
+      topic: (problem.tags && problem.tags[0]) || 'General',
+      metadata: { status: finalStatus, language: langConfig.id, testsPassed, totalTests },
+    });
 
     const httpStatus = finalStatus === VERDICTS.INTERNAL_JUDGE_ERROR ? 503 : 200;
     return res.status(httpStatus).json({
@@ -524,6 +604,13 @@ router.get('/providers', async (req, res) => {
     return res.json(health);
   }
   return res.json(executionService.getProviderStatus());
+});
+
+/**
+ * GET /execute/queue — Live bounded judge queue telemetry.
+ */
+router.get('/queue', (req, res) => {
+  return res.json(executionService.getQueueStatus());
 });
 
 /**

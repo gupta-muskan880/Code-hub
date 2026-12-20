@@ -36,6 +36,14 @@ export const LANGUAGES = Object.freeze([
     pistonLang: 'java',
     judge0Id: 62,
   }),
+  Object.freeze({
+    id: 'c',
+    label: 'C',
+    monacoLang: 'c',
+    fileName: 'solution.c',
+    pistonLang: 'c',
+    judge0Id: 50,
+  }),
 ])
 
 export const DEFAULT_CODE = Object.freeze({
@@ -70,6 +78,13 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         // your code
     }
+}
+`,
+  c: `#include <stdio.h>
+
+int main(void) {
+    // your code
+    return 0;
 }
 `,
 })

@@ -112,6 +112,10 @@ const sqlRouter = require('./routes/sql');
 const labsRouter = require('./routes/labs');
 const careerRouter = require('./routes/career');
 const contestsRouter = require('./routes/contests');
+const assessmentsRouter = require('./routes/assessments');
+const systemDesignRouter = require('./routes/systemDesign');
+const roadmapsRouter = require('./routes/roadmaps');
+const interviewsRouter = require('./routes/interviews');
 
 // Auth-specific rate limiters applied to individual endpoints
 app.use('/login', authLimiter);
@@ -137,6 +141,10 @@ app.use('/api/sql', sqlRouter);
 app.use('/api/labs', labsRouter);
 app.use('/api/career', careerRouter);
 app.use('/api/contests', contestsRouter);
+app.use('/api/assessments', assessmentsRouter);
+app.use('/api/system-design', systemDesignRouter);
+app.use('/api/roadmaps', roadmapsRouter);
+app.use('/api/interviews', interviewsRouter);
 
 // Versioned /api/v1 adapters (backward-compatible)
 app.use('/api/v1/problems', problemsRouter);
@@ -149,6 +157,10 @@ app.use('/api/v1/sql', sqlRouter);
 app.use('/api/v1/labs', labsRouter);
 app.use('/api/v1/career', careerRouter);
 app.use('/api/v1/contests', contestsRouter);
+app.use('/api/v1/assessments', assessmentsRouter);
+app.use('/api/v1/system-design', systemDesignRouter);
+app.use('/api/v1/roadmaps', roadmapsRouter);
+app.use('/api/v1/interviews', interviewsRouter);
 app.use('/api/v1', apiRouter);
 
 // Daily Challenge Route — sanitized so reference solutions and hidden tests never leak

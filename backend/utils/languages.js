@@ -1,6 +1,7 @@
 /**
  * Centralized Language Registry — Single source of truth for backend execution,
  * validation, Monaco mapping, Piston, and Judge0 identifiers.
+ * Supports: JavaScript, Python, C++, Java, and C.
  */
 const LANGUAGE_REGISTRY = Object.freeze({
   javascript: Object.freeze({
@@ -42,6 +43,16 @@ const LANGUAGE_REGISTRY = Object.freeze({
     pistonVersion: '15.0.2',
     judge0Id: 62,
     aliases: ['java'],
+  }),
+  c: Object.freeze({
+    id: 'c',
+    label: 'C',
+    monacoId: 'c',
+    fileName: 'solution.c',
+    pistonLang: 'c',
+    pistonVersion: '10.2.0',
+    judge0Id: 50,
+    aliases: ['c', 'gcc', 'c99', 'c11'],
   }),
 });
 

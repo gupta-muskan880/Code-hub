@@ -11,8 +11,9 @@ import {
 } from './languages'
 
 describe('frontend centralized language & verdict registry', () => {
-  it('defines javascript, python, cpp, and java consistently', () => {
-    expect(LANGUAGES.map((l) => l.id).sort()).toEqual(['cpp', 'java', 'javascript', 'python'])
+  it('defines c, javascript, python, cpp, and java consistently', () => {
+    expect(LANGUAGES.map((l) => l.id).sort()).toEqual(['c', 'cpp', 'java', 'javascript', 'python'])
+    expect(getLanguageById('c').judge0Id).toBe(50)
     expect(getLanguageById('java').fileName).toBe('Main.java')
     expect(getLanguageById('cpp').judge0Id).toBe(54)
     expect(getLanguageLabel('python')).toBe('Python')

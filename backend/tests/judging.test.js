@@ -161,13 +161,15 @@ function withRunCodeMock(fn) {
 
 // ── 1. Language Registry & Provider Normalization ────────────────────────────
 
-test('language registry maps cpp, python, java, javascript and rejects unsupported values', () => {
-  assert.deepEqual(Object.keys(LANGUAGE_REGISTRY).sort(), ['cpp', 'java', 'javascript', 'python']);
+test('language registry maps c, cpp, python, java, javascript and rejects unsupported values', () => {
+  assert.deepEqual(Object.keys(LANGUAGE_REGISTRY).sort(), ['c', 'cpp', 'java', 'javascript', 'python']);
+  assert.equal(normalizeLanguage('gcc'), 'c');
   assert.equal(normalizeLanguage('C++'), 'cpp');
   assert.equal(normalizeLanguage('py'), 'python');
   assert.equal(normalizeLanguage('Java'), 'java');
   assert.equal(normalizeLanguage('js'), 'javascript');
   assert.equal(getLanguageConfig('java').fileName, 'Main.java');
+  assert.equal(getLanguageConfig('c').judge0Id, 50);
   assert.equal(getLanguageConfig('cpp').judge0Id, 54);
   assert.equal(getLanguageConfig('python').judge0Id, 71);
   assert.equal(getLanguageConfig('javascript').judge0Id, 63);

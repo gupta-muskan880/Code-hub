@@ -428,19 +428,33 @@ router.patch('/message/:messageId', protect, async (req, res) => {
 router.post('/message/:messageId/report', protect, async (req, res) => {
   try {
     const { messageId } = req.params;
-    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : 'reported_by_user';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 400) : 'reported_by_user';
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ message: 'Database unavailable' });
+    }
+    if (isDBConnected()) {
+      const { MessageReport } = require('../models/PlatformModels');
+      const created = await MessageReport.create({
+        messageId: String(messageId),
+        reportedBy: String(req.user.id),
+        reason: reason || 'reported_by_user',
+        status: 'open',
+      });
+      return res.status(201).json({ success: true, reportId: created._id });
+    }
     const store = getFallbackStore();
     if (!Array.isArray(store.messageReports)) store.messageReports = [];
     const report = {
       _id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       messageId: String(messageId),
       reporterId: String(req.user.id),
+      reportedBy: String(req.user.id),
       reason: reason || 'reported_by_user',
       status: 'open',
       createdAt: new Date().toISOString(),
     };
     store.messageReports.push(report);
-    if (!isDBConnected()) saveFallbackStore();
+    saveFallbackStore();
     res.status(201).json({ success: true, reportId: report._id });
   } catch (err) {
     res.status(500).json({ message: 'Failed to report message' });

@@ -112,13 +112,13 @@ test('all 50 SQL problems pass public and hidden datasets via isolated worker', 
   assert.equal(wrong.body.status, 'Wrong Answer');
 });
 
-test('CS Fundamentals (120) and Aptitude Labs (150) hide answer keys and score server-side', async () => {
+test('CS Fundamentals (165, 10 modules) and Aptitude Labs (150) hide answer keys and score server-side', async () => {
   const agent = request(app);
   const token = makeToken('lab_user_1', 'labuser');
 
   const cs = await agent.get('/api/labs/cs/questions');
   assert.equal(cs.status, 200);
-  assert.equal(cs.body.total, 120);
+  assert.equal(cs.body.total, 165);
   assert.ok(!JSON.stringify(cs.body).includes('correctIndex'), 'CS answer key leaked');
   assert.ok(!JSON.stringify(cs.body).includes('explanation'), 'CS explanation leaked');
 

@@ -4,11 +4,13 @@ const {
   getLanguageConfig,
 } = require('../utils/languages');
 const { VERDICTS, UNAVAILABLE_METRIC } = require('../utils/judging');
+const { defaultQueue } = require('./submissionQueue');
 
 const PISTON_URL = process.env.PISTON_URL || 'https://emkc.org';
 
 const MAX_CODE_BYTES = 50000;
 const MAX_STDIN_BYTES = 32768;
+const MAX_OUTPUT_BYTES = 65536; // 64 KB stdout/stderr cap
 const PISTON_RUN_TIMEOUT_MS = 5000;
 const PISTON_COMPILE_TIMEOUT_MS = 10000;
 const PISTON_MEMORY_LIMIT_BYTES = 128000000; // 128 MB
@@ -17,6 +19,13 @@ const JUDGE0_CPU_TIME_LIMIT_S = 5;
 const JUDGE0_WALL_TIME_LIMIT_S = 10;
 const JUDGE0_MEMORY_LIMIT_KB = 128000; // 128 MB
 const JUDGE0_HTTP_TIMEOUT_MS = 15000;
+
+function capOutput(text, maxBytes = MAX_OUTPUT_BYTES) {
+  if (typeof text !== 'string') return '';
+  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text;
+  const buf = Buffer.from(text, 'utf8').subarray(0, maxBytes);
+  return `${buf.toString('utf8')}\n...[output truncated at ${Math.round(maxBytes / 1024)}KB]`;
+}
 
 function isConfiguredJudge0Key(key) {
   if (!key || typeof key !== 'string') return false;
@@ -252,8 +261,8 @@ function normalizePistonResult(data) {
   return {
     status: succeeded ? 'Executed' : VERDICTS.RUNTIME_ERROR,
     statusId: succeeded ? 3 : 11,
-    stdout: typeof run.stdout === 'string' ? run.stdout : '',
-    stderr: typeof run.stderr === 'string' ? run.stderr : '',
+    stdout: capOutput(typeof run.stdout === 'string' ? run.stdout : ''),
+    stderr: capOutput(typeof run.stderr === 'string' ? run.stderr : ''),
     time: measuredTime,
     memory: measuredMemory,
   };
@@ -370,8 +379,8 @@ function normalizeJudge0Result(result) {
   return {
     status: mappedStatus,
     statusId: mappedId,
-    stdout: typeof result.stdout === 'string' ? result.stdout : '',
-    stderr: result.stderr || result.compile_output || result.message || '',
+    stdout: capOutput(typeof result.stdout === 'string' ? result.stdout : ''),
+    stderr: capOutput(result.stderr || result.compile_output || result.message || ''),
     time: formatMeasuredTime(result.time),
     memory: formatMeasuredMemory(result.memory),
   };
@@ -444,29 +453,32 @@ async function runCode(code, language, stdin = '') {
     throw err;
   }
 
-  // Try Piston first (primary sandbox), then Judge0 if configured.
-  let primaryError = null;
-  try {
-    return await executeViaPiston(code, langConfig.id, stdin);
-  } catch (err) {
-    primaryError = err;
-    console.warn('Piston failed:', sanitizeProviderError(err.message));
-  }
-
-  if (isConfiguredJudge0Key(process.env.JUDGE0_API_KEY)) {
+  // Route execution through the bounded submission queue (concurrency cap + retry)
+  return defaultQueue.enqueue(async () => {
+    // Try Piston first (primary sandbox), then Judge0 if configured.
+    let primaryError = null;
     try {
-      return await executeViaJudge0(code, langConfig.judge0Id, stdin);
+      return await executeViaPiston(code, langConfig.id, stdin);
     } catch (err) {
-      console.warn('Judge0 fallback also failed:', sanitizeProviderError(err.message));
+      primaryError = err;
+      console.warn('Piston failed:', sanitizeProviderError(err.message));
     }
-  }
 
-  const infraErr = new Error(
-    `Execution service temporarily unavailable${primaryError ? `: ${sanitizeProviderError(primaryError.message)}` : ''}`
-  );
-  infraErr.statusCode = 503;
-  infraErr.isInfrastructure = true;
-  throw infraErr;
+    if (isConfiguredJudge0Key(process.env.JUDGE0_API_KEY)) {
+      try {
+        return await executeViaJudge0(code, langConfig.judge0Id, stdin);
+      } catch (err) {
+        console.warn('Judge0 fallback also failed:', sanitizeProviderError(err.message));
+      }
+    }
+
+    const infraErr = new Error(
+      `Execution service temporarily unavailable${primaryError ? `: ${sanitizeProviderError(primaryError.message)}` : ''}`
+    );
+    infraErr.statusCode = 503;
+    infraErr.isInfrastructure = true;
+    throw infraErr;
+  }, { label: `exec:${langConfig.id}` });
 }
 
 function getProviderStatus() {
@@ -484,6 +496,15 @@ function getProviderStatus() {
     judge0: {
       configured: judge0Configured,
       urlHost: (() => { try { return new URL(judge0Url).host; } catch { return 'invalid'; } })(),
+    },
+    queue: defaultQueue.getStatus(),
+    limits: {
+      maxCodeBytes: MAX_CODE_BYTES,
+      maxStdinBytes: MAX_STDIN_BYTES,
+      maxOutputBytes: MAX_OUTPUT_BYTES,
+      runTimeoutMs: PISTON_RUN_TIMEOUT_MS,
+      compileTimeoutMs: PISTON_COMPILE_TIMEOUT_MS,
+      memoryLimitBytes: PISTON_MEMORY_LIMIT_BYTES,
     },
     isolationMode: 'external_sandbox_only',
   };
@@ -524,7 +545,10 @@ module.exports = {
   normalizePistonResult,
   normalizeJudge0Result,
   compareOutputs,
+  capOutput,
   isConfiguredJudge0Key,
+  getQueueStatus: () => defaultQueue.getStatus(),
   MAX_CODE_BYTES,
   MAX_STDIN_BYTES,
+  MAX_OUTPUT_BYTES,
 };
