@@ -158,7 +158,7 @@ export default function Home() {
             <h2 id="cta-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight text-nq-text">
               Start building real interview confidence today
             </h2>
-            <p className="text-sm text-nq-muted">
+            <p className="text-sm text-slate-300">
               Create a free account to track solved problems, save notes, earn milestone badges, and unlock AI interview feedback.
             </p>
           </div>
