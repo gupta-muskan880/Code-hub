@@ -212,6 +212,12 @@ test('Phase 4: Active sessions, refresh reuse detection, logout-all, data export
   const replay = await request(app).post('/auth/refresh').set('Cookie', [firstCookie.split(';')[0]]);
   assert.equal(replay.status, 401);
 
+  // Reuse detection ends the family, including access tokens issued from it.
+  assert.equal((await agent.get('/auth/export').set(auth)).status, 401);
+  const relogin = await agent.post('/login').send({ email: 'secuser@nq.test', password: 'Password123' });
+  assert.equal(relogin.status, 200);
+  auth.Authorization = `Bearer ${relogin.body.token}`;
+
   // Export user data
   const expRes = await agent.get('/auth/export').set(auth);
   assert.equal(expRes.status, 200);
@@ -221,6 +227,18 @@ test('Phase 4: Active sessions, refresh reuse detection, logout-all, data export
   // Logout all
   const logoutAll = await agent.post('/auth/logout-all').set(auth);
   assert.equal(logoutAll.status, 200);
+
+  // Logout-all also ends the access token used to call it; sign in again.
+  const again = await agent.post('/login').send({ email: 'secuser@nq.test', password: 'Password123' });
+  auth.Authorization = `Bearer ${again.body.token}`;
+
+  // Concurrent refreshes with one cookie must not fork the session.
+  const cookie = again.headers['set-cookie'][0].split(';')[0];
+  const raced = await Promise.all([1, 2, 3].map(() => request(app).post('/auth/refresh').set('Cookie', cookie)));
+  assert.ok(raced.filter((r) => r.status === 200).length <= 1);
+  assert.equal((await agent.get('/auth/export').set(auth)).status, 401);
+  const last = await agent.post('/login').send({ email: 'secuser@nq.test', password: 'Password123' });
+  auth.Authorization = `Bearer ${last.body.token}`;
 
   // Account deletion requires valid password
   const badDel = await agent.delete('/auth/account').set(auth).send({ password: 'WrongPassword1' });

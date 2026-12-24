@@ -10,6 +10,10 @@ jobs:
   backend:
     name: Backend Tests
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
     defaults:
       run:
         working-directory: backend
@@ -26,6 +30,9 @@ jobs:
           NODE_ENV: test
           JWT_SECRET: ci_test_secret_key_minimum_32_characters_long_2026
           LOCAL_DB_PATH: /tmp/nexqode_ci_test_db.json
+      - run: npm run test:mongo
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/nq_session_test
       - run: npm audit --audit-level=high || true
 
   frontend:

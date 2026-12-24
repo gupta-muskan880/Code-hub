@@ -8,7 +8,6 @@ const User = require('../models/User');
 const UserData = require('../models/UserData');
 const Submission = require('../models/Submission');
 const {
-  RefreshSession,
   AuthAuditLog,
   SQLSubmission,
   QuizAttempt,
@@ -22,6 +21,7 @@ const {
 const { MistakeRecord, RevisionItem, StudyPlan } = require('../models/Learning');
 const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { ensureArray, makeFallbackId } = require('../repositories/store');
+const sessions = require('../services/sessionStore');
 const { validateSignup, validateLogin, validateChangePassword } = require('../middleware/validate');
 const { createEmptyUserData } = require('../utils/badges');
 const { getEmailConfigStatus, sendAuthEmail, getOAuthProviderStatus } = require('../services/emailService');
@@ -50,21 +50,6 @@ if (isWeakSecret(JWT_SECRET)) {
     '⚠️  WARNING: JWT_SECRET is not set in environment variables. ' +
     'Using a development-only secret. Set JWT_SECRET in your .env file before deploying!'
   );
-}
-
-// Track revoked access-token JTIs and active hashed refresh tokens in memory
-// (persisted to fallback store outside prod so restarts/tests stay consistent).
-const revokedJtis = new Map(); // jti -> expiryMs
-const refreshSessions = new Map(); // sha256(token) -> { userId, email, role, username, expiresAt }
-
-function pruneExpiredAuthState() {
-  const now = Date.now();
-  for (const [jti, exp] of revokedJtis.entries()) {
-    if (exp <= now) revokedJtis.delete(jti);
-  }
-  for (const [hash, sess] of refreshSessions.entries()) {
-    if (sess.expiresAt <= now) refreshSessions.delete(hash);
-  }
 }
 
 function hashToken(raw) {
@@ -128,74 +113,60 @@ async function logAuthAudit(req, action, { userId = '', email = '', success = tr
   } catch (_) {}
 }
 
-function issueRefreshToken(user, { familyId = null, req = null } = {}) {
-  pruneExpiredAuthState();
+async function issueRefreshToken(user, familyId, req) {
   const raw = crypto.randomBytes(40).toString('hex');
-  const hashed = hashToken(raw);
-  const fam = familyId || crypto.randomUUID();
-  const expiresAt = Date.now() + REFRESH_TTL_MS;
-  const userAgent = String(req?.headers?.['user-agent'] || '').slice(0, 240);
-  const ipHash = req?.ip ? hashToken(req.ip).slice(0, 16) : '';
-  const sess = {
-    sessionId: crypto.randomUUID(),
-    tokenHash: hashed,
-    familyId: fam,
+  await sessions.create({
+    tokenHash: hashToken(raw),
+    familyId,
     userId: String(user._id || user.id),
     email: user.email,
-    role: user.role,
     username: user.username,
-    userAgent,
-    ipHash,
-    revokedAt: null,
-    replacedByHash: null,
-    lastUsedAt: Date.now(),
-    expiresAt,
-  };
-  refreshSessions.set(hashed, sess);
-  if (isDBConnected()) {
-    RefreshSession.create({
-      tokenHash: hashed,
-      familyId: fam,
-      userId: sess.userId,
-      email: sess.email,
-      username: sess.username,
-      role: sess.role,
-      userAgent,
-      ipHash,
-      expiresAt: new Date(expiresAt),
-    }).catch(() => {});
-  }
+    role: user.role,
+    userAgent: String(req?.headers?.['user-agent'] || '').slice(0, 240),
+    ipHash: req?.ip ? hashToken(req.ip).slice(0, 16) : '',
+    lastUsedAt: new Date(),
+    expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+  });
   return raw;
 }
 
-function verifyJwtToken(token) {
+/** Starts a new session family: sets the refresh cookie, returns the access token. */
+async function startSession(req, res, user) {
+  const familyId = crypto.randomUUID();
+  setRefreshCookie(res, await issueRefreshToken(user, familyId, req));
+  return generateToken(user, familyId);
+}
+
+// An access token is only good while the session it came from is still active.
+async function verifyAccessToken(token) {
   const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
-  if (decoded.jti && revokedJtis.has(decoded.jti)) {
-    const err = new Error('Token has been revoked');
-    err.name = 'TokenRevokedError';
-    throw err;
+  if (decoded.sid && !(await sessions.isFamilyActive(decoded.sid))) {
+    throw new Error('Session has been revoked');
   }
   return decoded;
 }
 
-const protect = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+function bearerToken(req) {
+  const header = req.headers.authorization;
+  return header?.startsWith('Bearer ') ? header.split(' ')[1] : null;
+}
+
+const protect = async (req, res, next) => {
+  const token = bearerToken(req);
   if (!token) return res.status(401).json({ message: 'No token, unauthorized' });
   try {
-    req.user = verifyJwtToken(token);
-    next();
+    req.user = await verifyAccessToken(token);
   } catch (err) {
-    res.status(401).json({ message: 'Invalid or expired token' });
+    return res.status(401).json({ message: 'Invalid or expired token' });
   }
+  next();
 };
 
-const optionalProtect = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+const optionalProtect = async (req, res, next) => {
+  const token = bearerToken(req);
   if (token) {
     try {
-      req.user = verifyJwtToken(token);
+      req.user = await verifyAccessToken(token);
     } catch (_) {}
   }
   next();
@@ -206,18 +177,19 @@ const adminOnly = (req, res, next) => {
   next();
 };
 
-const VALID_EXPIRY_PATTERN = /^\d+[smhd]$|^\d+$/;
+const VALID_EXPIRY_PATTERN = /^\d+[smh]$/;
 
-const generateToken = (user) => {
-  const expiresIn = (process.env.JWT_EXPIRES_IN && VALID_EXPIRY_PATTERN.test(process.env.JWT_EXPIRES_IN))
-    ? process.env.JWT_EXPIRES_IN
-    : '24h';
+const generateToken = (user, familyId) => {
+  // Deliberately not JWT_EXPIRES_IN: older .env files set that to days.
+  const ttl = process.env.ACCESS_TOKEN_TTL;
+  const expiresIn = ttl && VALID_EXPIRY_PATTERN.test(ttl) ? ttl : '15m';
   return jwt.sign(
     {
       id: user._id || user.id,
       email: user.email,
       role: user.role,
       username: user.username,
+      sid: familyId,
       jti: crypto.randomUUID(),
     },
     JWT_SECRET,
@@ -239,9 +211,7 @@ router.post('/signup', validateSignup, async (req, res) => {
       if (exists) return res.status(400).json({ message: 'Email already registered' });
       const user = new User({ username: username.trim(), email: cleanEmail, password, role: 'user' });
       await user.save();
-      const token = generateToken(user);
-      const refreshToken = issueRefreshToken(user);
-      setRefreshCookie(res, refreshToken);
+      const token = await startSession(req, res, user);
       return res.status(201).json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -263,9 +233,7 @@ router.post('/signup', validateSignup, async (req, res) => {
     store.users.push(newUser);
     store.userData[newUser._id] = createEmptyUserData(newUser._id);
     saveFallbackStore();
-    const token = generateToken(newUser);
-    const refreshToken = issueRefreshToken(newUser);
-    setRefreshCookie(res, refreshToken);
+    const token = await startSession(req, res, newUser);
     res.status(201).json({
       token,
       user: { id: newUser._id, username: newUser.username, email: newUser.email, role: newUser.role }
@@ -289,9 +257,7 @@ router.post('/login', validateLogin, async (req, res) => {
       if (!user) return res.status(401).json({ message: 'Invalid email or password' });
       const isMatch = await user.comparePassword(password);
       if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
-      const token = generateToken(user);
-      const refreshToken = issueRefreshToken(user);
-      setRefreshCookie(res, refreshToken);
+      const token = await startSession(req, res, user);
       return res.json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -303,9 +269,7 @@ router.post('/login', validateLogin, async (req, res) => {
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
     const isMatch = bcrypt.compareSync(password, user.passwordHash);
     if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
-    const token = generateToken(user);
-    const refreshToken = issueRefreshToken(user);
-    setRefreshCookie(res, refreshToken);
+    const token = await startSession(req, res, user);
     res.json({
       token,
       user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -318,7 +282,9 @@ router.post('/login', validateLogin, async (req, res) => {
 
 // Rotating refresh token endpoint (cookie-based) with origin CSRF guard & reuse detection
 router.post('/auth/refresh', async (req, res) => {
-  pruneExpiredAuthState();
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   // Lightweight CSRF origin validation for cookie-authenticated refresh
   const origin = req.headers.origin;
   if (origin && process.env.ALLOWED_ORIGINS) {
@@ -327,82 +293,63 @@ router.post('/auth/refresh', async (req, res) => {
       return res.status(403).json({ message: 'Cross-origin refresh rejected' });
     }
   }
-  const cookies = parseCookies(req.headers.cookie || '');
-  const rawRefresh = cookies[REFRESH_COOKIE_NAME];
+  const rawRefresh = parseCookies(req.headers.cookie || '')[REFRESH_COOKIE_NAME];
   if (!rawRefresh) {
     return res.status(401).json({ message: 'No refresh token' });
   }
   const hashed = hashToken(rawRefresh);
-  let session = refreshSessions.get(hashed);
-  if (!session && isDBConnected()) {
-    const dbSess = await RefreshSession.findOne({ tokenHash: hashed }).lean();
-    if (dbSess) {
-      session = {
-        ...dbSess,
-        sessionId: String(dbSess._id),
-        expiresAt: new Date(dbSess.expiresAt).getTime(),
-      };
-    }
-  }
-  // Reuse detection: if an already-revoked token is replayed, revoke the entire token family!
-  if (session && session.revokedAt) {
-    for (const [h, s] of refreshSessions.entries()) {
-      if (s.familyId && s.familyId === session.familyId) refreshSessions.delete(h);
-    }
-    if (isDBConnected()) {
-      await RefreshSession.updateMany({ familyId: session.familyId }, { $set: { revokedAt: new Date() } }).catch(() => {});
-    }
-    await logAuthAudit(req, 'refresh_reuse_detected', { userId: session.userId, email: session.email, success: false });
+  const session = await sessions.findByHash(hashed);
+
+  const reject = (message) => {
     clearRefreshCookie(res);
-    return res.status(401).json({ message: 'Session invalidated for security. Please log in again.' });
-  }
-  if (!session || session.expiresAt <= Date.now()) {
-    refreshSessions.delete(hashed);
-    clearRefreshCookie(res);
-    return res.status(401).json({ message: 'Refresh token expired or invalid' });
-  }
-  // Mark old token revoked & rotate to a new token in the same family
-  const userObj = {
-    _id: session.userId,
-    email: session.email,
-    role: session.role,
-    username: session.username,
+    return res.status(401).json({ message });
   };
-  const newToken = generateToken(userObj);
-  const newRefresh = issueRefreshToken(userObj, { familyId: session.familyId, req });
-  const newHash = hashToken(newRefresh);
-  session.revokedAt = Date.now();
-  session.replacedByHash = newHash;
-  if (isDBConnected()) {
-    await RefreshSession.updateOne(
-      { tokenHash: hashed },
-      { $set: { revokedAt: new Date(), replacedByHash: newHash, lastUsedAt: new Date() } }
-    ).catch(() => {});
+  // A rotated token presented again means it was copied: end the whole family.
+  const rejectReuse = async () => {
+    await sessions.revokeFamily(session.familyId);
+    await logAuthAudit(req, 'refresh_reuse_detected', { userId: session.userId, email: session.email, success: false });
+    return reject('Session invalidated for security. Please log in again.');
+  };
+
+  if (session?.replacedByHash) return rejectReuse();
+  if (!session || session.revokedAt || new Date(session.expiresAt).getTime() <= Date.now()) {
+    return reject('Refresh token expired or invalid');
   }
+
+  // Read the account again so deletions and role changes apply immediately.
+  const user = isDBConnected()
+    ? await User.findById(session.userId).select('-password').lean()
+    : (getFallbackStore().users || []).find((u) => String(u._id) === session.userId);
+  if (!user) {
+    await sessions.revokeFamily(session.familyId);
+    return reject('Refresh token expired or invalid');
+  }
+
+  // Store the successor first, then claim the old token. A concurrent request
+  // that loses the claim revokes the family, successor included.
+  const newRefresh = await issueRefreshToken(user, session.familyId, req);
+  if (!(await sessions.claimForRotation(hashed, hashToken(newRefresh)))) return rejectReuse();
+
   setRefreshCookie(res, newRefresh);
   return res.json({
-    token: newToken,
-    user: { id: userObj._id, email: userObj.email, role: userObj.role, username: userObj.username },
+    token: generateToken(user, session.familyId),
+    user: { id: String(user._id), email: user.email, role: user.role, username: user.username },
   });
 });
 
-router.post('/logout', (req, res) => {
-  // Revoke active access token JTI if supplied
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+router.post('/logout', async (req, res) => {
+  const families = new Set();
+  const token = bearerToken(req);
   if (token) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
-      if (decoded.jti && decoded.exp) {
-        revokedJtis.set(decoded.jti, decoded.exp * 1000);
-      }
+      families.add(jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] }).sid);
     } catch (_) {}
   }
-  // Revoke refresh cookie if present
-  const cookies = parseCookies(req.headers.cookie || '');
-  if (cookies[REFRESH_COOKIE_NAME]) {
-    refreshSessions.delete(hashToken(cookies[REFRESH_COOKIE_NAME]));
+  const rawRefresh = parseCookies(req.headers.cookie || '')[REFRESH_COOKIE_NAME];
+  if (rawRefresh) {
+    families.add((await sessions.findByHash(hashToken(rawRefresh)))?.familyId);
   }
+  for (const familyId of families) await sessions.revokeFamily(familyId);
   clearRefreshCookie(res);
   res.json({ message: 'Logged out successfully' });
 });
@@ -434,10 +381,8 @@ router.post('/auth/change-password', protect, validateChangePassword, async (req
       saveFallbackStore();
     }
 
-    // Revoke existing refresh sessions for this user
-    for (const [hash, sess] of refreshSessions.entries()) {
-      if (String(sess.userId) === String(req.user.id)) refreshSessions.delete(hash);
-    }
+    await sessions.revokeAllForUser(req.user.id);
+    clearRefreshCookie(res);
     return res.json({ message: 'Password updated successfully' });
   } catch (err) {
     console.error('Change password error:', err);
@@ -599,10 +544,7 @@ router.post('/auth/reset-password', async (req, res) => {
     saveFallbackStore();
   }
 
-  // Revoke all refresh sessions for this user after password reset
-  for (const [k, sess] of refreshSessions.entries()) {
-    if (String(sess.userId) === entry.userId) refreshSessions.delete(k);
-  }
+  await sessions.revokeAllForUser(entry.userId);
   res.json({ message: 'Password reset successfully. Please log in with your new password.' });
 });
 
@@ -654,77 +596,21 @@ router.get('/auth/oauth/:provider/callback', (req, res) => {
 
 // ── Active Session Management, Logout All, Export & Account Deletion ─────────
 router.get('/auth/sessions', protect, async (req, res) => {
-  pruneExpiredAuthState();
-  const uid = String(req.user.id);
-  const active = [];
-  if (isDBConnected()) {
-    const rows = await RefreshSession.find({
-      userId: uid,
-      revokedAt: null,
-      expiresAt: { $gt: new Date() },
-    }).sort({ lastUsedAt: -1 }).lean();
-    for (const s of rows) {
-      active.push({
-        sessionId: String(s._id),
-        userAgent: s.userAgent || 'Unknown device',
-        lastUsedAt: s.lastUsedAt,
-        expiresAt: s.expiresAt,
-      });
-    }
-  } else {
-    for (const s of refreshSessions.values()) {
-      if (String(s.userId) === uid && !s.revokedAt && s.expiresAt > Date.now()) {
-        active.push({
-          sessionId: s.sessionId,
-          userAgent: s.userAgent || 'Unknown device',
-          lastUsedAt: new Date(s.lastUsedAt || Date.now()).toISOString(),
-          expiresAt: new Date(s.expiresAt).toISOString(),
-        });
-      }
-    }
-  }
-  res.json({ sessions: active });
+  res.json({ sessions: await sessions.listActive(req.user.id) });
 });
 
 router.delete('/auth/sessions/:sessionId', protect, async (req, res) => {
   const uid = String(req.user.id);
-  const sid = String(req.params.sessionId);
-  let revoked = false;
-  if (isDBConnected()) {
-    const r = await RefreshSession.findOneAndUpdate(
-      { _id: sid, userId: uid },
-      { $set: { revokedAt: new Date() } }
-    );
-    revoked = Boolean(r);
-  } else {
-    for (const [h, s] of refreshSessions.entries()) {
-      if (String(s.userId) === uid && String(s.sessionId) === sid) {
-        refreshSessions.delete(h);
-        revoked = true;
-      }
-    }
+  if (!(await sessions.revokeOwned(uid, String(req.params.sessionId)))) {
+    return res.status(404).json({ message: 'Session not found' });
   }
-  if (!revoked) return res.status(404).json({ message: 'Session not found' });
   await logAuthAudit(req, 'session_revoked', { userId: uid, email: req.user.email, success: true });
   res.json({ revoked: true });
 });
 
 router.post('/auth/logout-all', protect, async (req, res) => {
   const uid = String(req.user.id);
-  let count = 0;
-  for (const [h, s] of refreshSessions.entries()) {
-    if (String(s.userId) === uid) {
-      refreshSessions.delete(h);
-      count++;
-    }
-  }
-  if (isDBConnected()) {
-    const upd = await RefreshSession.updateMany(
-      { userId: uid, revokedAt: null },
-      { $set: { revokedAt: new Date() } }
-    );
-    count = Math.max(count, upd.modifiedCount || 0);
-  }
+  const count = await sessions.revokeAllForUser(uid);
   clearRefreshCookie(res);
   await logAuthAudit(req, 'logout_all', { userId: uid, email: req.user.email, success: true });
   res.json({ message: 'All sessions revoked.', revokedCount: count });
@@ -809,7 +695,6 @@ router.delete('/auth/account', protect, async (req, res) => {
       await Promise.all([
         User.findByIdAndDelete(uid),
         UserData.deleteMany({ userId: uid }),
-        RefreshSession.deleteMany({ userId: uid }),
         MistakeRecord.deleteMany({ userId: uid }),
         RevisionItem.deleteMany({ userId: uid }),
         StudyPlan.deleteMany({ userId: uid }),
@@ -831,9 +716,7 @@ router.delete('/auth/account', protect, async (req, res) => {
       }
       saveFallbackStore();
     }
-    for (const [h, s] of refreshSessions.entries()) {
-      if (String(s.userId) === uid) refreshSessions.delete(h);
-    }
+    await sessions.deleteAllForUser(uid);
     clearRefreshCookie(res);
     await logAuthAudit(req, 'account_deleted', { userId: uid, email: req.user.email, success: true });
     return res.json({ deleted: true, message: 'Account deleted permanently.' });

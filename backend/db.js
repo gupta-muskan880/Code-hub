@@ -131,6 +131,7 @@ function loadFallbackFile() {
       if (!Array.isArray(fallbackStore.revisionAttempts)) fallbackStore.revisionAttempts = [];
       if (!Array.isArray(fallbackStore.studyPlans)) fallbackStore.studyPlans = [];
       if (!Array.isArray(fallbackStore.studyTasks)) fallbackStore.studyTasks = [];
+      if (!Array.isArray(fallbackStore.refreshSessions)) fallbackStore.refreshSessions = [];
       if (!Array.isArray(fallbackStore.sqlSubmissions)) fallbackStore.sqlSubmissions = [];
       if (!Array.isArray(fallbackStore.quizAttempts)) fallbackStore.quizAttempts = [];
       if (!Array.isArray(fallbackStore.internships)) fallbackStore.internships = [];
