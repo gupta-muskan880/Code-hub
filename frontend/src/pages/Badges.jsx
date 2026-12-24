@@ -102,7 +102,7 @@ export default function Badges() {
               <span className="text-xs text-nq-muted">
                 {earnedCount} of {totalCount} Badges Acquired
               </span>
-              <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-[#22D3EE]/10 text-nq-accent-text border border-[#22D3EE]/30">
+              <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-[#22D3EE]/10 dark:text-nq-accent-text dark:border-[#22D3EE]/30">
                 {progressPct}%
               </span>
             </div>
@@ -110,7 +110,7 @@ export default function Badges() {
 
           <div className="h-3 rounded-full overflow-hidden bg-nq-surface">
             <div
-              className="h-full bg-[#22D3EE] rounded-full transition-all duration-700"
+              className="h-full bg-cyan-700 dark:bg-[#22D3EE] rounded-full transition-all duration-700"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -120,7 +120,7 @@ export default function Badges() {
         {loading && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" aria-busy="true">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="p-6 rounded-2xl border border-nq-border bg-nq-card animate-pulse h-44" />
+              <div key={i} className="p-6 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none animate-pulse h-44" />
             ))}
           </div>
         )}
@@ -129,9 +129,9 @@ export default function Badges() {
         {!loading && earnedCount > 0 && (
           <div className="mb-10">
             <h2 className="text-lg font-bold flex items-center gap-2 mb-4">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <span>Earned Badges</span>
-              <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono font-bold">
+              <span className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30 px-2 py-0.5 rounded-full font-mono font-bold">
                 {earnedCount}
               </span>
             </h2>
@@ -140,9 +140,9 @@ export default function Badges() {
               {data.badges.map((b) => (
                 <div
                   key={b.id}
-                  className="p-5 rounded-2xl border border-[#22D3EE]/40 bg-nq-card flex flex-col items-center text-center"
+                  className="p-5 rounded-2xl border border-cyan-300 bg-nq-card shadow-sm dark:border-[#22D3EE]/40 dark:shadow-none flex flex-col items-center text-center"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-[#22D3EE]/10 border border-[#22D3EE]/30 flex items-center justify-center text-nq-accent-text mb-3">
+                  <div className="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-200 dark:bg-[#22D3EE]/10 dark:border-[#22D3EE]/30 flex items-center justify-center text-nq-accent-text mb-3">
                     <BadgeGlyph id={b.id} className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-sm text-nq-text mb-1">{b.name}</h3>

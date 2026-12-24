@@ -26,7 +26,7 @@ export function ArrayVisualizer({ frame }) {
           return (
             <div key={idx} className="w-14 shrink-0 flex flex-col items-center justify-end gap-0.5">
               {active.map(([name]) => (
-                <span key={name} className="text-[10px] font-mono font-bold text-[#22D3EE] leading-none">
+                <span key={name} className="text-[10px] font-mono font-bold text-cyan-700 dark:text-[#22D3EE] leading-none">
                   {name} ↓
                 </span>
               ))}

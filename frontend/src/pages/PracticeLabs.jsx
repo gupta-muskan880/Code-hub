@@ -70,10 +70,10 @@ export default function PracticeLabs() {
             </p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setLab('cs')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 ${lab === 'cs' ? 'bg-[#22D3EE]/15 border-[#22D3EE]/40 text-[#22D3EE]' : 'bg-nq-card border-nq-border text-nq-muted'}`}>
+            <button onClick={() => setLab('cs')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 ${lab === 'cs' ? 'bg-cyan-50 border-cyan-300 text-cyan-800 dark:bg-[#22D3EE]/15 dark:border-[#22D3EE]/40 dark:text-[#22D3EE]' : 'bg-nq-card border-slate-200 text-slate-700 dark:border-nq-border dark:text-nq-muted'}`}>
               <BookOpen className="w-3.5 h-3.5" /> CS Fundamentals (165)
             </button>
-            <button onClick={() => setLab('aptitude')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 ${lab === 'aptitude' ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-violet-300' : 'bg-nq-card border-nq-border text-nq-muted'}`}>
+            <button onClick={() => setLab('aptitude')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 ${lab === 'aptitude' ? 'bg-violet-50 border-violet-300 text-violet-800 dark:bg-[#8B5CF6]/15 dark:border-[#8B5CF6]/40 dark:text-violet-300' : 'bg-nq-card border-slate-200 text-slate-700 dark:border-nq-border dark:text-nq-muted'}`}>
               <Calculator className="w-3.5 h-3.5" /> Aptitude & Reasoning (150)
             </button>
           </div>
@@ -83,7 +83,7 @@ export default function PracticeLabs() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setSelectedFilter('All')}
-            className={`px-2.5 py-1 rounded-lg text-xs border ${selectedFilter === 'All' ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10' : 'border-nq-border bg-nq-card text-nq-muted'}`}
+            className={`px-2.5 py-1 rounded-lg text-xs border ${selectedFilter === 'All' ? 'border-cyan-700 text-cyan-800 bg-cyan-50 dark:border-[#22D3EE] dark:text-[#22D3EE] dark:bg-[#22D3EE]/10 font-semibold' : 'border-slate-200 bg-nq-card text-slate-700 dark:border-nq-border dark:text-nq-muted'}`}
           >
             All ({questions.length})
           </button>
@@ -91,7 +91,7 @@ export default function PracticeLabs() {
             <button
               key={name}
               onClick={() => setSelectedFilter(name)}
-              className={`px-2.5 py-1 rounded-lg text-xs border ${selectedFilter === name ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10' : 'border-nq-border bg-nq-card text-nq-muted'}`}
+              className={`px-2.5 py-1 rounded-lg text-xs border ${selectedFilter === name ? 'border-cyan-700 text-cyan-800 bg-cyan-50 dark:border-[#22D3EE] dark:text-[#22D3EE] dark:bg-[#22D3EE]/10 font-semibold' : 'border-slate-200 bg-nq-card text-slate-700 dark:border-nq-border dark:text-nq-muted'}`}
             >
               {name}
             </button>
@@ -99,7 +99,7 @@ export default function PracticeLabs() {
           {lab === 'aptitude' && formulas.length > 0 && (
             <button
               onClick={() => setShowFormulas((v) => !v)}
-              className="ml-auto px-3 py-1 rounded-lg text-xs border border-amber-500/40 bg-amber-500/10 text-amber-300 inline-flex items-center gap-1"
+              className="ml-auto px-3 py-1 rounded-lg text-xs border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300 inline-flex items-center gap-1"
             >
               <Sparkles className="w-3 h-3" /> {showFormulas ? 'Hide' : 'Formula Sheet'}
             </button>
@@ -107,10 +107,10 @@ export default function PracticeLabs() {
         </div>
 
         {showFormulas && lab === 'aptitude' && (
-          <div className="grid sm:grid-cols-2 gap-2.5 p-4 rounded-xl border border-amber-500/30 bg-nq-card">
+          <div className="grid sm:grid-cols-2 gap-2.5 p-4 rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-nq-card">
             {formulas.map((f) => (
-              <div key={f.topic} className="p-2.5 rounded-lg bg-nq-bg border border-nq-border text-xs">
-                <div className="font-bold text-amber-300">{f.topic}</div>
+              <div key={f.topic} className="p-2.5 rounded-lg bg-white dark:bg-nq-bg border border-amber-200 dark:border-nq-border text-xs">
+                <div className="font-bold text-amber-900 dark:text-amber-300">{f.topic}</div>
                 <div className="font-mono text-[11px] text-nq-muted mt-0.5">{f.formula}</div>
               </div>
             ))}
@@ -118,13 +118,13 @@ export default function PracticeLabs() {
         )}
 
         {weakTopics.length > 0 && (
-          <div className="p-4 rounded-xl border border-nq-border bg-nq-card space-y-2">
+          <div className="p-4 rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none space-y-2">
             <div className="text-xs font-bold text-nq-muted flex items-center gap-1.5">
               <History className="w-3.5 h-3.5" /> Your Topic Accuracy ({attempts.length} saved attempts)
             </div>
             <div className="flex flex-wrap gap-2">
               {weakTopics.slice(0, 6).map((wt) => (
-                <span key={wt.topic} className={`px-2.5 py-1 rounded-full text-[11px] border ${wt.accuracy < 60 ? 'border-rose-500/40 text-rose-400 bg-rose-500/10' : 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'}`}>
+                <span key={wt.topic} className={`px-2.5 py-1 rounded-full text-[11px] border font-semibold ${wt.accuracy < 60 ? 'border-rose-200 text-rose-800 bg-rose-50 dark:border-rose-500/40 dark:text-rose-400 dark:bg-rose-500/10' : 'border-emerald-200 text-emerald-800 bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-400 dark:bg-emerald-500/10'}`}>
                   {wt.topic}: {wt.accuracy}% ({wt.correct}/{wt.total})
                 </span>
               ))}
@@ -133,7 +133,7 @@ export default function PracticeLabs() {
         )}
 
         {result && (
-          <div className="p-4 rounded-xl border border-[#22D3EE]/40 bg-[#22D3EE]/10 text-sm font-bold">
+          <div className="p-4 rounded-xl border border-cyan-300 bg-cyan-50 text-cyan-900 dark:border-[#22D3EE]/40 dark:bg-[#22D3EE]/10 dark:text-nq-text text-sm font-bold">
             Quiz Result: {result.score} / {result.total} correct ({result.percentage}%)
           </div>
         )}
@@ -142,10 +142,10 @@ export default function PracticeLabs() {
           {visible.map((q, idx) => {
             const evalRow = result?.results?.find((r) => r.id === q.id)
             return (
-              <div key={q.id} className="p-5 rounded-xl border border-nq-border bg-nq-card space-y-3">
+              <div key={q.id} className="p-5 rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-semibold">{idx + 1}. {q.prompt}</p>
-                  <span className="text-[10px] uppercase px-2 py-0.5 rounded bg-nq-surface border border-nq-border text-nq-muted shrink-0">
+                  <span className="text-[10px] uppercase px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 dark:bg-nq-surface dark:border-nq-border dark:text-nq-muted shrink-0">
                     {q.module || q.topic}
                   </span>
                 </div>
@@ -156,8 +156,8 @@ export default function PracticeLabs() {
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oi }))}
                       className={`text-left px-3 py-2 rounded-lg text-xs border transition-colors ${
                         answers[q.id] === oi
-                          ? 'bg-[#22D3EE]/20 border-[#22D3EE] text-nq-text font-medium'
-                          : 'bg-nq-bg border-nq-border text-nq-muted hover:text-nq-text'
+                          ? 'bg-cyan-50 border-cyan-700 text-cyan-900 font-medium dark:bg-[#22D3EE]/20 dark:border-[#22D3EE] dark:text-nq-text'
+                          : 'bg-nq-bg border-slate-200 text-slate-700 hover:text-slate-900 dark:border-nq-border dark:text-nq-muted dark:hover:text-nq-text'
                       }`}
                     >
                       {opt}
@@ -165,7 +165,7 @@ export default function PracticeLabs() {
                   ))}
                 </div>
                 {evalRow && (
-                  <div className={`text-xs flex items-start gap-2 pt-2 border-t border-nq-border ${evalRow.isCorrect ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <div className={`text-xs flex items-start gap-2 pt-2 border-t border-nq-border ${evalRow.isCorrect ? 'text-emerald-800 dark:text-emerald-400' : 'text-rose-800 dark:text-rose-400'}`}>
                     {evalRow.isCorrect ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 shrink-0 mt-0.5" />}
                     <span>{evalRow.isCorrect ? 'Correct! ' : `Correct answer: ${q.options[evalRow.correctIndex]}. `}{evalRow.explanation}</span>
                   </div>
@@ -175,7 +175,7 @@ export default function PracticeLabs() {
           })}
         </div>
 
-        <button onClick={submitQuiz} className="px-5 py-2.5 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold hover:bg-[#38BDF8]">
+        <button onClick={submitQuiz} className="px-5 py-2.5 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold dark:hover:bg-[#38BDF8]">
           Submit Answers for Server-Side Scoring
         </button>
       </div>

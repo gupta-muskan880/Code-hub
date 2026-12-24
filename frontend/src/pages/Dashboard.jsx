@@ -26,9 +26,9 @@ import { useAuth } from '../context/AuthContext'
 import { BadgeGlyph } from './Badges'
 
 const diffStyle = {
-  Easy: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  Hard: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+  Easy: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/30',
+  Medium: 'text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/30',
+  Hard: 'text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/30',
 }
 
 import { VERDICT_STYLES } from '../utils/languages'
@@ -140,33 +140,33 @@ export default function Dashboard() {
   }, [])
 
   const statCards = [
-    { label: 'Total Solved', value: stats.solved, max: totals.total, sub: totals.total ? `of ${totals.total} problems` : 'completed challenges', color: 'text-nq-accent-text', bar: 'bg-[#22D3EE]', icon: Zap },
-    { label: 'Easy Solved', value: stats.easyCount, max: totals.Easy, sub: totals.Easy ? `of ${totals.Easy} easy` : 'foundations', color: 'text-emerald-400', bar: 'bg-emerald-400', icon: CheckCircle2 },
-    { label: 'Medium Solved', value: stats.mediumCount, max: totals.Medium, sub: totals.Medium ? `of ${totals.Medium} medium` : 'interview core', color: 'text-amber-400', bar: 'bg-amber-400', icon: Layers },
-    { label: 'Hard Solved', value: stats.hardCount, max: totals.Hard, sub: totals.Hard ? `of ${totals.Hard} hard` : 'advanced', color: 'text-rose-400', bar: 'bg-rose-400', icon: Trophy },
+    { label: 'Total Solved', value: stats.solved, max: totals.total, sub: totals.total ? `of ${totals.total} problems` : 'completed challenges', color: 'text-nq-accent-text', bar: 'bg-cyan-700 dark:bg-[#22D3EE]', icon: Zap },
+    { label: 'Easy Solved', value: stats.easyCount, max: totals.Easy, sub: totals.Easy ? `of ${totals.Easy} easy` : 'foundations', color: 'text-emerald-700 dark:text-emerald-400', bar: 'bg-emerald-600 dark:bg-emerald-400', icon: CheckCircle2 },
+    { label: 'Medium Solved', value: stats.mediumCount, max: totals.Medium, sub: totals.Medium ? `of ${totals.Medium} medium` : 'interview core', color: 'text-amber-800 dark:text-amber-400', bar: 'bg-amber-600 dark:bg-amber-400', icon: Layers },
+    { label: 'Hard Solved', value: stats.hardCount, max: totals.Hard, sub: totals.Hard ? `of ${totals.Hard} hard` : 'advanced', color: 'text-rose-700 dark:text-rose-400', bar: 'bg-rose-600 dark:bg-rose-400', icon: Trophy },
   ]
 
   return (
     <div className="pt-16 min-h-screen bg-nq-bg text-nq-text">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {/* User Profile Banner */}
-        <div className="p-6 sm:p-7 rounded-2xl border border-nq-border bg-nq-card mb-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="p-6 sm:p-7 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none mb-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-[#22D3EE] text-[#0B1017] flex items-center justify-center font-extrabold text-2xl shrink-0">
+            <div className="w-14 h-14 rounded-xl bg-cyan-700 text-white dark:bg-[#22D3EE] dark:text-[#0B1017] flex items-center justify-center font-extrabold text-2xl shrink-0">
               {user?.username?.[0]?.toUpperCase() || 'C'}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-extrabold">{user?.username || 'Developer'}</h1>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-nq-surface text-nq-accent-text font-semibold border border-nq-border inline-flex items-center gap-1">
-                  {user?.role === 'admin' ? <Crown className="w-3 h-3 text-amber-400" aria-hidden="true" /> : <Sparkles className="w-3 h-3" aria-hidden="true" />}
+                  {user?.role === 'admin' ? <Crown className="w-3 h-3 text-amber-700 dark:text-amber-400" aria-hidden="true" /> : <Sparkles className="w-3 h-3" aria-hidden="true" />}
                   <span>{user?.role === 'admin' ? 'Admin' : 'Member'}</span>
                 </span>
               </div>
               <p className="text-xs mt-1.5 flex flex-wrap items-center gap-3 text-nq-muted">
                 <span>{user?.email}</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-400 font-bold inline-flex items-center gap-1">
+                <span className="text-amber-800 dark:text-amber-400 font-bold inline-flex items-center gap-1">
                   <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{stats.streak} Day Active Streak</span>
                 </span>
@@ -177,21 +177,21 @@ export default function Dashboard() {
           <div className="flex items-center gap-2.5 flex-wrap">
             <Link
               to="/problems"
-              className="px-4 py-2.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] rounded-lg inline-flex items-center gap-1.5"
+              className="px-4 py-2.5 text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] rounded-lg inline-flex items-center gap-1.5"
             >
               <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Solve Problem</span>
             </Link>
             <Link
               to="/learning"
-              className="px-4 py-2.5 text-xs font-semibold rounded-lg border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong inline-flex items-center gap-1.5"
+              className="px-4 py-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text dark:hover:border-nq-border-strong inline-flex items-center gap-1.5"
             >
-              <Brain className="w-3.5 h-3.5 text-violet-400" aria-hidden="true" />
+              <Brain className="w-3.5 h-3.5 text-violet-700 dark:text-violet-400" aria-hidden="true" />
               <span>Learning Hub</span>
             </Link>
             <Link
               to="/interview"
-              className="px-4 py-2.5 text-xs font-semibold rounded-lg border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong inline-flex items-center gap-1.5"
+              className="px-4 py-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text dark:hover:border-nq-border-strong inline-flex items-center gap-1.5"
             >
               <Mic className="w-3.5 h-3.5 text-nq-accent-text" aria-hidden="true" />
               <span>AI Mock Interview</span>
@@ -263,7 +263,7 @@ export default function Dashboard() {
               <div className="flex items-center gap-3 pt-4 border-t border-nq-border">
                 <Link
                   to={`/problems/${daily._id}`}
-                  className="px-4 py-2.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] rounded-lg inline-flex items-center gap-1.5"
+                  className="px-4 py-2.5 text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] rounded-lg inline-flex items-center gap-1.5"
                 >
                   <span>Solve Today&apos;s Challenge</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -279,7 +279,7 @@ export default function Dashboard() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-bold flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                  <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                   <span>Unlocked Badges</span>
                 </h2>
                 <Link to="/badges" className="text-xs font-bold text-nq-accent-text hover:underline inline-flex items-center gap-1">
@@ -331,13 +331,13 @@ export default function Dashboard() {
         <div className="p-6 rounded-2xl border border-nq-border bg-nq-card mb-7">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <Brain className="w-4 h-4 text-rose-400" aria-hidden="true" />
+              <Brain className="w-4 h-4 text-rose-700 dark:text-rose-400" aria-hidden="true" />
               <span>Recurring Mistake Patterns</span>
             </h2>
             <button
               onClick={analyzeMistakes}
               disabled={analyzing}
-              className="px-3.5 py-2 text-[11px] font-bold rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 text-[11px] font-bold rounded-lg bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/25 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               {analyzing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{mistakes.length > 0 ? 'Re-analyze History' : 'Analyze My Mistakes'}</span>
@@ -350,17 +350,17 @@ export default function Dashboard() {
               <div className="h-16 bg-nq-surface rounded-xl" />
             </div>
           ) : mistakesError ? (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-900/20 p-4 text-xs text-rose-300">
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-900/20 dark:text-rose-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{mistakesError}</span>
             </div>
           ) : mistakes.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {mistakes.slice(0, 3).map((m) => (
-                <div key={m._id || m.pattern} className="p-4 rounded-xl border border-nq-border bg-nq-surface flex flex-col gap-2">
+                <div key={m._id || m.pattern} className="p-4 rounded-xl border border-slate-200 bg-nq-surface dark:border-nq-border flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-rose-300 leading-snug">{m.pattern}</p>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 shrink-0">
+                    <p className="text-xs font-bold text-rose-800 dark:text-rose-300 leading-snug">{m.pattern}</p>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-300 shrink-0">
                       ×{m.count}
                     </span>
                   </div>
@@ -445,7 +445,7 @@ export default function Dashboard() {
               <p className="text-nq-muted text-xs">No recent submissions yet. Start solving problems to record your history.</p>
               <Link
                 to="/problems"
-                className="mt-3 inline-block px-4 py-2 text-xs font-bold bg-[#22D3EE] text-[#0B1017] rounded-lg hover:bg-[#38BDF8]"
+                className="mt-3 inline-block px-4 py-2 text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] rounded-lg dark:hover:bg-[#38BDF8]"
               >
                 Go to Practice Hub
               </Link>

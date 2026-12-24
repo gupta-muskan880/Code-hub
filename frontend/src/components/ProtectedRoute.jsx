@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
 
   if (loading) return (
     <div className="min-h-screen bg-[#0d1117] flex items-center justify-center">
-      <div className="text-cyan-400 animate-pulse text-sm">Loading...</div>
+      <div className="text-cyan-700 dark:text-cyan-400 animate-pulse text-sm">Loading...</div>
     </div>
   )
 

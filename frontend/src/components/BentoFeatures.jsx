@@ -186,22 +186,22 @@ export default function BentoFeatures({ summary }) {
 
               {/* Segmented Bar */}
               <div className="h-2.5 w-full rounded-full overflow-hidden bg-nq-card flex">
-                <div style={{ width: `${easyPct}%` }} className="bg-emerald-400 h-full" />
-                <div style={{ width: `${medPct}%` }} className="bg-amber-400 h-full" />
-                <div style={{ width: `${hardPct}%` }} className="bg-rose-400 h-full" />
+                <div style={{ width: `${easyPct}%` }} className="bg-emerald-600 dark:bg-emerald-400 h-full" />
+                <div style={{ width: `${medPct}%` }} className="bg-amber-600 dark:bg-amber-400 h-full" />
+                <div style={{ width: `${hardPct}%` }} className="bg-rose-600 dark:bg-rose-400 h-full" />
               </div>
 
               <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
-                <div className="rounded-lg bg-nq-card border border-nq-border px-3 py-2">
-                  <span className="text-[11px] font-semibold text-emerald-400 block">Easy</span>
+                <div className="rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-nq-card dark:border-nq-border px-3 py-2">
+                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-400 block">Easy</span>
                   <span className="font-mono font-bold text-nq-text">{diff.Easy}</span>
                 </div>
-                <div className="rounded-lg bg-nq-card border border-nq-border px-3 py-2">
-                  <span className="text-[11px] font-semibold text-amber-400 block">Medium</span>
+                <div className="rounded-lg bg-amber-50 border border-amber-200 dark:bg-nq-card dark:border-nq-border px-3 py-2">
+                  <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-400 block">Medium</span>
                   <span className="font-mono font-bold text-nq-text">{diff.Medium}</span>
                 </div>
-                <div className="rounded-lg bg-nq-card border border-nq-border px-3 py-2">
-                  <span className="text-[11px] font-semibold text-rose-400 block">Hard</span>
+                <div className="rounded-lg bg-rose-50 border border-rose-200 dark:bg-nq-card dark:border-nq-border px-3 py-2">
+                  <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-400 block">Hard</span>
                   <span className="font-mono font-bold text-nq-text">{diff.Hard}</span>
                 </div>
               </div>

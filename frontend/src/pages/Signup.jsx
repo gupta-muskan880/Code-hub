@@ -42,7 +42,7 @@ export default function Signup() {
           {error && (
             <div
               role="alert"
-              className="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-start gap-2.5"
+              className="bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-start gap-2.5"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
@@ -110,10 +110,10 @@ export default function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] font-bold text-sm transition-colors disabled:opacity-50"
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] font-bold text-sm transition-colors disabled:opacity-50"
             >
               {loading ? (
-                <span className="w-5 h-5 border-2 border-[#0B1017] border-t-transparent rounded-full animate-spin" />
+                <span className="w-5 h-5 border-2 border-white dark:border-[#0B1017] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
                   <span>Create Account</span>

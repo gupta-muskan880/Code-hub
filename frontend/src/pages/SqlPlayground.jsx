@@ -87,7 +87,7 @@ export default function SqlPlayground() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-xl border border-nq-border bg-nq-card text-xs">
               <div className="text-nq-muted">SQL Solved</div>
-              <div className="text-lg font-bold text-[#22D3EE]">{analytics.solvedCount} / {analytics.totalProblems}</div>
+              <div className="text-lg font-bold text-cyan-700 dark:text-[#22D3EE]">{analytics.solvedCount} / {analytics.totalProblems}</div>
             </div>
             <div className="p-3 rounded-xl border border-nq-border bg-nq-card text-xs">
               <div className="text-nq-muted">Accuracy</div>
@@ -107,7 +107,7 @@ export default function SqlPlayground() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <aside className="lg:col-span-3 rounded-xl border border-nq-border bg-nq-card p-3 space-y-2 h-fit max-h-[78vh] overflow-y-auto">
             <div className="flex items-center gap-2 px-1 py-1 text-sm font-bold">
-              <Database className="w-4 h-4 text-[#22D3EE]" />
+              <Database className="w-4 h-4 text-cyan-700 dark:text-[#22D3EE]" />
               <span>SQL Problems ({filtered.length}/{problems.length})</span>
             </div>
             <div className="relative">
@@ -116,7 +116,7 @@ export default function SqlPlayground() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search SQL..."
-                className="w-full pl-8 pr-2 py-1.5 rounded-lg bg-nq-bg border border-nq-border text-xs"
+                className="w-full pl-8 pr-2 py-1.5 rounded-lg bg-nq-bg border border-slate-300 dark:border-nq-border text-xs"
               />
             </div>
             <div className="flex gap-1 flex-wrap">
@@ -124,7 +124,7 @@ export default function SqlPlayground() {
                 <button
                   key={d}
                   onClick={() => setDifficulty(d)}
-                  className={`px-2 py-0.5 rounded text-[10px] border ${difficulty === d ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10' : 'border-nq-border text-nq-muted'}`}
+                  className={`px-2 py-0.5 rounded text-[10px] border ${difficulty === d ? 'border-cyan-700 text-cyan-800 bg-cyan-50 font-semibold dark:border-[#22D3EE] dark:text-[#22D3EE] dark:bg-[#22D3EE]/10' : 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-transparent dark:border-nq-border dark:text-nq-muted'}`}
                 >
                   {d}
                 </button>
@@ -137,13 +137,13 @@ export default function SqlPlayground() {
                   onClick={() => pickProblem(p)}
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs border transition-colors ${
                     selected?.id === p.id
-                      ? 'bg-[#22D3EE]/15 border-[#22D3EE]/40 text-nq-text'
+                      ? 'bg-cyan-50 border-cyan-300 text-slate-900 dark:bg-[#22D3EE]/15 dark:border-[#22D3EE]/40 dark:text-nq-text'
                       : 'border-transparent hover:bg-nq-surface text-nq-muted'
                   }`}
                 >
                   <div className="font-semibold flex items-center justify-between gap-1">
                     <span className="truncate">{p.title}</span>
-                    {solvedSet.has(p.id) && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                    {solvedSet.has(p.id) && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />}
                   </div>
                   <div className="text-[10px] mt-0.5">{p.difficulty} · {(p.topics || []).join(', ')}</div>
                 </button>
@@ -154,24 +154,24 @@ export default function SqlPlayground() {
           <section className="lg:col-span-9 space-y-4">
             {selected && (
               <>
-                <div className="rounded-xl border border-nq-border bg-nq-card p-5 space-y-3">
+                <div className="rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="text-lg font-extrabold">{selected.title}</h1>
-                    <span className="text-[11px] px-2 py-0.5 rounded border border-nq-border bg-nq-surface">{selected.difficulty}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text">{selected.difficulty}</span>
                   </div>
                   <p className="text-xs text-nq-muted">{selected.description}</p>
-                  <div className="text-xs font-mono bg-nq-bg border border-nq-border rounded-lg p-2.5 text-[#22D3EE]">
+                  <div className="text-xs font-mono bg-nq-bg border border-slate-200 dark:border-nq-border rounded-lg p-2.5 text-cyan-800 dark:text-[#22D3EE]">
                     Schema: {selected.schemaDescription}
                   </div>
                   {samplePreview.length > 0 && (
                     <div className="space-y-2 pt-1">
                       <div className="text-[11px] font-semibold text-nq-muted flex items-center gap-1.5">
-                        <Table2 className="w-3.5 h-3.5 text-[#22D3EE]" /> Sample Table Preview (Public Dataset)
+                        <Table2 className="w-3.5 h-3.5 text-cyan-700 dark:text-[#22D3EE]" /> Sample Table Preview (Public Dataset)
                       </div>
                       <div className="grid sm:grid-cols-2 gap-2">
                         {samplePreview.map((tbl) => (
-                          <div key={tbl.table} className="rounded-lg border border-nq-border bg-nq-bg overflow-x-auto p-2 text-[10px]">
-                            <div className="font-bold text-[#22D3EE] mb-1">{tbl.table}</div>
+                          <div key={tbl.table} className="rounded-lg border border-slate-200 bg-nq-bg dark:border-nq-border overflow-x-auto p-2 text-[10px]">
+                            <div className="font-bold text-cyan-800 dark:text-[#22D3EE] mb-1">{tbl.table}</div>
                             <table className="w-full text-left font-mono">
                               <thead>
                                 <tr className="text-nq-muted border-b border-nq-border">
@@ -204,7 +204,7 @@ export default function SqlPlayground() {
                         {running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                         Run
                       </button>
-                      <button onClick={submitQuery} disabled={running || submitting} className="px-3 py-1.5 rounded bg-[#22D3EE] text-[#0B1017] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50">
+                      <button onClick={submitQuery} disabled={running || submitting} className="px-3 py-1.5 rounded bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50">
                         {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                         Submit
                       </button>
@@ -216,19 +216,19 @@ export default function SqlPlayground() {
                 </div>
 
                 {result && (
-                  <div className="rounded-xl border border-nq-border bg-nq-card p-4 text-xs space-y-2">
+                  <div className="rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-4 text-xs space-y-2">
                     {result.kind === 'error' ? (
-                      <div className="text-rose-400 font-mono">{result.error}</div>
+                      <div className="text-rose-800 dark:text-rose-400 font-mono">{result.error}</div>
                     ) : result.kind === 'submit' ? (
                       <div className="flex flex-wrap items-center gap-2 font-bold">
-                        {result.status === 'Accepted' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <XCircle className="w-4 h-4 text-rose-400" />}
+                        {result.status === 'Accepted' ? <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <XCircle className="w-4 h-4 text-rose-700 dark:text-rose-400" />}
                         <span>{result.status} — {result.testsPassed}/{result.totalTests} datasets passed</span>
                         {result.executionMs !== undefined && <span className="text-nq-muted font-normal">({result.executionMs}ms)</span>}
-                        {result.error && <span className="text-rose-400 font-normal">({result.error})</span>}
+                        {result.error && <span className="text-rose-800 dark:text-rose-400 font-normal">({result.error})</span>}
                       </div>
                     ) : (
                       <>
-                        <div className={result.matchedSample ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
+                        <div className={result.matchedSample ? 'text-emerald-800 dark:text-emerald-400 font-semibold' : 'text-amber-800 dark:text-amber-400 font-semibold'}>
                           {result.matchedSample ? 'Matches sample output (submit for hidden datasets)' : 'Output does not match sample output'}
                           {result.truncated ? ' · Truncated at safety cap' : ''}
                         </div>
@@ -241,7 +241,7 @@ export default function SqlPlayground() {
                 )}
 
                 {history.length > 0 && (
-                  <div className="rounded-xl border border-nq-border bg-nq-card p-4 space-y-2">
+                  <div className="rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-4 space-y-2">
                     <h2 className="text-xs font-bold flex items-center gap-1.5 text-nq-muted">
                       <History className="w-3.5 h-3.5" /> Recent SQL Submissions
                     </h2>
@@ -249,7 +249,7 @@ export default function SqlPlayground() {
                       {history.slice(0, 10).map((s) => (
                         <div key={s._id} className="flex justify-between items-center px-2.5 py-1.5 rounded bg-nq-bg border border-nq-border">
                           <span className="truncate font-medium">{s.problemTitle || s.problemId}</span>
-                          <span className={s.status === 'Accepted' ? 'text-emerald-400 font-semibold' : 'text-rose-400'}>
+                          <span className={s.status === 'Accepted' ? 'text-emerald-800 dark:text-emerald-400 font-semibold' : 'text-rose-800 dark:text-rose-400'}>
                             {s.status} ({s.passed}/{s.total})
                           </span>
                         </div>

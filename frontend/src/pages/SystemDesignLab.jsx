@@ -85,7 +85,7 @@ export default function SystemDesignLab() {
                     <div className="text-xs text-nq-muted">{t.category}</div>
                     <div className="font-semibold text-sm">{t.title}</div>
                   </div>
-                  {isDone ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <Circle className="w-4 h-4 text-nq-muted shrink-0" />}
+                  {isDone ? <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" /> : <Circle className="w-4 h-4 text-nq-muted shrink-0" />}
                 </button>
               )
             })}
@@ -103,8 +103,8 @@ export default function SystemDesignLab() {
                     onClick={() => toggleDone(selected.id)}
                     className={`px-3.5 py-2 rounded-lg text-xs font-semibold border ${
                       completed.includes(selected.id)
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                        : 'bg-nq-accent text-slate-950 border-transparent'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400'
+                        : 'bg-nq-accent text-white dark:text-slate-950 border-transparent'
                     }`}
                   >
                     {completed.includes(selected.id) ? 'Completed ✓' : 'Mark Complete'}

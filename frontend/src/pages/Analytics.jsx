@@ -97,7 +97,7 @@ export default function Analytics() {
         </div>
 
         {error && (
-          <div className="rounded-2xl border border-nq-border bg-nq-card p-6 mb-7 flex items-center gap-3 text-sm text-rose-400">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:border-nq-border dark:bg-nq-card p-6 mb-7 flex items-center gap-3 text-sm text-rose-800 dark:text-rose-400">
             <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -107,13 +107,13 @@ export default function Analytics() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
           {[
             { label: 'Total Solved', value: loading ? '—' : analytics?.totalSolved || 0, sub: 'problems completed', color: 'text-nq-accent-text', icon: Zap },
-            { label: 'Acceptance Rate', value: loading ? '—' : analytics?.accuracyRate || '—', sub: 'reported rate', color: 'text-emerald-400', icon: Target },
-            { label: 'Active Streak', value: loading ? '—' : `${analytics?.streak ?? 0} Days`, sub: 'consecutive days', color: 'text-amber-400', icon: Flame },
-            { label: 'Leaderboard Rank', value: loading ? '—' : analytics?.leaderboardRank ? `#${analytics.leaderboardRank}` : '—', sub: 'global standing', color: 'text-purple-400', icon: Crown },
+            { label: 'Acceptance Rate', value: loading ? '—' : analytics?.accuracyRate || '—', sub: 'reported rate', color: 'text-emerald-700 dark:text-emerald-400', icon: Target },
+            { label: 'Active Streak', value: loading ? '—' : `${analytics?.streak ?? 0} Days`, sub: 'consecutive days', color: 'text-amber-800 dark:text-amber-400', icon: Flame },
+            { label: 'Leaderboard Rank', value: loading ? '—' : analytics?.leaderboardRank ? `#${analytics.leaderboardRank}` : '—', sub: 'global standing', color: 'text-purple-700 dark:text-purple-400', icon: Crown },
           ].map((k) => {
             const IconComp = k.icon
             return (
-              <div key={k.label} className="p-5 rounded-2xl border border-nq-border bg-nq-card">
+              <div key={k.label} className="p-5 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-nq-muted font-semibold">{k.label}</span>
                   <IconComp className={`w-4 h-4 ${k.color}`} aria-hidden="true" />
@@ -160,7 +160,7 @@ export default function Analytics() {
           <div className="lg:col-span-4 p-6 rounded-2xl border border-nq-border bg-nq-card flex flex-col justify-between">
             <div>
               <h2 className="text-base font-bold mb-4 flex items-center gap-2">
-                <PieIcon className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <PieIcon className="w-4 h-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 <span>Difficulty Ratio</span>
               </h2>
               {hasSolvedAny ? (
@@ -185,15 +185,15 @@ export default function Analytics() {
 
             <div className="grid grid-cols-3 gap-2 pt-4 border-t border-nq-border text-center">
               <div>
-                <span className="text-[11px] text-emerald-400 font-bold block">Easy</span>
+                <span className="text-[11px] text-emerald-800 dark:text-emerald-400 font-bold block">Easy</span>
                 <span className="text-sm font-extrabold font-mono">{analytics?.easyCount || 0}</span>
               </div>
               <div>
-                <span className="text-[11px] text-amber-400 font-bold block">Medium</span>
+                <span className="text-[11px] text-amber-800 dark:text-amber-400 font-bold block">Medium</span>
                 <span className="text-sm font-extrabold font-mono">{analytics?.mediumCount || 0}</span>
               </div>
               <div>
-                <span className="text-[11px] text-rose-400 font-bold block">Hard</span>
+                <span className="text-[11px] text-rose-800 dark:text-rose-400 font-bold block">Hard</span>
                 <span className="text-sm font-extrabold font-mono">{analytics?.hardCount || 0}</span>
               </div>
             </div>
@@ -229,7 +229,7 @@ export default function Analytics() {
           <div className="lg:col-span-7 p-6 rounded-2xl border border-nq-border bg-nq-card">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                <Trophy className="w-4 h-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                 <span>Global Leaderboard</span>
               </h2>
               <span className="text-xs text-nq-accent-text font-semibold">Top Coders</span>
@@ -261,7 +261,7 @@ export default function Analytics() {
                         )}
                       </td>
                       <td className="py-3 text-center text-nq-accent-text font-bold font-mono">{coder.solved}</td>
-                      <td className="py-3 text-right text-amber-400 font-bold font-mono">
+                      <td className="py-3 text-right text-amber-800 dark:text-amber-400 font-bold font-mono">
                         <span className="inline-flex items-center gap-1 justify-end">
                           <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{coder.streak}d</span>

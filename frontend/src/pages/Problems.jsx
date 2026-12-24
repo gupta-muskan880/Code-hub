@@ -16,15 +16,15 @@ import { useAuth } from '../context/AuthContext'
 import { getExternalSourceLinks } from '../components/PopularProblemsSection'
 
 const diffStyle = {
-  Easy: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  Hard: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+  Easy: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/30',
+  Medium: 'text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/30',
+  Hard: 'text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/30',
 }
 
 const diffDot = {
-  Easy: 'bg-emerald-400',
-  Medium: 'bg-amber-400',
-  Hard: 'bg-rose-400',
+  Easy: 'bg-emerald-600 dark:bg-emerald-400',
+  Medium: 'bg-amber-600 dark:bg-amber-400',
+  Hard: 'bg-rose-600 dark:bg-rose-400',
 }
 
 const CORE_TOPICS = [
@@ -209,23 +209,23 @@ export default function Problems() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
               <span>{counts.easy} Easy</span>
             </span>
-            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30 inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
               <span>{counts.medium} Medium</span>
             </span>
-            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-400" aria-hidden="true" />
+            <span className="text-xs px-3 py-1.5 rounded-lg font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30 inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-rose-600 dark:bg-rose-400" aria-hidden="true" />
               <span>{counts.hard} Hard</span>
             </span>
           </div>
         </div>
 
         {/* Filters & Search Bar */}
-        <div className="p-4 rounded-2xl border border-nq-border bg-nq-card mb-7">
+        <div className="p-4 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none mb-7">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search Input */}
             <div className="md:col-span-5 relative">
@@ -245,7 +245,7 @@ export default function Problems() {
                   setSearch(v)
                   updateParams({ q: v })
                 }}
-                className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-nq-border bg-nq-input text-nq-text placeholder-nq-subtle focus:outline-none focus:border-[#22D3EE]"
+                className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-slate-300 bg-nq-input text-nq-text placeholder-slate-500 focus:outline-none focus:border-cyan-700 dark:border-nq-border dark:placeholder-nq-subtle dark:focus:border-[#22D3EE]"
               />
               {search && (
                 <button
@@ -277,8 +277,8 @@ export default function Problems() {
                     }}
                     className={`px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors border ${
                       active
-                        ? 'bg-[#22D3EE] text-[#0B1017] border-transparent'
-                        : 'bg-nq-surface text-nq-muted border-nq-border hover:text-nq-text'
+                        ? 'bg-cyan-700 text-white border-transparent hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:bg-nq-surface dark:text-nq-muted dark:border-nq-border dark:hover:text-nq-text'
                     }`}
                   >
                     {f}
@@ -299,7 +299,7 @@ export default function Problems() {
                   setSelectedSource(e.target.value)
                   updateParams({ source: e.target.value })
                 }}
-                className="w-full py-2.5 px-3 text-xs rounded-lg border border-nq-border bg-nq-input text-nq-text font-semibold focus:outline-none focus:border-[#22D3EE]"
+                className="w-full py-2.5 px-3 text-xs rounded-lg border border-slate-300 bg-nq-input text-slate-700 font-semibold hover:border-slate-400 focus:outline-none focus:border-cyan-700 dark:border-nq-border dark:text-nq-text dark:hover:border-nq-border dark:focus:border-[#22D3EE]"
               >
                 {allSources.map((s) => (
                   <option key={s} value={s}>
@@ -312,8 +312,8 @@ export default function Problems() {
 
           {/* Topic Tags Row */}
           {allTags.length > 1 && (
-            <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-nq-border overflow-x-auto pb-1">
-              <span className="text-xs text-nq-muted mr-1 font-semibold whitespace-nowrap inline-flex items-center gap-1">
+            <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-200 dark:border-nq-border overflow-x-auto pb-1">
+              <span className="text-xs text-slate-600 dark:text-nq-muted mr-1 font-semibold whitespace-nowrap inline-flex items-center gap-1">
                 <Tag className="w-3 h-3" aria-hidden="true" />
                 <span>Topics:</span>
               </span>
@@ -330,8 +330,8 @@ export default function Problems() {
                     }}
                     className={`text-xs px-3 py-1 rounded-md border whitespace-nowrap font-medium transition-colors ${
                       active
-                        ? 'bg-[#22D3EE]/15 text-nq-accent-text border-[#22D3EE]/50 font-bold'
-                        : 'bg-nq-surface text-nq-muted border-nq-border hover:text-nq-text'
+                        ? 'bg-cyan-50 text-cyan-800 border-cyan-300 font-bold dark:bg-[#22D3EE]/15 dark:text-nq-accent-text dark:border-[#22D3EE]/50'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:bg-nq-surface dark:text-nq-muted dark:border-nq-border dark:hover:text-nq-text'
                     }`}
                   >
                     {t}
@@ -344,8 +344,8 @@ export default function Problems() {
 
         {/* Error State */}
         {!loading && error && (
-          <div className="rounded-2xl border border-nq-border bg-nq-card p-10 text-center space-y-4">
-            <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" aria-hidden="true" />
+          <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-10 text-center space-y-4">
+            <AlertCircle className="w-10 h-10 text-rose-700 dark:text-rose-400 mx-auto" aria-hidden="true" />
             <div>
               <h2 className="text-lg font-bold text-nq-text">Failed to load problems</h2>
               <p className="text-xs text-nq-muted mt-1">{error}</p>
@@ -353,7 +353,7 @@ export default function Problems() {
             <button
               type="button"
               onClick={fetchProblems}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017]"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Retry</span>
@@ -365,7 +365,7 @@ export default function Problems() {
         {loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="border border-nq-border bg-nq-card rounded-2xl p-5 animate-pulse">
+              <div key={i} className="border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none rounded-2xl p-5 animate-pulse">
                 <div className="flex justify-between mb-4">
                   <div className="h-5 bg-nq-surface rounded w-16" />
                   <div className="h-5 bg-nq-surface rounded w-20" />
@@ -409,7 +409,7 @@ export default function Problems() {
                 return (
                   <div
                     key={p._id}
-                    className="border border-nq-border bg-nq-card hover:border-nq-border-strong rounded-2xl p-5 flex flex-col justify-between transition-colors group"
+                    className="border border-slate-200 bg-nq-card shadow-sm hover:border-slate-300 hover:shadow-md dark:border-nq-border dark:shadow-none dark:hover:border-nq-border-strong dark:hover:shadow-none rounded-2xl p-5 flex flex-col justify-between transition-all group"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -418,25 +418,25 @@ export default function Problems() {
                             diffStyle[p.difficulty] || diffStyle.Medium
                           }`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-400'}`} aria-hidden="true" />
+                          <span className={`w-1.5 h-1.5 rounded-full ${diffDot[p.difficulty] || 'bg-amber-600 dark:bg-amber-400'}`} aria-hidden="true" />
                           <span>{p.difficulty}</span>
                         </span>
 
                         <div className="flex items-center gap-2">
                           {isSolved && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Solved</span>
                             </span>
                           )}
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted">
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted">
                             {p.source || 'LeetCode'}
                           </span>
                         </div>
                       </div>
 
                       <h2 className="text-base font-bold mb-2 text-nq-text group-hover:text-nq-accent-text transition-colors line-clamp-1 flex items-center gap-1.5">
-                        <span className="text-nq-subtle font-mono text-xs">
+                        <span className="text-slate-600 dark:text-nq-subtle font-mono text-xs">
                           #{(page - 1) * PAGE_SIZE + i + 1}
                         </span>
                         <span className="truncate">{p.title}</span>
@@ -451,20 +451,20 @@ export default function Problems() {
                               setSelectedTag(t)
                               updateParams({ tag: t })
                             }}
-                            className="text-[11px] px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted hover:text-nq-text font-medium"
+                            className="text-[11px] px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted dark:hover:text-nq-text font-medium"
                           >
                             {t}
                           </button>
                         ))}
                         {p.timeComplexity && (
-                          <span className="text-[11px] px-2 py-0.5 rounded bg-nq-surface border border-nq-border text-nq-accent-text font-mono">
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-cyan-800 dark:bg-nq-surface dark:border-nq-border dark:text-nq-accent-text font-mono">
                             {p.timeComplexity}
                           </span>
                         )}
                       </div>
 
                       {/* External reference links */}
-                      <div className="flex items-center gap-2 text-[11px] text-nq-subtle mb-4">
+                      <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-nq-subtle mb-4">
                         <span>Ref:</span>
                         {extLinks.map((refLink) => (
                           <a
@@ -472,7 +472,7 @@ export default function Problems() {
                             href={refLink.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-nq-accent-text hover:underline"
+                            className="inline-flex items-center gap-0.5 text-slate-600 hover:text-slate-900 hover:underline dark:text-nq-accent-text dark:hover:text-nq-accent-text"
                           >
                             <span>{refLink.label}</span>
                             <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -481,10 +481,10 @@ export default function Problems() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-nq-border">
+                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 dark:border-nq-border">
                       <Link
                         to={`/problems/${p._id}`}
-                        className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] px-3 py-2 rounded-lg transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] px-3 py-2 rounded-lg transition-colors"
                       >
                         <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Solve</span>
@@ -492,9 +492,9 @@ export default function Problems() {
                       <Link
                         to="/interview"
                         state={{ problem: p }}
-                        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text dark:hover:border-nq-border-strong transition-colors"
                       >
-                        <Mic className="w-3.5 h-3.5 text-nq-accent-text" aria-hidden="true" />
+                        <Mic className="w-3.5 h-3.5 text-cyan-700 dark:text-nq-accent-text" aria-hidden="true" />
                         <span>Mock AI</span>
                       </Link>
                     </div>
@@ -504,7 +504,7 @@ export default function Problems() {
 
               {/* Empty State */}
               {filtered.length === 0 && (
-                <div className="col-span-full text-center py-16 rounded-2xl border border-nq-border bg-nq-card">
+                <div className="col-span-full text-center py-16 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none">
                   <Search className="w-10 h-10 mx-auto text-nq-muted mb-3" aria-hidden="true" />
                   <h2 className="text-lg font-bold text-nq-text">No Matching Problems Found</h2>
                   <p className="text-xs mt-1 text-nq-muted">
@@ -513,7 +513,7 @@ export default function Problems() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-4 px-5 py-2.5 text-xs font-bold bg-[#22D3EE] text-[#0B1017] rounded-lg hover:bg-[#38BDF8]"
+                    className="mt-4 px-5 py-2.5 text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] rounded-lg dark:hover:bg-[#38BDF8]"
                   >
                     Reset All Filters
                   </button>
@@ -531,7 +531,7 @@ export default function Problems() {
                     setPage((p) => Math.max(1, p - 1))
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
-                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-nq-border bg-nq-card text-nq-text hover:border-nq-border-strong disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:border-nq-border dark:bg-nq-card dark:text-nq-text dark:hover:border-nq-border-strong disabled:opacity-40"
                 >
                   Prev
                 </button>
@@ -558,8 +558,8 @@ export default function Problems() {
                         }}
                         className={`w-9 h-9 rounded-lg text-xs font-bold border transition-colors ${
                           page === item
-                            ? 'bg-[#22D3EE] text-[#0B1017] border-transparent'
-                            : 'bg-nq-card border-nq-border text-nq-muted hover:text-nq-text'
+                            ? 'bg-cyan-700 text-white border-transparent hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017]'
+                            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:bg-nq-card dark:border-nq-border dark:text-nq-muted dark:hover:text-nq-text'
                         }`}
                       >
                         {item}
@@ -573,7 +573,7 @@ export default function Problems() {
                     setPage((p) => Math.min(totalPages, p + 1))
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
-                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-nq-border bg-nq-card text-nq-text hover:border-nq-border-strong disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:border-nq-border dark:bg-nq-card dark:text-nq-text dark:hover:border-nq-border-strong disabled:opacity-40"
                 >
                   Next
                 </button>

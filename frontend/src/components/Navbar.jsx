@@ -156,7 +156,7 @@ export default function Navbar() {
             onClick={toggle}
             aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
             aria-pressed={!dark}
-            className="w-9 h-9 rounded-lg flex items-center justify-center border border-nq-border bg-nq-card text-nq-muted hover:text-nq-text hover:border-nq-border-strong transition-colors"
+            className="w-9 h-9 rounded-lg flex items-center justify-center border border-slate-300 bg-white text-slate-700 hover:text-slate-900 hover:border-slate-400 dark:border-nq-border dark:bg-nq-card dark:text-nq-muted dark:hover:text-nq-text dark:hover:border-nq-border-strong transition-colors"
           >
             {dark ? <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
           </button>
@@ -169,16 +169,16 @@ export default function Navbar() {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="true"
                 aria-controls="user-workspace-menu"
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-nq-border bg-nq-card hover:border-nq-border-strong transition-colors"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 dark:border-nq-border dark:bg-nq-card dark:hover:border-nq-border-strong transition-colors"
               >
-                <span className="w-6 h-6 rounded-md bg-brand-cyan text-[#0B1017] flex items-center justify-center font-bold text-xs">
+                <span className="w-6 h-6 rounded-md bg-cyan-700 text-white dark:bg-brand-cyan dark:text-[#0B1017] flex items-center justify-center font-bold text-xs">
                   {user.username?.[0]?.toUpperCase() || <UserIcon className="w-3.5 h-3.5" />}
                 </span>
                 <span className="hidden sm:inline text-xs font-semibold text-nq-text max-w-[110px] truncate">
                   {user.username}
                 </span>
                 {user.role === 'admin' && (
-                  <Crown className="hidden sm:inline w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                  <Crown className="hidden sm:inline w-3.5 h-3.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                 )}
                 <ChevronDown className="w-3.5 h-3.5 text-nq-muted" aria-hidden="true" />
               </button>
@@ -217,7 +217,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Log Out</span>
@@ -230,13 +230,13 @@ export default function Navbar() {
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-lg text-[13px] font-semibold text-nq-muted hover:text-nq-text hover:bg-nq-card transition-colors"
+                className="px-3.5 py-2 rounded-lg text-[13px] font-semibold border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 hover:border-slate-400 dark:border-transparent dark:text-nq-muted dark:hover:text-nq-text dark:hover:bg-nq-card transition-colors"
               >
                 Login
               </Link>
               <Link
                 to="/signup"
-                className="px-4 py-2 rounded-lg text-[13px] font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] transition-colors"
+                className="px-4 py-2 rounded-lg text-[13px] font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] transition-colors"
               >
                 Get Started
               </Link>
@@ -319,7 +319,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-rose-400 hover:bg-rose-500/10"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 <span>Log Out</span>
@@ -329,13 +329,13 @@ export default function Navbar() {
             <div className="pt-3 border-t border-nq-border grid grid-cols-2 gap-2.5">
               <Link
                 to="/login"
-                className="py-2.5 px-4 rounded-lg text-center text-sm font-semibold border border-nq-border bg-nq-card text-nq-text"
+                className="py-2.5 px-4 rounded-lg text-center text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:bg-nq-card dark:text-nq-text"
               >
                 Login
               </Link>
               <Link
                 to="/signup"
-                className="py-2.5 px-4 rounded-lg text-center text-sm font-bold bg-[#22D3EE] text-[#0B1017]"
+                className="py-2.5 px-4 rounded-lg text-center text-sm font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017]"
               >
                 Get Started
               </Link>

@@ -5,9 +5,9 @@ import { Bookmark, Code2, Trash2, ArrowRight, Zap, FolderCheck, ExternalLink } f
 import { useAuth } from '../context/AuthContext'
 
 const diffStyle = {
-  Easy: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  Hard: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+  Easy: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/30',
+  Medium: 'text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/30',
+  Hard: 'text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/30',
 }
 
 export default function Bookmarks() {
@@ -78,7 +78,7 @@ export default function Bookmarks() {
             </p>
             <Link
               to="/problems"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#22D3EE] text-[#0B1017] font-bold text-xs hover:bg-[#38BDF8]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] font-bold text-xs dark:hover:bg-[#38BDF8]"
             >
               <Code2 className="w-4 h-4" aria-hidden="true" />
               <span>Browse Problem Library</span>
@@ -92,18 +92,18 @@ export default function Bookmarks() {
             {bookmarks.map((p) => (
               <div
                 key={p._id}
-                className="group p-5 rounded-2xl border border-nq-border bg-nq-card hover:border-nq-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
+                className="group p-5 rounded-2xl border border-slate-200 bg-nq-card shadow-sm hover:border-slate-300 dark:border-nq-border dark:shadow-none dark:hover:border-nq-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded border ${diffStyle[p.difficulty] || diffStyle.Medium}`}>
                       {p.difficulty}
                     </span>
-                    <span className="text-xs text-nq-muted font-medium px-2 py-0.5 rounded bg-nq-surface border border-nq-border">
+                    <span className="text-xs text-slate-700 font-medium px-2 py-0.5 rounded bg-slate-50 border border-slate-200 dark:text-nq-muted dark:bg-nq-surface dark:border-nq-border">
                       {p.source || 'Standard'}
                     </span>
                     {p.timeComplexity && (
-                      <span className="text-xs text-nq-accent-text font-mono px-2 py-0.5 rounded bg-nq-surface border border-nq-border">
+                      <span className="text-xs text-cyan-800 font-mono px-2 py-0.5 rounded bg-slate-50 border border-slate-200 dark:text-nq-accent-text dark:bg-nq-surface dark:border-nq-border">
                         {p.timeComplexity}
                       </span>
                     )}
@@ -119,7 +119,7 @@ export default function Bookmarks() {
                 <div className="flex items-center gap-2.5 shrink-0">
                   <Link
                     to={`/problems/${p._id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8]"
                   >
                     <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Solve</span>
@@ -128,7 +128,7 @@ export default function Bookmarks() {
                     type="button"
                     onClick={() => removeBookmark(p._id)}
                     aria-label={`Remove ${p.title} from bookmarks`}
-                    className="p-2 rounded-lg text-nq-muted hover:text-rose-400 hover:bg-rose-500/10 border border-nq-border transition-colors"
+                    className="p-2 rounded-lg text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-300 dark:text-nq-muted dark:hover:text-rose-400 dark:hover:bg-rose-500/10 dark:border-nq-border transition-colors"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>

@@ -153,8 +153,8 @@ export default function LearningHub() {
               onClick={() => setTab(id)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
                 tab === id
-                  ? 'bg-[#22D3EE]/15 border-[#22D3EE]/40 text-[#22D3EE]'
-                  : 'bg-nq-card border-nq-border text-nq-muted hover:text-nq-text'
+                  ? 'bg-cyan-50 border-cyan-300 text-cyan-800 dark:bg-[#22D3EE]/15 dark:border-[#22D3EE]/40 dark:text-[#22D3EE]'
+                  : 'bg-nq-card border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:text-nq-muted dark:hover:text-nq-text'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -172,9 +172,9 @@ export default function LearningHub() {
                 <div className="p-6 rounded-2xl border border-nq-border bg-nq-card flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-wider text-nq-muted font-semibold">Verified Practice Indicator</p>
-                    <p className="text-4xl font-extrabold text-[#22D3EE] mt-1 font-mono">{readiness.overallScore}/100</p>
-                    <p className="text-xs text-amber-300/90 mt-2 inline-flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5" />
+                    <p className="text-4xl font-extrabold text-cyan-700 dark:text-[#22D3EE] mt-1 font-mono">{readiness.overallScore}/100</p>
+                    <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 dark:bg-transparent dark:border-transparent dark:px-0 dark:py-0 dark:text-amber-300/90 mt-2 inline-flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300/90 shrink-0" />
                       {readiness.disclaimer}
                     </p>
                   </div>
@@ -206,7 +206,7 @@ export default function LearningHub() {
                   <p className="text-xs text-nq-muted">Deterministic records derived from verified failed judge submissions.</p>
                   <button
                     onClick={scanMistakes}
-                    className="px-3.5 py-2 rounded-lg bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-violet-300 text-xs font-semibold hover:bg-[#8B5CF6]/30"
+                    className="px-3.5 py-2 rounded-lg bg-violet-50 border border-violet-200 text-violet-800 hover:bg-violet-100 dark:bg-[#8B5CF6]/20 dark:border-[#8B5CF6]/40 dark:text-violet-300 text-xs font-semibold dark:hover:bg-[#8B5CF6]/30"
                   >
                     Scan Failed Submissions
                   </button>
@@ -218,21 +218,21 @@ export default function LearningHub() {
                 ) : (
                   <div className="space-y-3">
                     {mistakes.map((m) => (
-                      <div key={m._id} className="p-4 rounded-xl border border-nq-border bg-nq-card space-y-2">
+                      <div key={m._id} className="p-4 rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm">{m.problemTitle}</span>
-                            <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300">{m.category}</span>
-                            <span className="text-[11px] px-2 py-0.5 rounded bg-slate-500/10 border border-slate-500/30 text-slate-300">Confidence: {m.confidence}</span>
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-300">{m.category}</span>
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 dark:bg-slate-500/10 dark:border-slate-500/30 dark:text-slate-300">Confidence: {m.confidence}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button onClick={() => updateMistakeStatus(m._id, 'reviewed')} className="text-[11px] px-2 py-1 rounded border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10">Mark Reviewed</button>
-                            <button onClick={() => updateMistakeStatus(m._id, 'disputed')} className="text-[11px] px-2 py-1 rounded border border-amber-500/30 text-amber-300 hover:bg-amber-500/10">Dispute</button>
-                            <button onClick={() => deleteMistake(m._id)} aria-label="Delete mistake" className="p-1 text-slate-400 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => updateMistakeStatus(m._id, 'reviewed')} className="text-[11px] px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-transparent dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10">Mark Reviewed</button>
+                            <button onClick={() => updateMistakeStatus(m._id, 'disputed')} className="text-[11px] px-2 py-1 rounded border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-transparent dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/10">Dispute</button>
+                            <button onClick={() => deleteMistake(m._id)} aria-label="Delete mistake" className="p-1 text-slate-600 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
                         <p className="text-xs text-nq-muted">{m.evidence} · {m.explanation}</p>
-                        <p className="text-xs text-emerald-300/90">Suggestion: {m.suggestedCorrection}</p>
+                        <p className="text-xs text-emerald-800 dark:text-emerald-300/90">Suggestion: {m.suggestedCorrection}</p>
                       </div>
                     ))}
                   </div>
@@ -292,7 +292,7 @@ export default function LearningHub() {
                     <label className="block text-[11px] text-nq-muted mb-1">Weak Topics (comma-separated)</label>
                     <input value={weakTopicsInput} onChange={(e) => setWeakTopicsInput(e.target.value)} className="w-full rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs" />
                   </div>
-                  <button type="submit" className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold hover:bg-[#38BDF8]">
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold dark:hover:bg-[#38BDF8]">
                     Generate Plan
                   </button>
                 </form>
@@ -300,9 +300,9 @@ export default function LearningHub() {
                 {plan?.tasks?.length > 0 ? (
                   <div className="space-y-2">
                     {plan.tasks.map((task) => (
-                      <div key={task.id} className="p-3.5 rounded-xl border border-nq-border bg-nq-card flex items-center justify-between gap-3">
+                      <div key={task.id} className="p-3.5 rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <button onClick={() => toggleTask(task.id, { completed: !task.completed })} className={task.completed ? 'text-emerald-400' : 'text-slate-500 hover:text-white'}>
+                          <button onClick={() => toggleTask(task.id, { completed: !task.completed })} className={task.completed ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}>
                             <CheckCircle2 className="w-4 h-4" />
                           </button>
                           <div>
@@ -313,7 +313,7 @@ export default function LearningHub() {
                         <button
                           onClick={() => toggleTask(task.id, { locked: !task.locked })}
                           title={task.locked ? 'Unlock task' : 'Lock task (preserved on regeneration)'}
-                          className={`p-1.5 rounded border ${task.locked ? 'border-amber-500/40 text-amber-400' : 'border-nq-border text-nq-muted'}`}
+                          className={`p-1.5 rounded border ${task.locked ? 'border-amber-200 bg-amber-50 text-amber-800 dark:bg-transparent dark:border-amber-500/40 dark:text-amber-400' : 'border-slate-300 text-slate-600 dark:border-nq-border dark:text-nq-muted'}`}
                         >
                           {task.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                         </button>

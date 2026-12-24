@@ -76,7 +76,7 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   to="/problems"
-                  className="px-5 py-3 rounded-lg bg-[#22D3EE] text-[#0B1017] font-bold text-sm hover:bg-[#38BDF8] transition-colors inline-flex items-center gap-2"
+                  className="px-5 py-3 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] font-bold text-sm dark:hover:bg-[#38BDF8] transition-colors inline-flex items-center gap-2"
                 >
                   <span>Start Practicing</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -84,7 +84,7 @@ export default function Home() {
 
                 <Link
                   to="/interview"
-                  className="px-5 py-3 rounded-lg font-semibold text-sm border border-nq-border bg-nq-card text-nq-text hover:border-nq-border-strong hover:bg-nq-card-hover transition-colors inline-flex items-center gap-2"
+                  className="px-5 py-3 rounded-lg font-semibold text-sm border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 dark:border-nq-border dark:bg-nq-card dark:text-nq-text dark:hover:border-nq-border-strong dark:hover:bg-nq-card-hover transition-colors inline-flex items-center gap-2"
                 >
                   <Mic className="w-4 h-4 text-nq-accent-text" aria-hidden="true" />
                   <span>AI Mock Interview</span>
@@ -153,7 +153,7 @@ export default function Home() {
 
       {/* ── Compact Call To Action ── */}
       <section aria-labelledby="cta-heading" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
-        <div className="rounded-2xl border border-nq-border bg-nq-card px-6 py-9 sm:px-10 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none px-6 py-9 sm:px-10 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-xl space-y-2">
             <h2 id="cta-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight text-nq-text">
               Start building real interview confidence today
@@ -166,14 +166,14 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               to="/signup"
-              className="px-5 py-3 rounded-lg bg-[#22D3EE] text-[#0B1017] font-bold text-sm hover:bg-[#38BDF8] transition-colors inline-flex items-center gap-2"
+              className="px-5 py-3 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] font-bold text-sm dark:hover:bg-[#38BDF8] transition-colors inline-flex items-center gap-2"
             >
               <span>Get Started Free</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
               to="/problems"
-              className="px-5 py-3 rounded-lg font-semibold text-sm border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong transition-colors"
+              className="px-5 py-3 rounded-lg font-semibold text-sm border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text dark:hover:border-nq-border-strong transition-colors"
             >
               Browse Problems
             </Link>

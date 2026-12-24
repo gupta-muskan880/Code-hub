@@ -10,9 +10,9 @@ export function provenanceLabel(source) {
 }
 
 export function provenanceBadgeClass(source) {
-  if (source === 'api') return 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-  if (source === 'manual') return 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-  return 'bg-slate-500/10 border-slate-500/30 text-slate-400'
+  if (source === 'api') return 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400'
+  if (source === 'manual') return 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400'
+  return 'bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-500/10 dark:border-slate-500/30 dark:text-slate-400'
 }
 
 export function formatStat(value) {
@@ -43,10 +43,10 @@ export function aggregateSolvedLabel(aggregates) {
 
 export function syncStatusLabel(status) {
   switch (status) {
-    case 'ok': return { label: 'Synced', cls: 'text-emerald-400' }
-    case 'failed': return { label: 'Sync failed', cls: 'text-rose-400' }
-    case 'unsupported': return { label: 'Manual platform', cls: 'text-amber-400' }
-    default: return { label: 'Never synced', cls: 'text-slate-400' }
+    case 'ok': return { label: 'Synced', cls: 'text-emerald-700 dark:text-emerald-400' }
+    case 'failed': return { label: 'Sync failed', cls: 'text-rose-700 dark:text-rose-400' }
+    case 'unsupported': return { label: 'Manual platform', cls: 'text-amber-800 dark:text-amber-400' }
+    default: return { label: 'Never synced', cls: 'text-slate-600 dark:text-slate-400' }
   }
 }
 
