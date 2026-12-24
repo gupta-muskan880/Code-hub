@@ -42,7 +42,7 @@ const CONTENT = {
     sections: [
       {
         heading: 'Account & Session Storage',
-        body: 'Authentication uses bcrypt-hashed passwords and signed JWT tokens. Theme preferences and draft editor code are stored locally in your browser via localStorage.',
+        body: 'Authentication uses bcrypt-hashed passwords and short-lived JWT access tokens held in memory, with an HttpOnly cookie to keep you signed in. Theme preferences and draft editor code are stored locally in your browser via localStorage.',
       },
       {
         heading: 'Code & AI Requests',

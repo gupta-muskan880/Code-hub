@@ -42,7 +42,7 @@ All responses include hardened security headers:
 
 ### 7. Authentication
 - Passwords hashed with `bcryptjs` (salt rounds: 10+)
-- JWT tokens with expiration (`JWT_EXPIRES_IN`)
+- Access tokens expire after 15 minutes (`ACCESS_TOKEN_TTL`), stay in browser memory, and are rejected once their refresh session is revoked
 - `protect` middleware validates JWT on every protected route
 - Role-based access: `adminOnly` middleware for admin routes
 

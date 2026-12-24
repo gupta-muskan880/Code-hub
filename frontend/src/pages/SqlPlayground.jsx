@@ -3,6 +3,7 @@ import Editor from '@monaco-editor/react'
 import toast from 'react-hot-toast'
 import { Database, Play, Send, CheckCircle2, XCircle, Loader2, Search, History, Table2 } from 'lucide-react'
 import api from '../api'
+import { getAccessToken } from '../utils/session'
 
 export default function SqlPlayground() {
   const [problems, setProblems] = useState([])
@@ -18,7 +19,7 @@ export default function SqlPlayground() {
   const [history, setHistory] = useState([])
 
   const loadAnalytics = useCallback(() => {
-    if (!localStorage.getItem('token')) return
+    if (!getAccessToken()) return
     api.get('/api/sql/analytics/me').then((r) => setAnalytics(r.data)).catch(() => {})
     api.get('/api/sql/submissions/me').then((r) => setHistory(r.data?.submissions || [])).catch(() => {})
   }, [])
@@ -58,7 +59,7 @@ export default function SqlPlayground() {
 
   const submitQuery = async () => {
     if (!selected || submitting) return
-    if (!localStorage.getItem('token')) return toast.error('Please log in to submit SQL solutions')
+    if (!getAccessToken()) return toast.error('Please log in to submit SQL solutions')
     setSubmitting(true)
     try {
       const r = await api.post('/api/sql/submit', { problemId: selected.id, query })

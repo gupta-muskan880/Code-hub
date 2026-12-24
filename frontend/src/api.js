@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { getAccessToken, setAccessToken, refreshSession } from './utils/session'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -10,12 +11,17 @@ const api = axios.create({
   },
 })
 
-let refreshPromise = null
+export const restoreSession = () =>
+  refreshSession(() =>
+    axios
+      .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true, timeout: 8000 })
+      .then((res) => res.data)
+  )
 
 // Request Interceptor: Automatically attach token if present
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token')
+    const token = getAccessToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -36,27 +42,17 @@ api.interceptors.response.use(
     if (status === 401 && original && !original._retry && !isAuthRoute) {
       original._retry = true
       try {
-        if (!refreshPromise) {
-          refreshPromise = axios
-            .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
-            .finally(() => {
-              refreshPromise = null
-            })
-        }
-        const refreshRes = await refreshPromise
-        const newToken = refreshRes.data?.token
-        if (newToken) {
-          localStorage.setItem('token', newToken)
-          if (refreshRes.data?.user) {
-            localStorage.setItem('user', JSON.stringify(refreshRes.data.user))
-          }
-          original.headers.Authorization = `Bearer ${newToken}`
+        const data = await restoreSession()
+        if (data?.token) {
+          original.headers.Authorization = `Bearer ${data.token}`
           return api(original)
         }
-      } catch (_) {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        window.dispatchEvent(new Event('nq:auth-expired'))
+      } catch (refreshError) {
+        // A network or server hiccup is not a sign-out.
+        if (refreshError.response?.status === 401) {
+          setAccessToken(null)
+          window.dispatchEvent(new Event('nq:auth-expired'))
+        }
       }
     }
     return Promise.reject(error)

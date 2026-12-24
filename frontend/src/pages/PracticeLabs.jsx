@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { BookOpen, Calculator, CheckCircle2, XCircle, Sparkles, History } from 'lucide-react'
 import api from '../api'
+import { getAccessToken } from '../utils/session'
 
 export default function PracticeLabs() {
   const [lab, setLab] = useState('cs')
@@ -17,7 +18,7 @@ export default function PracticeLabs() {
   const [weakTopics, setWeakTopics] = useState([])
 
   const loadHistory = useCallback(() => {
-    if (!localStorage.getItem('token')) return
+    if (!getAccessToken()) return
     api.get(`/api/labs/attempts/me?lab=${lab}`).then((r) => {
       setAttempts(r.data?.attempts || [])
       setWeakTopics(r.data?.weakTopics || [])
@@ -42,7 +43,7 @@ export default function PracticeLabs() {
   }, [lab, loadHistory])
 
   const submitQuiz = async () => {
-    if (!localStorage.getItem('token')) return toast.error('Please log in to submit quizzes')
+    if (!getAccessToken()) return toast.error('Please log in to submit quizzes')
     if (Object.keys(answers).length === 0) return toast.error('Answer at least one question first')
     try {
       const url = lab === 'cs' ? '/api/labs/cs/submit' : '/api/labs/aptitude/submit'

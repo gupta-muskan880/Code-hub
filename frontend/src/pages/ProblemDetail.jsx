@@ -45,6 +45,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import Discussion from '../components/Discussion'
+import { getAccessToken } from '../utils/session'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -316,7 +317,7 @@ export default function ProblemDetail() {
   const handleSubmit = async () => {
     if (submitInFlightRef.current || submitting || running) return
     if (!code.trim()) return toast.error('Write some code first!')
-    const token = localStorage.getItem('token')
+    const token = getAccessToken()
     if (!token) return toast.error('Please log in to submit')
 
     submitInFlightRef.current = true

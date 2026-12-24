@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { Briefcase, Plus, Trash2, ExternalLink } from 'lucide-react'
 import api from '../api'
+import { getAccessToken } from '../utils/session'
 
 const STAGES = ['Saved', 'Applied', 'Assessment', 'Shortlisted', 'Interview', 'Offer', 'Rejected', 'Withdrawn']
 
@@ -20,7 +21,7 @@ export default function CareerHub() {
 
   const analyzeResume = async (e) => {
     e.preventDefault()
-    if (!localStorage.getItem('token')) return toast.error('Log in to run skill-gap analysis')
+    if (!getAccessToken()) return toast.error('Log in to run skill-gap analysis')
     if (!resumeConsent) return toast.error('Please check the consent box first')
     setAnalyzing(true)
     try {
@@ -39,7 +40,7 @@ export default function CareerHub() {
       const iRes = await api.get('/api/career/internships')
       setInternships(iRes.data?.internships || [])
     } catch {}
-    if (localStorage.getItem('token')) {
+    if (getAccessToken()) {
       try {
         const aRes = await api.get('/api/career/applications')
         setApplications(aRes.data?.applications || [])
@@ -51,7 +52,7 @@ export default function CareerHub() {
 
   const addApp = async (e) => {
     e.preventDefault()
-    if (!localStorage.getItem('token')) return toast.error('Log in to track applications')
+    if (!getAccessToken()) return toast.error('Log in to track applications')
     try {
       await api.post('/api/career/applications', { company, role, deadline, stage })
       setCompany(''); setRole(''); setDeadline('')
