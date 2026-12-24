@@ -34,7 +34,7 @@ export default function Problems() {
   useEffect(() => {
     setLoading(true)
     setError(false)
-    fetch(`${API}/problems`)
+    fetch(`${API}/problems?limit=2000`)
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(data => setProblems(Array.isArray(data) ? data : []))
       .catch(() => setError(true))
@@ -138,7 +138,7 @@ export default function Problems() {
             <p className="text-nx-text font-semibold mb-1">Could not load problems</p>
             <p className="text-nx-muted text-sm mb-4">Make sure the backend is running on port 5000</p>
             <button
-              onClick={() => { setError(false); setLoading(true); fetch(`${API}/problems`).then(r=>r.json()).then(d=>setProblems(d)).catch(()=>setError(true)).finally(()=>setLoading(false)) }}
+              onClick={() => { setError(false); setLoading(true); fetch(`${API}/problems?limit=2000`).then(r=>r.json()).then(d=>setProblems(d)).catch(()=>setError(true)).finally(()=>setLoading(false)) }}
               className="text-sm text-nx-cyan border border-nx-cyan/30 px-4 py-2 rounded-xl hover:bg-nx-cyan/10 transition-colors"
             >
               Retry

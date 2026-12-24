@@ -52,10 +52,19 @@ async function checkAndAwardBadges(userData) {
   return newBadges;
 }
 
-// GET /problems — all problems
+// GET /problems — all problems, with optional ?limit= (max 2000, or limit=all for up to 2000)
 router.get("/problems", async (req, res) => {
   try {
-    const problems = await Problem.find().select("-hiddenTestCases");
+    const MAX_LIMIT = 2000;
+    let limitParam = req.query.limit;
+    let limit;
+    if (limitParam === undefined || limitParam === "all") {
+      limit = MAX_LIMIT;
+    } else {
+      const parsed = parseInt(limitParam, 10);
+      limit = isNaN(parsed) || parsed < 1 ? 20 : Math.min(parsed, MAX_LIMIT);
+    }
+    const problems = await Problem.find().select("-hiddenTestCases").limit(limit);
     res.json(problems);
   } catch (err) {
     console.error("GET /problems error:", err.message);
