@@ -10,9 +10,9 @@ import {
 } from 'lucide-react'
 
 const DIFFICULTY_BADGE = {
-  Easy: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  Hard: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+  Easy: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/30',
+  Medium: 'text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/30',
+  Hard: 'text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/30',
 }
 
 function toSlug(title = '') {
@@ -106,7 +106,7 @@ export default function PopularProblemsSection({
 
         <Link
           to="/problems"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] transition-colors shrink-0 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] transition-colors shrink-0 self-start sm:self-auto"
         >
           <span>View All Problems</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -114,16 +114,16 @@ export default function PopularProblemsSection({
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-nq-border bg-nq-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-sm text-nq-muted">
-            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" aria-hidden="true" />
+            <AlertCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />
             <span>Could not fetch interview problems from the backend.</span>
           </div>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-nq-border bg-nq-surface text-nq-text"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Retry</span>
@@ -131,7 +131,7 @@ export default function PopularProblemsSection({
           )}
         </div>
       ) : loading ? (
-        <div className="rounded-2xl border border-nq-border bg-nq-card overflow-hidden animate-pulse" aria-busy="true">
+        <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none overflow-hidden animate-pulse" aria-busy="true">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="px-5 py-4 border-b border-nq-border last:border-b-0 flex items-center justify-between gap-4">
               <div className="h-4 w-48 rounded bg-nq-surface" />
@@ -141,13 +141,13 @@ export default function PopularProblemsSection({
           ))}
         </div>
       ) : problems.length === 0 ? (
-        <div className="rounded-2xl border border-nq-border bg-nq-card p-10 text-center">
+        <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-10 text-center">
           <Code2 className="w-8 h-8 text-nq-muted mx-auto mb-3" aria-hidden="true" />
           <p className="text-sm font-semibold text-nq-text">No problems available yet</p>
           <p className="text-xs text-nq-muted mt-1">Check back once the problem repository is populated.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-nq-border bg-nq-card overflow-hidden">
+        <div className="rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none overflow-hidden">
           {/* Desktop / Tablet Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -170,7 +170,7 @@ export default function PopularProblemsSection({
                       <td className="py-3.5 pl-5 pr-3 whitespace-nowrap">
                         {isAuthenticated ? (
                           isSolved ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>Solved</span>
                             </span>
@@ -213,7 +213,7 @@ export default function PopularProblemsSection({
                             <Link
                               key={tag}
                               to={`/problems?tag=${encodeURIComponent(tag)}`}
-                              className="text-xs px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted hover:text-nq-text transition-colors"
+                              className="text-xs px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted dark:hover:text-nq-text transition-colors"
                             >
                               {tag}
                             </Link>
@@ -233,7 +233,7 @@ export default function PopularProblemsSection({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Open ${p.title} reference on ${refLink.label}`}
-                                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-nq-accent-text hover:underline"
+                                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:underline dark:text-nq-accent-text dark:hover:text-nq-accent-text"
                               >
                                 <span>{refLink.label}</span>
                                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -287,7 +287,7 @@ export default function PopularProblemsSection({
                       <Link
                         key={tag}
                         to={`/problems?tag=${encodeURIComponent(tag)}`}
-                        className="text-[11px] px-2 py-0.5 rounded border border-nq-border bg-nq-surface text-nq-muted"
+                        className="text-[11px] px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted"
                       >
                         {tag}
                       </Link>
@@ -297,7 +297,7 @@ export default function PopularProblemsSection({
                   <div className="flex items-center justify-between pt-1 text-xs">
                     <div className="flex items-center gap-2">
                       {isAuthenticated && isSolved ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Solved</span>
                         </span>
@@ -310,7 +310,7 @@ export default function PopularProblemsSection({
                           href={refLink.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 text-[11px] text-nq-accent-text hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[11px] text-slate-600 hover:text-slate-900 hover:underline dark:text-nq-accent-text dark:hover:text-nq-accent-text"
                         >
                           <span>{refLink.label}</span>
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />

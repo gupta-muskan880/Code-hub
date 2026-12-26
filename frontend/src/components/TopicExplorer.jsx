@@ -56,14 +56,14 @@ export default function TopicExplorer({ tagCounts = {}, loading = false, error =
       {error ? (
         <div className="rounded-2xl border border-nq-border bg-nq-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-sm text-nq-muted">
-            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" aria-hidden="true" />
+            <AlertCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />
             <span>Unable to load topic counts from the server.</span>
           </div>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-nq-border bg-nq-surface text-nq-text hover:border-nq-border-strong"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:bg-nq-surface dark:text-nq-text dark:hover:border-nq-border-strong"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Retry</span>
@@ -95,10 +95,10 @@ export default function TopicExplorer({ tagCounts = {}, loading = false, error =
               <Link
                 key={topic.label}
                 to={`/problems?tag=${encodeURIComponent(topic.tag)}`}
-                className="group rounded-xl border border-nq-border bg-nq-card hover:bg-nq-card-hover hover:border-nq-border-strong p-4 transition-colors flex flex-col justify-between"
+                className="group rounded-xl border border-slate-200 bg-nq-card shadow-sm hover:bg-nq-card-hover hover:border-slate-300 dark:border-nq-border dark:shadow-none dark:hover:border-nq-border-strong p-4 transition-colors flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="w-9 h-9 rounded-lg border border-nq-border bg-nq-surface flex items-center justify-center text-nq-accent-text group-hover:border-[#22D3EE]/50 transition-colors">
+                  <div className="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 dark:border-nq-border dark:bg-nq-surface flex items-center justify-center text-nq-accent-text group-hover:border-cyan-700/50 dark:group-hover:border-[#22D3EE]/50 transition-colors">
                     <IconComp className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md border border-nq-border bg-nq-surface text-nq-text">

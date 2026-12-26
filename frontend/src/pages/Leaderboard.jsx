@@ -4,15 +4,15 @@ import api from '../api'
 import { useAuth } from '../context/AuthContext'
 
 const podiumBadgeStyle = [
-  'bg-amber-400/15 text-amber-400 border-amber-400/40',
-  'bg-slate-400/15 text-slate-300 border-slate-400/40',
-  'bg-orange-400/15 text-orange-400 border-orange-400/40',
+  'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-400/15 dark:text-amber-400 dark:border-amber-400/40',
+  'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-400/15 dark:text-slate-300 dark:border-slate-400/40',
+  'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-400/15 dark:text-orange-400 dark:border-orange-400/40',
 ]
 
 function RankMedal({ rank }) {
-  if (rank === 1) return <Crown className="w-5 h-5 text-amber-400" aria-hidden="true" />
-  if (rank === 2) return <Medal className="w-5 h-5 text-slate-300" aria-hidden="true" />
-  return <Award className="w-5 h-5 text-orange-400" aria-hidden="true" />
+  if (rank === 1) return <Crown className="w-5 h-5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+  if (rank === 2) return <Medal className="w-5 h-5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
+  return <Award className="w-5 h-5 text-orange-700 dark:text-orange-400" aria-hidden="true" />
 }
 
 export default function Leaderboard() {
@@ -97,7 +97,7 @@ export default function Leaderboard() {
 
           {!loading && error && (
             <div className="p-12 text-center">
-              <AlertCircle className="w-10 h-10 mx-auto text-rose-400 mb-3" aria-hidden="true" />
+              <AlertCircle className="w-10 h-10 mx-auto text-rose-700 dark:text-rose-400 mb-3" aria-hidden="true" />
               <p className="text-sm text-nq-muted">{error}</p>
             </div>
           )}
@@ -150,12 +150,12 @@ export default function Leaderboard() {
                   </div>
 
                   <div className="col-span-3 text-center">
-                    <span className="text-sm font-mono font-bold text-emerald-400">{leader.solved ?? 0}</span>
+                    <span className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">{leader.solved ?? 0}</span>
                   </div>
 
                   <div className="col-span-2 flex items-center justify-center gap-1">
                     <Flame
-                      className={`w-3.5 h-3.5 ${leader.streak > 0 ? 'text-amber-400' : 'text-nq-subtle'}`}
+                      className={`w-3.5 h-3.5 ${leader.streak > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-nq-subtle'}`}
                       aria-hidden="true"
                     />
                     <span className="text-xs font-mono font-bold text-nq-text">{leader.streak ?? 0}d</span>

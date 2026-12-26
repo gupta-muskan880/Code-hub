@@ -192,7 +192,7 @@ export default function AlgorithmVisualizer() {
               )}
 
               {inputError && (
-                <p className="text-[11px] text-rose-400">{inputError}</p>
+                <p className="text-[11px] text-rose-700 dark:text-rose-400">{inputError}</p>
               )}
             </div>
 
@@ -212,7 +212,7 @@ export default function AlgorithmVisualizer() {
             {/* Canvas */}
             <div className="flex-1 min-h-[300px] flex items-center justify-center py-6">
               {parsedInput === null && algorithm.inputKind !== 'graph' ? (
-                <p className="text-xs text-rose-400 text-center">
+                <p className="text-xs text-rose-700 dark:text-rose-400 text-center">
                   Invalid input — enter at least two comma-separated numbers.
                 </p>
               ) : frames.length === 0 ? (
@@ -252,7 +252,7 @@ export default function AlgorithmVisualizer() {
                 type="button"
                 onClick={playing ? controls.pause : controls.play}
                 disabled={frames.length < 2}
-                className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="px-4 py-2 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold dark:hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 {playing ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>{playing ? 'Pause' : 'Play'}</span>
@@ -287,7 +287,7 @@ export default function AlgorithmVisualizer() {
                   step={0.5}
                   value={speed}
                   onChange={(e) => controls.setSpeed(Number(e.target.value))}
-                  className="w-24 accent-[#22D3EE]"
+                  className="w-24 accent-cyan-700 dark:accent-[#22D3EE]"
                   aria-label="Playback speed"
                 />
                 <span className="text-[11px] font-mono text-nq-accent-text">{speed}x</span>
@@ -297,7 +297,7 @@ export default function AlgorithmVisualizer() {
             {/* Progress bar */}
             <div className="w-full h-1.5 rounded-full bg-nq-surface mt-4 overflow-hidden">
               <div
-                className="h-full bg-[#22D3EE] rounded-full transition-all duration-300"
+                className="h-full bg-cyan-700 dark:bg-[#22D3EE] rounded-full transition-all duration-300"
                 style={{ width: frames.length ? `${((index + 1) / frames.length) * 100}%` : '0%' }}
               />
             </div>

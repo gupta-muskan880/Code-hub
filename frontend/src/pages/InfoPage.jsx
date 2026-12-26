@@ -113,7 +113,7 @@ export default function InfoPage({ page = 'about' }) {
             </a>
             <Link
               to="/problems"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold hover:bg-[#38BDF8]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold dark:hover:bg-[#38BDF8]"
             >
               <span>Explore Practice Hub</span>
             </Link>

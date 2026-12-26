@@ -57,17 +57,17 @@ function FeedbackDashboard({ score, onRestart, dark }) {
         <div className="text-center mb-10">
           <div className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xl font-black mb-4 shadow-lg ${
             score.verdict === 'HIRE'
-              ? 'bg-emerald-500/10 border border-emerald-500/40 text-emerald-400 shadow-emerald-500/10'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400 shadow-rose-500/10'
+              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/40 dark:text-emerald-400 shadow-emerald-500/10'
+              : 'bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-400 shadow-rose-500/10'
           }`}>
-            {score.verdict === 'HIRE' ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <AlertTriangle className="w-6 h-6 text-rose-400" />}
+            {score.verdict === 'HIRE' ? <CheckCircle2 className="w-6 h-6 text-emerald-700 dark:text-emerald-400" /> : <AlertTriangle className="w-6 h-6 text-rose-700 dark:text-rose-400" />}
             <span>{score.verdict === 'HIRE' ? 'HIRE RECOMMENDATION' : 'NEEDS PRACTICE'}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black mb-2">Technical Interview Feedback Report</h1>
           <p className={`text-xs sm:text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
             Evaluated by Alex · Senior Staff Engineer (Google) · {new Date().toLocaleDateString()}
           </p>
-          <p className="text-[11px] mt-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 inline-block">
+          <p className="text-[11px] mt-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400 inline-block">
             ⚠️ Practice feedback only — not an actual hiring decision
           </p>
         </div>
@@ -112,9 +112,9 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           {/* 3 Pillars */}
           <div className="space-y-4">
             {[
-              { label: 'Technical Execution', val: score.technical, bar: 'bg-cyan-400', txt: 'text-cyan-400', feedback: score.technicalFeedback },
-              { label: 'Communication Clarity', val: score.communication, bar: 'bg-purple-400', txt: 'text-purple-400', feedback: score.communicationFeedback },
-              { label: 'Logical Decomposition', val: score.logical, bar: 'bg-emerald-400', txt: 'text-emerald-400', feedback: score.logicalFeedback },
+              { label: 'Technical Execution', val: score.technical, bar: 'bg-cyan-700 dark:bg-cyan-400', txt: 'text-cyan-700 dark:text-cyan-400', feedback: score.technicalFeedback },
+              { label: 'Communication Clarity', val: score.communication, bar: 'bg-purple-700 dark:bg-purple-400', txt: 'text-purple-700 dark:text-purple-400', feedback: score.communicationFeedback },
+              { label: 'Logical Decomposition', val: score.logical, bar: 'bg-emerald-700 dark:bg-emerald-400', txt: 'text-emerald-700 dark:text-emerald-400', feedback: score.logicalFeedback },
             ].map(p => (
               <div key={p.label} className={`p-5 rounded-3xl border shadow-sm ${
                 dark ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200'
@@ -137,14 +137,14 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           <div className={`p-6 rounded-3xl border shadow-sm ${
             dark ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200'
           }`}>
-            <h2 className="font-bold text-sm mb-4 text-emerald-400 flex items-center gap-2">
+            <h2 className="font-bold text-sm mb-4 text-emerald-800 dark:text-emerald-400 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>Key Strengths</span>
             </h2>
             <div className="space-y-3">
               {score.strengths.map((s, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <span className="w-5 h-5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center justify-center text-xs flex-shrink-0 mt-0.5">✓</span>
+                  <span className="w-5 h-5 bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30 rounded-full flex items-center justify-center text-xs flex-shrink-0 mt-0.5">✓</span>
                   <p className={`text-xs leading-relaxed ${dark ? 'text-slate-300' : 'text-slate-700'}`}>{s}</p>
                 </div>
               ))}
@@ -153,14 +153,14 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           <div className={`p-6 rounded-3xl border shadow-sm ${
             dark ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200'
           }`}>
-            <h2 className="font-bold text-sm mb-4 text-amber-400 flex items-center gap-2">
+            <h2 className="font-bold text-sm mb-4 text-amber-800 dark:text-amber-400 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4" />
               <span>Improvement Areas</span>
             </h2>
             <div className="space-y-3">
               {score.improvements.map((s, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <span className="w-5 h-5 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">{i + 1}</span>
+                  <span className="w-5 h-5 bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">{i + 1}</span>
                   <p className={`text-xs leading-relaxed ${dark ? 'text-slate-300' : 'text-slate-700'}`}>{s}</p>
                 </div>
               ))}
@@ -192,11 +192,11 @@ function FeedbackDashboard({ score, onRestart, dark }) {
                     <td className="py-3 pr-4 text-slate-400 font-mono text-xs">{ec.example}</td>
                     <td className="py-3">
                       {ec.handled ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30">
                           <Check className="w-3 h-3" /> Handled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30">
                           <X className="w-3 h-3" /> Missed
                         </span>
                       )}
@@ -235,7 +235,7 @@ function FeedbackDashboard({ score, onRestart, dark }) {
           <div className={`mt-6 rounded-3xl border p-6 ${
             dark ? 'bg-slate-900 border-cyan-500/30' : 'bg-white border-slate-300 shadow-lg'
           }`}>
-            <h2 className="font-bold text-sm mb-3 flex items-center gap-2 text-emerald-400">
+            <h2 className="font-bold text-sm mb-3 flex items-center gap-2 text-emerald-800 dark:text-emerald-400">
               <Code2 className="w-4 h-4" />
               <span>Reference Approach Guidance</span>
             </h2>
@@ -395,7 +395,7 @@ export default function Interview() {
       <div className="flex gap-3">
         <button
           onClick={() => { setFeedbackError(null); setStarted(false); setHistory([]) }}
-          className="px-6 py-2.5 rounded-xl bg-[#22D3EE] text-[#0B1017] font-bold text-sm"
+          className="px-6 py-2.5 rounded-xl bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] font-bold text-sm"
         >
           Start New Session
         </button>
@@ -455,7 +455,7 @@ export default function Interview() {
           <div>
             <p className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
               <span>Alex</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">Google Staff AI</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20">Google Staff AI</span>
             </p>
             <p className={`text-[11px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
               {problem ? `${problem.title} · ${problem.difficulty}` : 'General DSA & Algorithmic Design'}
@@ -657,12 +657,12 @@ export default function Interview() {
                   {Object.keys(STARTER).map(l => <option key={l}>{l}</option>)}
                 </select>
                 {!codeApproved && (
-                  <span className="text-[11px] font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-400 dark:bg-amber-400/10 dark:border-amber-400/30 px-2.5 py-0.5 rounded-full">
                     Explain approach to Alex first
                   </span>
                 )}
                 {codeApproved && (
-                  <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
                     <Check className="w-3 h-3" />
                     <span>Approach approved — code solution</span>
                   </span>

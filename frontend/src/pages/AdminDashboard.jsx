@@ -85,7 +85,7 @@ export default function AdminDashboard() {
     return (
       <div className="min-h-screen pt-24 pb-16 px-4 bg-nq-bg text-nq-text flex items-center justify-center">
         <div className="max-w-md w-full p-8 rounded-2xl border border-nq-border bg-nq-surface text-center">
-          <Lock className="w-10 h-10 text-amber-400 mx-auto mb-3" />
+          <Lock className="w-10 h-10 text-amber-700 dark:text-amber-400 mx-auto mb-3" />
           <h1 className="text-xl font-bold mb-2">Administrator Access Required</h1>
           <p className="text-sm text-nq-muted">
             This console is restricted by server-side RBAC to accounts with the <code className="px-1.5 py-0.5 rounded bg-nq-bg border border-nq-border">admin</code> role.
@@ -126,7 +126,7 @@ export default function AdminDashboard() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors ${
-                  active ? 'bg-nq-accent text-slate-950 font-semibold' : 'bg-nq-surface text-nq-muted border border-nq-border hover:text-nq-text'
+                  active ? 'bg-nq-accent text-white dark:text-slate-950 font-semibold' : 'bg-nq-surface text-nq-muted border border-nq-border hover:text-nq-text'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
         </div>
 
         {error && (
-          <div className="p-4 mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-sm">{error}</div>
+          <div className="p-4 mb-6 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 text-sm">{error}</div>
         )}
 
         {tab === 'overview' && overview && (
@@ -181,7 +181,7 @@ export default function AdminDashboard() {
                     <span
                       key={k}
                       className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
-                        ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' : 'border-nq-border bg-nq-bg text-nq-muted'
+                        ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-nq-border bg-nq-bg text-nq-muted'
                       }`}
                     >
                       {k}: {ok ? 'configured' : 'unset'}
@@ -238,9 +238,9 @@ export default function AdminDashboard() {
                   <div className="text-xs text-nq-muted mt-0.5">Reason: {iss.reason} · Occurrences: {iss.occurrences}</div>
                 </div>
                 {iss.resolved ? (
-                  <span className="text-xs text-emerald-400 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Resolved</span>
+                  <span className="text-xs text-emerald-800 dark:text-emerald-400 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Resolved</span>
                 ) : (
-                  <button onClick={() => resolveIssue(iss.problemId)} className="text-xs px-3 py-1.5 rounded-lg bg-nq-accent text-slate-950 font-semibold">
+                  <button onClick={() => resolveIssue(iss.problemId)} className="text-xs px-3 py-1.5 rounded-lg bg-nq-accent text-white dark:text-slate-950 font-semibold">
                     Mark Resolved
                   </button>
                 )}
@@ -260,7 +260,7 @@ export default function AdminDashboard() {
                   <div className="text-xs text-nq-muted">{r.reason} · Status: {r.status}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => updateReport(r._id, 'resolved')} className="text-xs px-2.5 py-1 rounded border border-emerald-500/40 text-emerald-400">Resolve</button>
+                  <button onClick={() => updateReport(r._id, 'resolved')} className="text-xs px-2.5 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-800 dark:bg-transparent dark:border-emerald-500/40 dark:text-emerald-400">Resolve</button>
                   <button onClick={() => updateReport(r._id, 'dismissed')} className="text-xs px-2.5 py-1 rounded border border-nq-border text-nq-muted">Dismiss</button>
                 </div>
               </div>

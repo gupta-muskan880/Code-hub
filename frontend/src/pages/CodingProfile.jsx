@@ -111,7 +111,7 @@ function ConnectModal({ platform, onClose, onConnect }) {
           <button
             onClick={connect}
             disabled={busy}
-            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
             Connect
@@ -164,7 +164,7 @@ function ManualStatsModal({ connection, onClose, onSave }) {
       <div className="w-full max-w-md rounded-2xl border border-nq-border bg-nq-card p-6 space-y-4">
         <div>
           <h2 className="text-sm font-bold text-nq-text">Manual statistics — {connection.platform}</h2>
-          <p className="text-[11px] text-amber-400 mt-1">
+          <p className="text-[11px] text-amber-800 dark:text-amber-400 mt-1">
             These values are user-entered and are displayed with a “Manual entry” badge. Leave a field empty to mark it unavailable.
           </p>
         </div>
@@ -186,7 +186,7 @@ function ManualStatsModal({ connection, onClose, onSave }) {
           <button
             onClick={save}
             disabled={busy}
-            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
             Save statistics
@@ -357,7 +357,7 @@ export default function CodingProfile() {
           </div>
           <button
             onClick={loadData}
-            className="px-4 py-2.5 rounded-lg text-xs font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Refresh</span>
@@ -371,7 +371,7 @@ export default function CodingProfile() {
         )}
 
         {loadError && !loading && (
-          <div className="mb-8 flex items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
+          <div className="mb-8 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 p-4 text-xs dark:text-rose-300">
             <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
             <button onClick={loadData} className="ml-auto underline underline-offset-2">Retry</button>
@@ -386,7 +386,7 @@ export default function CodingProfile() {
                 const Icon = PLATFORM_ICONS[platform.id]
                 const conn = connectionByPlatform[platform.id]
                 return (
-                  <div key={platform.id} className="p-5 rounded-2xl border border-nq-border bg-nq-card flex flex-col gap-3">
+                  <div key={platform.id} className="p-5 rounded-2xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
                         <span className="w-10 h-10 rounded-xl bg-nq-accent-soft border border-nq-border flex items-center justify-center text-nq-accent-text">
@@ -400,9 +400,9 @@ export default function CodingProfile() {
                         </div>
                       </div>
                       {conn ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">Connected</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400">Connected</span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/10 border border-slate-500/30 text-slate-400">Not connected</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 dark:bg-slate-500/10 dark:border-slate-500/30 dark:text-slate-400">Not connected</span>
                       )}
                     </div>
 
@@ -418,7 +418,7 @@ export default function CodingProfile() {
                             <button
                               onClick={() => syncConnection(platform.id)}
                               disabled={syncingPlatform === platform.id}
-                              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-nq-border bg-nq-surface text-nq-muted hover:text-nq-text inline-flex items-center gap-1.5 disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted dark:hover:text-nq-text inline-flex items-center gap-1.5 disabled:opacity-50"
                             >
                               {syncingPlatform === platform.id
                                 ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -428,14 +428,14 @@ export default function CodingProfile() {
                           )}
                           <button
                             onClick={() => setManualTarget(conn)}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-nq-border bg-nq-surface text-nq-muted hover:text-nq-text inline-flex items-center gap-1.5"
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:bg-nq-surface dark:text-nq-muted dark:hover:text-nq-text inline-flex items-center gap-1.5"
                           >
                             <Pencil className="w-3 h-3" aria-hidden="true" />
                             <span>{platform.apiEnabled ? 'Edit stats' : 'Edit manual stats'}</span>
                           </button>
                           <button
                             onClick={() => disconnect(platform.id)}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1.5"
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20 inline-flex items-center gap-1.5"
                           >
                             <Trash2 className="w-3 h-3" aria-hidden="true" />
                             <span>Disconnect</span>
@@ -489,7 +489,7 @@ export default function CodingProfile() {
                       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-mono font-extrabold text-2xl text-nq-accent-text">{agg.value}</span>
                         <span className="text-nq-muted">problems solved across {agg.reportedPlatforms} reporting platform(s)</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 font-semibold">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400 font-semibold">
                           {agg.isUniqueTotal ? 'Unique total' : 'Not deduplicated across platforms'}
                         </span>
                       </div>
@@ -512,7 +512,7 @@ export default function CodingProfile() {
                             </div>
                             <div className="w-full h-2 rounded-full bg-nq-surface overflow-hidden">
                               <div
-                                className="h-full bg-[#22D3EE] rounded-full transition-all duration-500"
+                                className="h-full bg-cyan-700 dark:bg-[#22D3EE] rounded-full transition-all duration-500"
                                 style={{ width: hasNumber ? `${Math.max(4, (solved / maxSolved) * 100)}%` : '0%' }}
                               />
                             </div>
@@ -568,7 +568,7 @@ export default function CodingProfile() {
                           {sync.label} · {formatSyncTime(p.lastSyncAt)}
                         </p>
                         {p.lastSyncError && (
-                          <p className="text-[10px] text-rose-400 flex items-start gap-1">
+                          <p className="text-[10px] text-rose-700 dark:text-rose-400 flex items-start gap-1">
                             <XCircle className="w-3 h-3 shrink-0 mt-px" aria-hidden="true" />
                             <span>{p.lastSyncError}</span>
                           </p>
@@ -598,7 +598,7 @@ export default function CodingProfile() {
                       <button
                         onClick={() => saveSharing(true)}
                         disabled={shareBusy}
-                        className="flex-1 px-3 py-2 rounded-lg text-[11px] font-bold bg-[#22D3EE] text-[#0B1017] hover:bg-[#38BDF8] disabled:opacity-50"
+                        className="flex-1 px-3 py-2 rounded-lg text-[11px] font-bold bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] dark:hover:bg-[#38BDF8] disabled:opacity-50"
                       >
                         Enable sharing
                       </button>
@@ -611,7 +611,7 @@ export default function CodingProfile() {
                       </button>
                     </div>
                     {analytics.consent?.publicProfileEnabled && (
-                      <p className="text-[11px] text-emerald-400">
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
                         Sharing is enabled at{' '}
                         <Link to={`/profile/public/${analytics.consent.publicHandle}`} className="underline underline-offset-2 font-mono">
                           /profile/public/{analytics.consent.publicHandle}
@@ -664,7 +664,7 @@ export function PublicCodingProfile() {
         {state === 'loading' && <div className="nq-skeleton h-40 rounded-2xl" />}
         {state === 'missing' && (
           <div className="rounded-2xl border border-nq-border bg-nq-card p-8 text-center">
-            <AlertTriangle className="w-10 h-10 mx-auto text-amber-400 mb-3" aria-hidden="true" />
+            <AlertTriangle className="w-10 h-10 mx-auto text-amber-700 dark:text-amber-400 mb-3" aria-hidden="true" />
             <p className="text-sm font-bold">Profile not found</p>
             <p className="text-xs text-nq-muted mt-1">This handle does not exist or sharing is disabled{params.toString() ? '' : '.'}</p>
           </div>
@@ -672,7 +672,7 @@ export function PublicCodingProfile() {
         {state === 'ready' && (
           <>
             <div className="flex items-center gap-4">
-              <span className="w-14 h-14 rounded-2xl bg-[#22D3EE] text-[#0B1017] flex items-center justify-center font-extrabold text-2xl">
+              <span className="w-14 h-14 rounded-2xl bg-cyan-700 text-white dark:bg-[#22D3EE] dark:text-[#0B1017] flex items-center justify-center font-extrabold text-2xl">
                 {data.username?.[0]?.toUpperCase() || 'D'}
               </span>
               <div>

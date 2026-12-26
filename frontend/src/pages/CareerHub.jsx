@@ -86,19 +86,19 @@ export default function CareerHub() {
       <div className="max-w-7xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-extrabold flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-[#22D3EE]" /> Career Hub & Application Tracker
+            <Briefcase className="w-6 h-6 text-cyan-700 dark:text-[#22D3EE]" /> Career Hub & Application Tracker
           </h1>
           <p className="text-xs text-nq-muted mt-1">No fabricated internships — listings are admin-curated official opportunities. Track your personal applications below.</p>
         </div>
 
-        <form onSubmit={addApp} className="p-4 rounded-xl border border-nq-border bg-nq-card grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-          <input required value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" className="rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs" />
-          <input required value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role (e.g. SWE Intern)" className="rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs" />
-          <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs" />
-          <select value={stage} onChange={(e) => setStage(e.target.value)} className="rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs">
+        <form onSubmit={addApp} className="p-4 rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <input required value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" className="rounded-lg bg-nq-bg border border-slate-300 dark:border-nq-border px-3 py-2 text-xs" />
+          <input required value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role (e.g. SWE Intern)" className="rounded-lg bg-nq-bg border border-slate-300 dark:border-nq-border px-3 py-2 text-xs" />
+          <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="rounded-lg bg-nq-bg border border-slate-300 dark:border-nq-border px-3 py-2 text-xs" />
+          <select value={stage} onChange={(e) => setStage(e.target.value)} className="rounded-lg bg-nq-bg border border-slate-300 dark:border-nq-border px-3 py-2 text-xs">
             {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold inline-flex items-center justify-center gap-1">
+          <button type="submit" className="px-4 py-2 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold inline-flex items-center justify-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Track
           </button>
         </form>
@@ -107,19 +107,19 @@ export default function CareerHub() {
           {STAGES.map((s) => {
             const items = applications.filter((a) => a.stage === s)
             return (
-              <div key={s} className="rounded-xl border border-nq-border bg-nq-card p-3 space-y-2 min-h-[140px]">
+              <div key={s} className="rounded-xl border border-slate-200 bg-nq-card shadow-sm dark:border-nq-border dark:shadow-none p-3 space-y-2 min-h-[140px]">
                 <div className="flex items-center justify-between text-xs font-bold border-b border-nq-border pb-1.5">
                   <span>{s}</span>
                   <span className="text-nq-muted font-mono">{items.length}</span>
                 </div>
                 {items.map((a) => (
-                  <div key={a._id} className="rounded-lg bg-nq-bg border border-nq-border p-2.5 space-y-1.5 text-xs">
+                  <div key={a._id} className="rounded-lg bg-nq-bg border border-slate-200 dark:border-nq-border p-2.5 space-y-1.5 text-xs">
                     <div className="font-bold flex justify-between items-start gap-1">
                       <span>{a.company}</span>
-                      <button onClick={() => removeApp(a._id)} className="text-slate-500 hover:text-rose-400"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => removeApp(a._id)} className="text-slate-600 hover:text-rose-700 dark:text-slate-500 dark:hover:text-rose-400"><Trash2 className="w-3 h-3" /></button>
                     </div>
                     <div className="text-nq-muted">{a.role}</div>
-                    {a.deadline && <div className="text-[10px] text-amber-300">Due: {a.deadline}</div>}
+                    {a.deadline && <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">Due: {a.deadline}</div>}
                     <select value={a.stage} onChange={(e) => moveStage(a._id, e.target.value)} className="w-full rounded bg-nq-card border border-nq-border px-2 py-1 text-[11px]">
                       {STAGES.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                     </select>
@@ -142,7 +142,7 @@ export default function CareerHub() {
                     <div className="font-bold">{it.company} — {it.role}</div>
                     <div className="text-nq-muted">{it.location} · {it.stipend} · {it.source}</div>
                   </div>
-                  <a href={it.applyUrl} target="_blank" rel="noreferrer" className="text-[#22D3EE] font-semibold inline-flex items-center gap-1">
+                  <a href={it.applyUrl} target="_blank" rel="noreferrer" className="text-cyan-700 dark:text-[#22D3EE] font-semibold inline-flex items-center gap-1">
                     Apply <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -177,10 +177,10 @@ export default function CareerHub() {
               className="w-full rounded-lg bg-nq-bg border border-nq-border px-3 py-2 text-xs"
             />
             <div className="flex gap-2">
-              <button disabled={analyzing} type="submit" className="px-4 py-2 rounded-lg bg-[#22D3EE] text-[#0B1017] text-xs font-bold">
+              <button disabled={analyzing} type="submit" className="px-4 py-2 rounded-lg bg-cyan-700 text-white hover:bg-cyan-800 dark:bg-[#22D3EE] dark:text-[#0B1017] text-xs font-bold">
                 {analyzing ? 'Analyzing…' : 'Analyze Skill Gaps'}
               </button>
-              <button type="button" onClick={() => { setResumeText(''); setResumeResult(null) }} className="px-3 py-2 rounded-lg border border-nq-border text-xs text-nq-muted">
+              <button type="button" onClick={() => { setResumeText(''); setResumeResult(null) }} className="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-nq-border dark:text-nq-muted text-xs">
                 Clear Text
               </button>
             </div>
@@ -189,11 +189,11 @@ export default function CareerHub() {
             <div className="p-4 rounded-lg bg-nq-bg border border-nq-border space-y-3 text-xs">
               <div className="font-bold">Target Keyword Coverage: {resumeResult.keywordCoveragePercent}% ({resumeResult.targetRole})</div>
               <div>
-                <span className="text-emerald-400 font-semibold">Detected Skills:</span>{' '}
+                <span className="text-emerald-800 dark:text-emerald-400 font-semibold">Detected Skills:</span>{' '}
                 {resumeResult.extractedSkills?.length ? resumeResult.extractedSkills.join(', ') : 'None matched yet'}
               </div>
               <div>
-                <span className="text-amber-400 font-semibold">Missing Target Skills:</span>{' '}
+                <span className="text-amber-800 dark:text-amber-400 font-semibold">Missing Target Skills:</span>{' '}
                 {resumeResult.missingSkills?.length
                   ? resumeResult.missingSkills.map((m) => m.skill).join(', ')
                   : 'All target skills matched!'}

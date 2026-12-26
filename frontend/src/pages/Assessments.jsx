@@ -99,7 +99,7 @@ export default function Assessments() {
               <p className="text-xs text-nq-muted">Question {idx + 1} of {active.questions.length} · Section: {q.section.toUpperCase()}</p>
             </div>
             <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-sm ${
-              remaining < 60 ? 'border-rose-500/40 bg-rose-500/10 text-rose-400' : 'border-nq-border bg-nq-bg'
+              remaining < 60 ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-400' : 'border-nq-border bg-nq-bg'
             }`}>
               <Clock className="w-4 h-4" />
               {fmt(remaining)}
@@ -136,7 +136,7 @@ export default function Assessments() {
                       Next
                     </button>
                   )}
-                  <button disabled={busy} onClick={() => submitAttempt(false)} className="px-5 py-2 rounded-lg bg-nq-accent text-slate-950 text-sm font-semibold">
+                  <button disabled={busy} onClick={() => submitAttempt(false)} className="px-5 py-2 rounded-lg bg-nq-accent text-white dark:text-slate-950 text-sm font-semibold">
                     Submit Test
                   </button>
                 </div>
@@ -156,7 +156,7 @@ export default function Assessments() {
                         i === idx
                           ? 'border-nq-accent ring-1 ring-nq-accent'
                           : answered
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-400'
                           : 'bg-nq-bg border-nq-border text-nq-muted'
                       }`}
                     >
@@ -204,7 +204,7 @@ export default function Assessments() {
               {(result.questions || []).map((q, i) => (
                 <div key={q.questionId} className="p-3 rounded-lg bg-nq-bg border border-nq-border text-xs">
                   <div className="flex items-start gap-2">
-                    {q.isCorrect ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />}
+                    {q.isCorrect ? <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />}
                     <div>
                       <p className="font-medium text-nq-text">{i + 1}. {q.prompt}</p>
                       <p className="text-nq-muted mt-1">Correct: {q.options[q.correctIndex]} — {q.explanation}</p>
@@ -232,7 +232,7 @@ export default function Assessments() {
               <button
                 disabled={busy}
                 onClick={() => startTest(t.id)}
-                className="w-full py-2.5 rounded-xl bg-nq-accent text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90"
+                className="w-full py-2.5 rounded-xl bg-nq-accent text-white dark:text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90"
               >
                 <Play className="w-4 h-4" />
                 Start Mock Test

@@ -43,7 +43,7 @@ export default function Footer() {
             <Link to="/" className="inline-flex items-center">
               <NexQodeLogo size="md" />
             </Link>
-            <p className="text-sm leading-relaxed max-w-xs text-slate-300">
+            <p className="text-sm leading-relaxed max-w-xs text-slate-600 dark:text-slate-300">
               Structured DSA practice, multi-language execution, and adaptive AI technical interviews built for focused software engineers.
             </p>
             <a
@@ -60,7 +60,7 @@ export default function Footer() {
 
           {/* Product */}
           <div className="lg:col-span-3 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-white">Product</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Product</h2>
             <ul className="space-y-2.5 text-sm">
               {productLinks.map((item) => (
                 <li key={item.to}>
@@ -74,7 +74,7 @@ export default function Footer() {
 
           {/* Resources */}
           <div className="lg:col-span-3 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-white">Resources</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Resources</h2>
             <ul className="space-y-2.5 text-sm">
               {resourceLinks.map((item) => (
                 <li key={item.to}>
@@ -88,7 +88,7 @@ export default function Footer() {
 
           {/* Company & Legal */}
           <div className="lg:col-span-2 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-white">Company</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Company</h2>
             <ul className="space-y-2.5 text-sm">
               {companyLinks.map((item) => (
                 <li key={item.to}>
