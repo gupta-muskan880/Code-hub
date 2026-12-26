@@ -45,4 +45,22 @@ const providerLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { authLimiter, aiLimiter, executeLimiter, generalLimiter, providerLimiter };
+// 10 requests per 15 minutes — for sensitive auth recovery / mutation endpoints
+const authRecoveryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: { success: false, message: 'Too many requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// 60 requests per 15 minutes — for /auth/refresh
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { success: false, message: 'Too many refresh requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { authLimiter, authRecoveryLimiter, refreshLimiter, aiLimiter, executeLimiter, generalLimiter, providerLimiter };

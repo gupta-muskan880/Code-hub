@@ -1,14 +1,17 @@
 name: NexQode CI
 
+permissions:
+  contents: read
+
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**', 'integration/**', 'chore/**', 'fix/**', 'security/**']
   pull_request:
     branches: [main]
 
 jobs:
   backend:
-    name: Backend Tests
+    name: Backend Lint, Tests & Audit
     runs-on: ubuntu-latest
     services:
       mongo:
@@ -25,6 +28,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
         env:
           NODE_ENV: test
@@ -33,10 +37,10 @@ jobs:
       - run: npm run test:mongo
         env:
           MONGO_TEST_URI: mongodb://127.0.0.1:27017/nq_session_test
-      - run: npm audit --audit-level=high || true
+      - run: npm audit --audit-level=high
 
   frontend:
-    name: Frontend Tests & Build
+    name: Frontend Lint, Tests, Build & Audit
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -49,9 +53,38 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: npm audit --audit-level=high || true
+      - run: npm audit --audit-level=high
+
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: CodeQL Security Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
 
   verify-pilot-multilang:
     name: Verify 25 Pilot Problems (JS, Python, Java, C++17)

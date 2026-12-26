@@ -11,7 +11,7 @@ const Problem = require('./models/Problem');
 const { sanitizeProblem } = require('./utils/sanitize');
 const errorHandler = require('./middleware/errorHandler');
 const requestIdMiddleware = require('./middleware/requestId');
-const { authLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
+const { authLimiter, authRecoveryLimiter, refreshLimiter, aiLimiter, executeLimiter, generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 const frontendDistPath = path.join(__dirname, '..', 'frontend', 'dist');
@@ -45,7 +45,7 @@ app.use(requestIdMiddleware);
 // Strict CORS
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',')
+    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
     : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5000'],
   credentials: true,
 }));
@@ -120,9 +120,17 @@ const interviewsRouter = require('./routes/interviews');
 // Auth-specific rate limiters applied to individual endpoints
 app.use('/login', authLimiter);
 app.use('/signup', authLimiter);
+app.use('/auth/forgot-password', authRecoveryLimiter);
+app.use('/auth/reset-password', authRecoveryLimiter);
+app.use('/auth/request-verification', authRecoveryLimiter);
+app.use('/auth/change-password', authRecoveryLimiter);
+app.use('/auth/account', authRecoveryLimiter);
+app.use('/auth/refresh', refreshLimiter);
 
 // AI and execute specific limiters
 app.use('/ai', aiLimiter);
+app.use('/api/career/resume-analyze', aiLimiter);
+app.use('/api/v1/career/resume-analyze', aiLimiter);
 app.use('/api/execute', executeLimiter);
 app.use('/execute', executeLimiter);
 app.use('/api/v1/execute', executeLimiter);

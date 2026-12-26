@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { safeExternalUrl } from '../utils/url'
 import {
   Code2,
   Trophy,
@@ -408,11 +409,15 @@ export default function CodingProfile() {
 
                     {conn ? (
                       <>
-                        <a href={conn.profileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-mono text-nq-accent-text hover:underline truncate">
-                          <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{conn.handle}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        </a>
+                        {safeExternalUrl(conn.profileUrl) ? (
+                          <a href={safeExternalUrl(conn.profileUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-mono text-nq-accent-text hover:underline truncate">
+                            <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{conn.handle}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="text-xs font-mono text-nq-muted truncate">{conn.handle}</span>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           {platform.apiEnabled && (
                             <button
@@ -691,9 +696,13 @@ export function PublicCodingProfile() {
                       </span>
                     )}
                   </div>
-                  <a href={p.profileUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-nq-accent-text hover:underline truncate block">
-                    {p.handle}
-                  </a>
+                  {safeExternalUrl(p.profileUrl) ? (
+                    <a href={safeExternalUrl(p.profileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-nq-accent-text hover:underline truncate block">
+                      {p.handle}
+                    </a>
+                  ) : (
+                    <span className="text-xs font-mono text-nq-muted truncate block">{p.handle}</span>
+                  )}
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                     {[['Solved', formatStat(p.stats?.solvedTotal)], ['Easy', formatStat(p.stats?.easy)], ['Medium', formatStat(p.stats?.medium)], ['Hard', formatStat(p.stats?.hard)], ['Rating', formatStat(p.stats?.rating)], ['Repos', formatStat(p.stats?.repos)]].map(([l, v]) => (
                       <div key={l} className="flex justify-between"><dt className="text-nq-muted">{l}</dt><dd className="font-mono">{v}</dd></div>

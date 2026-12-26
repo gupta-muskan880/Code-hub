@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { Briefcase, Plus, Trash2, ExternalLink } from 'lucide-react'
 import api from '../api'
 import { getAccessToken } from '../utils/session'
+import { safeExternalUrl } from '../utils/url'
 
 const STAGES = ['Saved', 'Applied', 'Assessment', 'Shortlisted', 'Interview', 'Offer', 'Rejected', 'Withdrawn']
 
@@ -142,9 +143,11 @@ export default function CareerHub() {
                     <div className="font-bold">{it.company} — {it.role}</div>
                     <div className="text-nq-muted">{it.location} · {it.stipend} · {it.source}</div>
                   </div>
-                  <a href={it.applyUrl} target="_blank" rel="noreferrer" className="text-cyan-700 dark:text-[#22D3EE] font-semibold inline-flex items-center gap-1">
-                    Apply <ExternalLink className="w-3 h-3" />
-                  </a>
+                  {safeExternalUrl(it.applyUrl) ? (
+                    <a href={safeExternalUrl(it.applyUrl)} target="_blank" rel="noopener noreferrer" className="text-cyan-700 dark:text-[#22D3EE] font-semibold inline-flex items-center gap-1">
+                      Apply <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : null}
                 </div>
               ))}
             </div>

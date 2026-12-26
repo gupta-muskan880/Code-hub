@@ -110,7 +110,7 @@ router.get('/submissions/me', protect, async (req, res) => {
       });
     res.json(subs);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Failed to load submissions' });
   }
 });
 
@@ -136,7 +136,7 @@ router.get('/submissions/problem/:problemId', protect, async (req, res) => {
       .slice(0, 10);
     res.json(subs);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Failed to load problem submissions' });
   }
 });
 
@@ -292,7 +292,7 @@ router.get('/analytics', protect, async (req, res) => {
       statusBreakdown,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Failed to compute analytics' });
   }
 });
 
@@ -340,7 +340,7 @@ router.get('/leaderboard', async (req, res) => {
     }));
     res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Failed to load leaderboard' });
   }
 });
 
@@ -376,7 +376,7 @@ router.post('/message', protect, async (req, res) => {
     saveFallbackStore();
     res.status(201).json(newMsg);
   } catch (err) {
-    res.status(500).json({ message: 'Failed to send message', error: err.message });
+    res.status(500).json({ message: 'Failed to send message' });
   }
 });
 
@@ -465,11 +465,13 @@ router.get('/message/:problemId', async (req, res) => {
   try {
     const { problemId } = req.params;
     if (isDBConnected() && mongoose.Types.ObjectId.isValid(problemId)) {
-      const messages = await Message.find({ problemId }).sort({ createdAt: 1 });
+      const messages = await Message.find({ problemId }).sort({ createdAt: 1 }).limit(200);
       return res.json(messages);
     }
     const store = getFallbackStore();
-    const messages = (store.messages || []).filter(m => m.problemId?.toString() === problemId.toString());
+    const messages = (store.messages || [])
+      .filter(m => m.problemId?.toString() === problemId.toString())
+      .slice(-200);
     res.json(messages);
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch messages' });

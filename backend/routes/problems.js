@@ -1,11 +1,28 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
+const { z } = require('zod');
 
 const Problem = require('../models/Problem');
 const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { protect, adminOnly } = require('./auth');
 const { sanitizeProblem, escapeRegex, isValidObjectId } = require('../utils/sanitize');
+
+const createProblemSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  description: z.string().trim().min(5).max(15000),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']),
+  tags: z.array(z.string().trim().max(60)).max(15).optional().default([]),
+  source: z.string().trim().max(60).optional().default('NexQode'),
+  constraints: z.string().max(4000).optional(),
+  timeComplexity: z.string().max(60).optional(),
+  spaceComplexity: z.string().max(60).optional(),
+  examples: z.array(z.any()).max(20).optional(),
+  sampleTestCases: z.array(z.any()).max(20).optional(),
+  hiddenTestCases: z.array(z.any()).max(100).optional(),
+  testCases: z.array(z.any()).max(100).optional(),
+  starterCode: z.record(z.string(), z.string().max(10000)).optional(),
+}).strict();
 
 // ── GET /problems — paginated list ────────────────────────────────────────────
 router.get('/', async (req, res) => {
@@ -48,7 +65,7 @@ router.get('/', async (req, res) => {
     const paged = result.slice(skip, skip + limitNum).map(sanitizeProblem);
     res.json({ problems: paged, total, page: pageNum, pages: Math.ceil(total / limitNum) });
   } catch (err) {
-    res.status(500).json({ error: 'Error fetching problems', details: err.message });
+    res.status(500).json({ error: 'Error fetching problems' });
   }
 });
 
@@ -114,7 +131,7 @@ router.get('/summary', async (req, res) => {
 
     res.json({ total: list.length, difficultyCounts, tagCounts, sourceCounts, popularProblems: picked });
   } catch (err) {
-    res.status(500).json({ error: 'Error building problem summary', details: err.message });
+    res.status(500).json({ error: 'Error building problem summary' });
   }
 });
 
@@ -179,13 +196,25 @@ router.get('/:id', async (req, res) => {
 // ── POST /problems — admin only create ────────────────────────────────────────
 router.post('/', protect, adminOnly, async (req, res) => {
   try {
+    if (isProdFallbackBlocked()) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const parsed = createProblemSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const issues = parsed.error.issues || parsed.error.errors || [];
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: issues.map((e) => ({ field: (e.path || []).join('.'), message: e.message })),
+      });
+    }
+    const data = parsed.data;
     if (isDBConnected()) {
-      const problem = new Problem(req.body);
+      const problem = new Problem(data);
       await problem.save();
       return res.status(201).json(sanitizeProblem(problem));
     }
     const store = getFallbackStore();
-    const newProb = { ...req.body, _id: 'prob_' + (store.problems.length + 1), createdAt: new Date().toISOString() };
+    const newProb = { ...data, _id: 'prob_' + (store.problems.length + 1), createdAt: new Date().toISOString() };
     store.problems.push(newProb);
     saveFallbackStore();
     res.status(201).json(sanitizeProblem(newProb));

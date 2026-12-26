@@ -65,7 +65,14 @@ router.post('/', async (req, res) => {
       codeSnapshot: String(codeSnapshot || '').slice(0, 20000),
       language: String(language || 'JavaScript').slice(0, 40),
       status: feedback ? 'completed' : 'active',
-      feedback: feedback && typeof feedback === 'object' ? feedback : null,
+      feedback: (() => {
+        if (!feedback || typeof feedback !== 'object' || Array.isArray(feedback)) return null;
+        try {
+          return JSON.stringify(feedback).length <= 16000 ? feedback : null;
+        } catch {
+          return null;
+        }
+      })(),
       evaluationStatus: ['pending', 'completed', 'unavailable'].includes(evaluationStatus) ? evaluationStatus : 'pending',
       startedAt: new Date(),
       endedAt: feedback ? new Date() : null,
@@ -96,20 +103,24 @@ router.post('/', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   if (!assertDbOrDevFallback(res)) return;
-  const userId = String(req.user.id);
-  if (isDBConnected()) {
-    if (!isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Session not found' });
-    const deleted = await InterviewSession.findOneAndDelete({ _id: req.params.id, userId });
-    if (!deleted) return res.status(404).json({ error: 'Session not found' });
-    return res.json({ deleted: true });
+  try {
+    const userId = String(req.user.id);
+    if (isDBConnected()) {
+      if (!isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Session not found' });
+      const deleted = await InterviewSession.findOneAndDelete({ _id: req.params.id, userId });
+      if (!deleted) return res.status(404).json({ error: 'Session not found' });
+      return res.json({ deleted: true });
+    }
+    const store = getFallbackStore();
+    const list = ensureArray(store, 'interviewSessions');
+    const before = list.length;
+    store.interviewSessions = list.filter((s) => !(String(s._id) === String(req.params.id) && String(s.userId) === userId));
+    if (store.interviewSessions.length === before) return res.status(404).json({ error: 'Session not found' });
+    saveFallbackStore();
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete interview session' });
   }
-  const store = getFallbackStore();
-  const list = ensureArray(store, 'interviewSessions');
-  const before = list.length;
-  store.interviewSessions = list.filter((s) => !(String(s._id) === String(req.params.id) && String(s.userId) === userId));
-  if (store.interviewSessions.length === before) return res.status(404).json({ error: 'Session not found' });
-  saveFallbackStore();
-  res.json({ deleted: true });
 });
 
 module.exports = router;

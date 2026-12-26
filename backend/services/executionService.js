@@ -8,6 +8,57 @@ const { defaultQueue } = require('./submissionQueue');
 
 const PISTON_URL = process.env.PISTON_URL || 'https://emkc.org';
 
+const BLOCKED_METADATA_HOSTS = new Set([
+  '169.254.169.254',
+  'metadata.google.internal',
+  'metadata.goog',
+  '100.100.100.200',
+]);
+const ALLOWED_LOCAL_HTTP_HOSTS = new Set(['localhost', '127.0.0.1', '::1', 'piston', 'judge0']);
+
+/**
+ * Validates configured execution provider URLs to guard against SSRF and
+ * unintended cleartext transport to arbitrary external hosts.
+ */
+function validateProviderUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(String(rawUrl || ''));
+  } catch {
+    const err = new Error('Invalid execution provider URL configuration');
+    err.isInfrastructure = true;
+    throw err;
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    const err = new Error('Execution provider URL must use https:// or http://');
+    err.isInfrastructure = true;
+    throw err;
+  }
+  if (BLOCKED_METADATA_HOSTS.has(hostname) || hostname.endsWith('.internal')) {
+    const err = new Error('Blocked execution provider host');
+    err.isInfrastructure = true;
+    throw err;
+  }
+  const extraAllowed = new Set(
+    (process.env.ALLOWED_EXEC_HOSTS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  if (parsed.protocol === 'http:' && !ALLOWED_LOCAL_HTTP_HOSTS.has(hostname) && !extraAllowed.has(hostname)) {
+    const err = new Error('Cleartext http:// execution provider host is not allowlisted');
+    err.isInfrastructure = true;
+    throw err;
+  }
+  if (extraAllowed.size > 0 && !extraAllowed.has(hostname) && !ALLOWED_LOCAL_HTTP_HOSTS.has(hostname) && hostname !== 'emkc.org' && !hostname.endsWith('rapidapi.com')) {
+    const err = new Error('Execution provider host is not in ALLOWED_EXEC_HOSTS');
+    err.isInfrastructure = true;
+    throw err;
+  }
+  return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+}
+
 const MAX_CODE_BYTES = 50000;
 const MAX_STDIN_BYTES = 32768;
 const MAX_OUTPUT_BYTES = 65536; // 64 KB stdout/stderr cap
@@ -103,7 +154,8 @@ async function executeViaPiston(code, language, stdin = '', timeoutMs = PISTON_H
     headers['Authorization'] = process.env.PISTON_API_KEY.trim();
   }
   try {
-    const response = await fetch(`${PISTON_URL}/api/v2/piston/execute`, {
+    const baseUrl = validateProviderUrl(process.env.PISTON_URL || PISTON_URL);
+    const response = await fetch(`${baseUrl}/api/v2/piston/execute`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -293,7 +345,8 @@ async function executeViaJudge0(code, languageId, stdin = '', timeoutMs = JUDGE0
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`, {
+    const baseUrl = validateProviderUrl(JUDGE0_URL);
+    const response = await fetch(`${baseUrl}/submissions?base64_encoded=false&wait=true`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -518,7 +571,8 @@ async function checkProviderHealth(timeoutMs = 4000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const r = await fetch(`${pistonUrl.replace(/\/+$/, '')}/api/v2/runtimes`, { signal: controller.signal });
+    const baseUrl = validateProviderUrl(pistonUrl);
+    const r = await fetch(`${baseUrl}/api/v2/runtimes`, { signal: controller.signal });
     pistonHttpStatus = r.status;
     pistonReachable = r.ok;
   } catch (_) {
@@ -547,6 +601,7 @@ module.exports = {
   compareOutputs,
   capOutput,
   isConfiguredJudge0Key,
+  validateProviderUrl,
   getQueueStatus: () => defaultQueue.getStatus(),
   MAX_CODE_BYTES,
   MAX_STDIN_BYTES,

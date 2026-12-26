@@ -22,6 +22,7 @@ const { MistakeRecord, RevisionItem, StudyPlan } = require('../models/Learning')
 const { isDBConnected, isProdFallbackBlocked, getFallbackStore, saveFallbackStore } = require('../db');
 const { ensureArray, makeFallbackId } = require('../repositories/store');
 const sessions = require('../services/sessionStore');
+const authTokens = require('../services/authTokenStore');
 const { validateSignup, validateLogin, validateChangePassword } = require('../middleware/validate');
 const { createEmptyUserData } = require('../utils/badges');
 const { getEmailConfigStatus, sendAuthEmail, getOAuthProviderStatus } = require('../services/emailService');
@@ -30,6 +31,9 @@ const isProd = () => process.env.NODE_ENV === 'production';
 const JWT_ALGORITHM = 'HS256';
 const REFRESH_COOKIE_NAME = 'nq_refresh';
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DEFAULT_DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5000'];
+// Precomputed per-process dummy hash so non-existent email logins take comparable bcrypt time.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 12);
 
 // JWT_SECRET: fail fast in production if missing, placeholder, or too weak (< 32 chars)
 let JWT_SECRET = process.env.JWT_SECRET;
@@ -54,6 +58,25 @@ if (isWeakSecret(JWT_SECRET)) {
 
 function hashToken(raw) {
   return crypto.createHash('sha256').update(String(raw)).digest('hex');
+}
+
+function getAllowedOrigins() {
+  if (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim()) {
+    return process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return isProd() ? [] : DEFAULT_DEV_ORIGINS;
+}
+
+function checkCsrfOrigin(req, res, actionLabel = 'request') {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  const allowed = getAllowedOrigins();
+  if (!allowed.includes(origin)) {
+    logAuthAudit(req, 'csrf_origin_rejected', { success: false, details: `Blocked ${actionLabel} from disallowed origin` });
+    res.status(403).json({ message: `Cross-origin ${actionLabel} rejected` });
+    return false;
+  }
+  return true;
 }
 
 function parseCookies(header = '') {
@@ -173,7 +196,15 @@ const optionalProtect = async (req, res, next) => {
 };
 
 const adminOnly = (req, res, next) => {
-  if (req.user?.role !== 'admin') return res.status(403).json({ message: 'Admin access required' });
+  if (req.user?.role !== 'admin') {
+    logAuthAudit(req, 'admin_access_denied', {
+      userId: req.user?.id || '',
+      email: req.user?.email || '',
+      success: false,
+      details: `${req.method} ${req.originalUrl || req.path}`,
+    });
+    return res.status(403).json({ message: 'Admin access required' });
+  }
   next();
 };
 
@@ -212,6 +243,7 @@ router.post('/signup', validateSignup, async (req, res) => {
       const user = new User({ username: username.trim(), email: cleanEmail, password, role: 'user' });
       await user.save();
       const token = await startSession(req, res, user);
+      await logAuthAudit(req, 'signup_success', { userId: user._id, email: cleanEmail, success: true });
       return res.status(201).json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -234,6 +266,7 @@ router.post('/signup', validateSignup, async (req, res) => {
     store.userData[newUser._id] = createEmptyUserData(newUser._id);
     saveFallbackStore();
     const token = await startSession(req, res, newUser);
+    await logAuthAudit(req, 'signup_success', { userId: newUser._id, email: cleanEmail, success: true });
     res.status(201).json({
       token,
       user: { id: newUser._id, username: newUser.username, email: newUser.email, role: newUser.role }
@@ -254,10 +287,18 @@ router.post('/login', validateLogin, async (req, res) => {
 
     if (isDBConnected()) {
       const user = await User.findOne({ email: cleanEmail });
-      if (!user) return res.status(401).json({ message: 'Invalid email or password' });
+      if (!user) {
+        await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+        await logAuthAudit(req, 'login_failed', { email: cleanEmail, success: false, details: 'invalid_credentials' });
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
       const isMatch = await user.comparePassword(password);
-      if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
+      if (!isMatch) {
+        await logAuthAudit(req, 'login_failed', { userId: user._id, email: cleanEmail, success: false, details: 'invalid_credentials' });
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
       const token = await startSession(req, res, user);
+      await logAuthAudit(req, 'login_success', { userId: user._id, email: cleanEmail, success: true });
       return res.json({
         token,
         user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -266,10 +307,18 @@ router.post('/login', validateLogin, async (req, res) => {
 
     const store = getFallbackStore();
     const user = store.users.find(u => u.email.toLowerCase() === cleanEmail);
-    if (!user) return res.status(401).json({ message: 'Invalid email or password' });
+    if (!user) {
+      bcrypt.compareSync(password, DUMMY_PASSWORD_HASH);
+      await logAuthAudit(req, 'login_failed', { email: cleanEmail, success: false, details: 'invalid_credentials' });
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
     const isMatch = bcrypt.compareSync(password, user.passwordHash);
-    if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
+    if (!isMatch) {
+      await logAuthAudit(req, 'login_failed', { userId: user._id, email: cleanEmail, success: false, details: 'invalid_credentials' });
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
     const token = await startSession(req, res, user);
+    await logAuthAudit(req, 'login_success', { userId: user._id, email: cleanEmail, success: true });
     res.json({
       token,
       user: { id: user._id, username: user.username, email: user.email, role: user.role }
@@ -285,14 +334,7 @@ router.post('/auth/refresh', async (req, res) => {
   if (isProdFallbackBlocked()) {
     return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
   }
-  // Lightweight CSRF origin validation for cookie-authenticated refresh
-  const origin = req.headers.origin;
-  if (origin && process.env.ALLOWED_ORIGINS) {
-    const allowed = process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
-    if (!allowed.includes(origin)) {
-      return res.status(403).json({ message: 'Cross-origin refresh rejected' });
-    }
-  }
+  if (!checkCsrfOrigin(req, res, 'refresh')) return;
   const rawRefresh = parseCookies(req.headers.cookie || '')[REFRESH_COOKIE_NAME];
   if (!rawRefresh) {
     return res.status(401).json({ message: 'No refresh token' });
@@ -338,19 +380,31 @@ router.post('/auth/refresh', async (req, res) => {
 });
 
 router.post('/logout', async (req, res) => {
+  if (!checkCsrfOrigin(req, res, 'logout')) return;
   const families = new Set();
+  let actorId = '';
+  let actorEmail = '';
   const token = bearerToken(req);
   if (token) {
     try {
-      families.add(jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] }).sid);
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+      families.add(decoded.sid);
+      actorId = decoded.id || '';
+      actorEmail = decoded.email || '';
     } catch (_) {}
   }
   const rawRefresh = parseCookies(req.headers.cookie || '')[REFRESH_COOKIE_NAME];
   if (rawRefresh) {
-    families.add((await sessions.findByHash(hashToken(rawRefresh)))?.familyId);
+    const row = await sessions.findByHash(hashToken(rawRefresh));
+    families.add(row?.familyId);
+    if (!actorId && row?.userId) actorId = row.userId;
+    if (!actorEmail && row?.email) actorEmail = row.email;
   }
   for (const familyId of families) await sessions.revokeFamily(familyId);
   clearRefreshCookie(res);
+  if (actorId || actorEmail) {
+    await logAuthAudit(req, 'logout', { userId: actorId, email: actorEmail, success: true });
+  }
   res.json({ message: 'Logged out successfully' });
 });
 
@@ -383,6 +437,7 @@ router.post('/auth/change-password', protect, validateChangePassword, async (req
 
     await sessions.revokeAllForUser(req.user.id);
     clearRefreshCookie(res);
+    await logAuthAudit(req, 'password_changed', { userId: req.user.id, email: req.user.email, success: true });
     return res.json({ message: 'Password updated successfully' });
   } catch (err) {
     console.error('Change password error:', err);
@@ -410,29 +465,22 @@ router.get('/me', protect, async (req, res) => {
   }
 });
 
-// In-memory hashed one-time tokens for email verification, password reset & OAuth CSRF state
-const resetTokens = new Map();       // sha256(token) -> { userId, email, expiresAt }
-const verifyTokens = new Map();      // sha256(token) -> { userId, email, expiresAt }
-const oauthStates = new Map();       // state -> { provider, expiresAt }
-
+// Persisted hashed one-time tokens (MongoDB TTL + atomic findOneAndDelete, dev JSON fallback)
 const RESET_TTL_MS = 30 * 60 * 1000;
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
-function pruneTokenMap(map) {
-  const now = Date.now();
-  for (const [k, v] of map.entries()) {
-    if (v.expiresAt <= now) map.delete(k);
-  }
-}
-
 router.post('/auth/request-verification', protect, async (req, res) => {
-  pruneTokenMap(verifyTokens);
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   const raw = crypto.randomBytes(32).toString('hex');
-  verifyTokens.set(hashToken(raw), {
+  await authTokens.createToken({
+    rawToken: raw,
+    purpose: 'verify',
+    ttlMs: VERIFY_TTL_MS,
     userId: String(req.user.id),
     email: req.user.email,
-    expiresAt: Date.now() + VERIFY_TTL_MS,
   });
   const delivery = await sendAuthEmail({
     to: req.user.email,
@@ -450,14 +498,13 @@ router.post('/auth/request-verification', protect, async (req, res) => {
 });
 
 router.get('/auth/verify-email/:token', async (req, res) => {
-  pruneTokenMap(verifyTokens);
-  const hash = hashToken(req.params.token);
-  const entry = verifyTokens.get(hash);
-  if (!entry || entry.expiresAt <= Date.now()) {
-    verifyTokens.delete(hash);
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
+  const entry = await authTokens.consumeToken({ rawToken: req.params.token, purpose: 'verify' });
+  if (!entry) {
     return res.status(400).json({ message: 'Verification token is invalid or expired' });
   }
-  verifyTokens.delete(hash);
   if (isDBConnected()) {
     await User.findByIdAndUpdate(entry.userId, { emailVerified: true }).catch(() => {});
   } else {
@@ -473,6 +520,9 @@ router.get('/auth/verify-email/:token', async (req, res) => {
 });
 
 router.post('/auth/forgot-password', async (req, res) => {
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   // Always return generic success message to prevent account enumeration
   const genericMsg = 'If an account matches that email, password reset instructions have been prepared.';
   const rawEmail = req.body?.email;
@@ -480,7 +530,6 @@ router.post('/auth/forgot-password', async (req, res) => {
     return res.status(400).json({ message: 'Valid email is required' });
   }
   const cleanEmail = rawEmail.trim().toLowerCase();
-  pruneTokenMap(resetTokens);
 
   let foundUser = null;
   if (isDBConnected()) {
@@ -493,10 +542,12 @@ router.post('/auth/forgot-password', async (req, res) => {
   let devToken = undefined;
   if (foundUser) {
     const raw = crypto.randomBytes(32).toString('hex');
-    resetTokens.set(hashToken(raw), {
+    await authTokens.createToken({
+      rawToken: raw,
+      purpose: 'reset',
+      ttlMs: RESET_TTL_MS,
       userId: String(foundUser._id),
       email: cleanEmail,
-      expiresAt: Date.now() + RESET_TTL_MS,
     });
     delivery = await sendAuthEmail({
       to: cleanEmail,
@@ -507,6 +558,7 @@ router.post('/auth/forgot-password', async (req, res) => {
       devToken = raw;
     }
   }
+  await logAuthAudit(req, 'password_reset_requested', { email: cleanEmail, success: true });
   res.json({
     message: genericMsg,
     emailConfigured: delivery.configured,
@@ -515,6 +567,9 @@ router.post('/auth/forgot-password', async (req, res) => {
 });
 
 router.post('/auth/reset-password', async (req, res) => {
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   const { token, newPassword } = req.body || {};
   if (typeof token !== 'string' || !token.trim()) {
     return res.status(400).json({ message: 'Reset token is required' });
@@ -522,14 +577,11 @@ router.post('/auth/reset-password', async (req, res) => {
   if (typeof newPassword !== 'string' || newPassword.length < 8 || !/(?=.*[a-zA-Z])(?=.*[0-9])/.test(newPassword)) {
     return res.status(400).json({ message: 'New password must be at least 8 characters with letters and numbers' });
   }
-  pruneTokenMap(resetTokens);
-  const hash = hashToken(token.trim());
-  const entry = resetTokens.get(hash);
-  if (!entry || entry.expiresAt <= Date.now()) {
-    resetTokens.delete(hash);
+  const entry = await authTokens.consumeToken({ rawToken: token, purpose: 'reset' });
+  if (!entry) {
+    await logAuthAudit(req, 'password_reset_failed', { success: false, details: 'invalid_or_expired_token' });
     return res.status(400).json({ message: 'Reset token is invalid or expired' });
   }
-  resetTokens.delete(hash);
 
   if (isDBConnected()) {
     const user = await User.findById(entry.userId);
@@ -545,6 +597,7 @@ router.post('/auth/reset-password', async (req, res) => {
   }
 
   await sessions.revokeAllForUser(entry.userId);
+  await logAuthAudit(req, 'password_reset', { userId: entry.userId, email: entry.email, success: true });
   res.json({ message: 'Password reset successfully. Please log in with your new password.' });
 });
 
@@ -555,7 +608,10 @@ router.get('/auth/providers', (req, res) => {
   });
 });
 
-router.get('/auth/oauth/:provider', (req, res) => {
+router.get('/auth/oauth/:provider', async (req, res) => {
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   const provider = String(req.params.provider || '').toLowerCase();
   if (!['google', 'github'].includes(provider)) {
     return res.status(404).json({ message: 'Unsupported OAuth provider' });
@@ -568,9 +624,13 @@ router.get('/auth/oauth/:provider', (req, res) => {
       message: `${provider} OAuth credentials are not configured in this environment.`,
     });
   }
-  pruneTokenMap(oauthStates);
   const state = crypto.randomBytes(24).toString('hex');
-  oauthStates.set(state, { provider, expiresAt: Date.now() + OAUTH_STATE_TTL_MS });
+  await authTokens.createToken({
+    rawToken: state,
+    purpose: 'oauth_state',
+    ttlMs: OAUTH_STATE_TTL_MS,
+    provider,
+  });
   const redirectUri = encodeURIComponent(
     `${process.env.BACKEND_URL || 'http://localhost:5000'}/auth/oauth/${provider}/callback`
   );
@@ -581,14 +641,23 @@ router.get('/auth/oauth/:provider', (req, res) => {
   res.json({ provider, configured: true, state, authUrl });
 });
 
-router.get('/auth/oauth/:provider/callback', (req, res) => {
+router.get('/auth/oauth/:provider/callback', async (req, res) => {
+  if (isProdFallbackBlocked()) {
+    return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
+  }
   const provider = String(req.params.provider || '').toLowerCase();
+  if (!['google', 'github'].includes(provider)) {
+    return res.status(404).json({ message: 'Unsupported OAuth provider' });
+  }
   const { state } = req.query || {};
-  pruneTokenMap(oauthStates);
-  if (!state || !oauthStates.has(String(state)) || oauthStates.get(String(state)).provider !== provider) {
+  const consumed = await authTokens.consumeToken({
+    rawToken: typeof state === 'string' ? state : '',
+    purpose: 'oauth_state',
+    provider,
+  });
+  if (!consumed) {
     return res.status(400).json({ message: 'Invalid or expired OAuth state parameter.' });
   }
-  oauthStates.delete(String(state));
   return res.status(501).json({
     message: 'OAuth token exchange requires live provider credentials and callback verification.',
   });
@@ -695,6 +764,11 @@ router.delete('/auth/account', protect, async (req, res) => {
       await Promise.all([
         User.findByIdAndDelete(uid),
         UserData.deleteMany({ userId: uid }),
+        Submission.deleteMany({ userId: uid }),
+        SQLSubmission.deleteMany({ userId: uid }),
+        QuizAttempt.deleteMany({ userId: uid }),
+        InterviewSession.deleteMany({ userId: uid }),
+        AssessmentAttempt.deleteMany({ userId: uid }),
         MistakeRecord.deleteMany({ userId: uid }),
         RevisionItem.deleteMany({ userId: uid }),
         StudyPlan.deleteMany({ userId: uid }),
@@ -711,7 +785,7 @@ router.delete('/auth/account', protect, async (req, res) => {
       if (!ok) return res.status(401).json({ message: 'Incorrect password' });
       store.users = store.users.filter((u) => String(u._id) !== uid);
       if (store.userData) delete store.userData[uid];
-      for (const key of ['mistakeRecords', 'revisionItems', 'applications', 'interviewSessions', 'assessmentAttempts', 'roadmapProgress', 'notebooks', 'notifications']) {
+      for (const key of ['submissions', 'sqlSubmissions', 'quizAttempts', 'mistakeRecords', 'revisionItems', 'applications', 'interviewSessions', 'assessmentAttempts', 'roadmapProgress', 'notebooks', 'notifications', 'authTokens']) {
         if (Array.isArray(store[key])) store[key] = store[key].filter((x) => String(x.userId) !== uid);
       }
       saveFallbackStore();

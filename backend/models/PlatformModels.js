@@ -148,7 +148,17 @@ const refreshSessionSchema = new mongoose.Schema({
   revokedAt: { type: Date, default: null },
   replacedByHash: { type: String, default: null },
   lastUsedAt: { type: Date, default: Date.now },
-  expiresAt: { type: Date, required: true, index: true },
+  expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
+}, { timestamps: true });
+
+// ── 8b. AuthToken (Persistent Hashed One-Time Reset / Verify / OAuth State Tokens)
+const authTokenSchema = new mongoose.Schema({
+  tokenHash: { type: String, required: true, unique: true, index: true },
+  purpose: { type: String, enum: ['reset', 'verify', 'oauth_state'], required: true, index: true },
+  userId: { type: String, default: '', index: true },
+  email: { type: String, default: '' },
+  provider: { type: String, default: '' },
+  expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
 }, { timestamps: true });
 
 // ── 9. AssessmentAttempt (Placement Simulator) ────────────────────────────────
@@ -263,6 +273,7 @@ module.exports = {
   ContestRegistration: mongoose.models.ContestRegistration || mongoose.model('ContestRegistration', contestRegistrationSchema),
   InterviewSession: mongoose.models.InterviewSession || mongoose.model('InterviewSession', interviewSessionSchema),
   RefreshSession: mongoose.models.RefreshSession || mongoose.model('RefreshSession', refreshSessionSchema),
+  AuthToken: mongoose.models.AuthToken || mongoose.model('AuthToken', authTokenSchema),
   AssessmentAttempt: mongoose.models.AssessmentAttempt || mongoose.model('AssessmentAttempt', assessmentAttemptSchema),
   RoadmapProgress: mongoose.models.RoadmapProgress || mongoose.model('RoadmapProgress', roadmapProgressSchema),
   UserNotebook: mongoose.models.UserNotebook || mongoose.model('UserNotebook', userNotebookSchema),

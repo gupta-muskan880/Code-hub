@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.6",
     "@monaco-editor/react": "^4.7.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
@@ -28,6 +27,7 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
+    "lint": "node scripts/lintCheck.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"

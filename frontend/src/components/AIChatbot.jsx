@@ -223,12 +223,29 @@ export default function AIChatbot({ problemTitle: propTitle, problemDescription:
     setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, feedback: type } : m)))
   }
 
-  const formatText = (text) => {
-    return text
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[#22D3EE]">$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em class="italic text-slate-300">$1</em>')
-      .replace(/`([^`]+)`/g, '<code class="bg-[#0B1017] border border-[#263342] px-1.5 py-0.5 rounded text-[#22D3EE] font-mono text-[11px]">$1</code>')
+  // Pure JSX inline formatter — avoids dangerouslySetInnerHTML completely.
+  const renderFormattedText = (text = '') => {
+    const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g
+    const parts = String(text).split(tokenRegex)
+    return parts.map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return <strong key={idx} className="font-bold text-[#22D3EE]">{part.slice(2, -2)}</strong>
+      }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return (
+          <code
+            key={idx}
+            className="bg-[#0B1017] border border-[#263342] px-1.5 py-0.5 rounded text-[#22D3EE] font-mono text-[11px]"
+          >
+            {part.slice(1, -1)}
+          </code>
+        )
+      }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return <em key={idx} className="italic text-slate-300">{part.slice(1, -1)}</em>
+      }
+      return part
+    })
   }
 
   const currentModeConfig = MODES.find(m => m.id === mode) || MODES[0]
@@ -347,10 +364,9 @@ export default function AIChatbot({ problemTitle: propTitle, problemDescription:
                           ? 'bg-[#22D3EE] text-[#0B1017] font-medium'
                           : 'bg-[#111923] text-slate-200 border border-[#263342]'
                       }`}>
-                        <div
-                          className="space-y-1.5 whitespace-pre-wrap break-words"
-                          dangerouslySetInnerHTML={{ __html: formatText(msg.text) }}
-                        />
+                        <div className="space-y-1.5 whitespace-pre-wrap break-words">
+                          {renderFormattedText(msg.text)}
+                        </div>
                       </div>
                     </div>
 

@@ -225,14 +225,20 @@ router.post('/:id/submit', protect, async (req, res) => {
       return res.json({ attempt: stripAttemptAnswers(attempt), alreadySubmitted: true });
     }
 
-    const expired = Date.now() > new Date(attempt.expiresAt).getTime();
+    const EXPIRY_GRACE_MS = 15 * 1000;
+    const expired = Date.now() > new Date(attempt.expiresAt).getTime() + EXPIRY_GRACE_MS;
     let score = 0;
     const sectionBreakdown = {};
 
     for (const q of attempt.questions || []) {
-      const rawPick = answers[q.questionId];
-      const picked = rawPick !== undefined && rawPick !== null ? Number(rawPick) : null;
-      q.pickedIndex = Number.isInteger(picked) ? picked : null;
+      // Do not accept late answers submitted past expiresAt (+ small network grace).
+      if (expired) {
+        q.pickedIndex = Number.isInteger(q.pickedIndex) ? q.pickedIndex : null;
+      } else {
+        const rawPick = answers[q.questionId];
+        const picked = rawPick !== undefined && rawPick !== null ? Number(rawPick) : null;
+        q.pickedIndex = Number.isInteger(picked) && picked >= 0 && picked < (q.options || []).length ? picked : null;
+      }
       q.isCorrect = q.pickedIndex !== null && q.pickedIndex === q.correctIndex;
       if (q.isCorrect) score++;
 
